@@ -2,6 +2,7 @@
 
 import { Play } from 'lucide-react'
 import { useEffect, useRef } from 'react'
+import { youtubeVideoId } from '@/app/utils/advent'
 import { useAnalytics } from '@/hooks'
 
 const useIframeClick = (onClick: () => void) => {
@@ -36,7 +37,8 @@ const Video = ({ videoId, roasterName, jar }: { videoId: string; roasterName: st
 
 // The roaster records their own brew for their day. Until that video exists the
 // slot holds its place, so the page doesn't reflow when one lands.
-export default function BrewVideo({ videoId, roasterName, jar }: { videoId?: string; roasterName: string; jar: number }) {
+export default function BrewVideo({ videoURL, roasterName, jar }: { videoURL?: string; roasterName: string; jar: number }) {
+  const videoId = videoURL ? youtubeVideoId(videoURL) : null
   return (
     <div className="aspect-video overflow-hidden rounded-xl bg-stone-900">
       {videoId ? (

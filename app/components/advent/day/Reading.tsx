@@ -26,7 +26,7 @@ const Reading = ({
       </Section>
     )}
     <Section title="Watch the roaster brew it">
-      <BrewVideo videoId={entry.videoId} roasterName={entry.roasterName} jar={entry.day} />
+      <BrewVideo videoURL={entry.videoURL} roasterName={entry.roasterName} jar={entry.day} />
     </Section>
     <Section title="My tasting journal">
       <TastingJournal day={entry.day} step={step} notes={entry.notes} returnTo={jarHref(order, entry.day)} />
