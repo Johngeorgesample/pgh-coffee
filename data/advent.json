@@ -412,8 +412,15 @@
     "day": 25,
     "roasterSlug": "ghost-coffee-collab",
     "roasterName": "Ghost Coffee Collab",
-    "coffee": "To be announced",
-    "notes": [],
+    "coffee": "El Zapote Gesha",
+    "notes": [
+      "Lavender",
+      "Bergamot",
+      "Fresh orange"
+    ],
+    "origin": "Guatemala",
+    "varietal": "Gesha",
+    "process": "Washed",
     "founded": 2022,
     "agtron": 85.5,
     "videoURL": ""
