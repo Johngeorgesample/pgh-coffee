@@ -62,7 +62,7 @@ const NewsMeta = ({ news, onShopClick }: { news: NewsItem; onShopClick: () => vo
 )
 
 const CreditLabel = ({ children }: { children: React.ReactNode }) => (
-  <span className="text-xs font-bold uppercase tracking-widest text-slate-400">{children}</span>
+  <span className="text-xs font-bold uppercase tracking-widest text-slate-500">{children}</span>
 )
 
 const NewsCredits = ({
