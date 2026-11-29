@@ -51,6 +51,13 @@ describe('NewsDetails hero', () => {
     expect(container.querySelector('[style*="background-image"]')).toHaveStyle({ backgroundImage: "url('/api/shops/static-map/-79.75/40.57')" })
   })
 
+  test('treats an empty image_url as missing and uses the shop photo', () => {
+    const news = { title: 'Latte Lane opens', image_url: '', shop: { name: 'Latte Lane', photo: '/latte.jpg' } } as unknown as NewsItem
+    const { container } = render(<NewsDetails news={news} />)
+
+    expect(container.querySelector('[style*="background-image"]')).toHaveStyle({ backgroundImage: "url('/latte.jpg')" })
+  })
+
   test('renders no hero when there is nothing to show', () => {
     const { container } = render(<NewsDetails news={{ title: 'The Roaming Bean opens' } as NewsItem} />)
 

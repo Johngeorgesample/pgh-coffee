@@ -36,7 +36,7 @@ const hostname = (url: string) => {
 const shopMapUrl = (shop: NewsItem['shop']) =>
   shop?.longitude != null && shop?.latitude != null ? buildStaticMapUrl(shop.longitude, shop.latitude) : null
 
-export const newsHeroImage = (news: NewsItem) => news.image_url ?? news.shop?.photo ?? shopMapUrl(news.shop)
+export const newsHeroImage = (news: NewsItem) => news.image_url || news.shop?.photo || shopMapUrl(news.shop)
 
 const NewsHero = ({ src }: { src: string }) => (
   <div className="relative h-[26rem] bg-cover bg-center" style={{ backgroundImage: `url('${src}')` }}>
