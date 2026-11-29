@@ -81,8 +81,15 @@ const baseSynonymMap: Record<string, string[]> = {
   'coffee': ['cofee'],
   'ghost': ['trace'],
   'boredom': ['heatcheck'],
-  '19': ['nineteen']
+  '19': ['nineteen'],
+  'hilltop': ['thomas', 'fisk'],
 }
+
+// Multi-word equivalent names expanded bidirectionally in doesShopMatchFilter
+// so connector words like "&" / "and" don't fail word-by-word matching.
+const phraseSynonymGroups = [
+  ['hilltop', 'thomas & fisk', 'thomas and fisk'],
+]
 
 /**
  * Expands the base synonym map to be bidirectional.
@@ -140,6 +147,34 @@ export const normalizeSearchText = (text: string): string => {
     .replace(/[\u0300-\u036f]/g, '')
 }
 
+const expandFilterPhrases = (normalizedFilter: string) => {
+  const variants = [normalizedFilter]
+  for (const group of phraseSynonymGroups) {
+    for (const phrase of group) {
+      const escaped = phrase.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+      const regex = new RegExp(`(?<![a-z0-9])${escaped}(?![a-z0-9])`, 'i')
+      if (!regex.test(normalizedFilter)) continue
+      for (const alt of group) {
+        if (alt !== phrase) variants.push(normalizedFilter.replace(regex, alt))
+      }
+    }
+  }
+  return variants
+}
+
+const doesWordsMatch = (shopCardText: string, normalizedFilter: string) =>
+  normalizedFilter.split(' ').every((word) =>
+    getSynonyms(word).some((synonym) => {
+      const normalizedSynonym = normalizeSearchText(synonym)
+      const escapedSynonym = normalizedSynonym.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+      const isAlphanumeric = /^[a-z0-9]+$/i.test(normalizedSynonym)
+      const regex = isAlphanumeric
+        ? new RegExp(`\\b${escapedSynonym}`, 'i')
+        : new RegExp(`(?<![a-z0-9])${escapedSynonym}`, 'i')
+      return regex.test(shopCardText)
+    }),
+  )
+
 /**
  * Checks if a shop matches the given search filter.
  * Uses word boundary matching and synonym expansion for accurate filtering.
@@ -148,22 +183,12 @@ export const normalizeSearchText = (text: string): string => {
 export const doesShopMatchFilter = (shopName: string, shopNeighborhood: string, filter?: string): boolean => {
   if (!filter) return true
 
+  const normalizedFilter = normalizeSearchText(filter).trim().replace(/\s+/g, ' ')
+  if (!normalizedFilter) return true
+
   const shopCardText = normalizeSearchText(`${shopNeighborhood} ${shopName}`)
-  const filterWords = filter.toLowerCase().trim().split(/\s+/)
 
-  return filterWords.every((word) => {
-    const synonyms = getSynonyms(word)
-
-    return synonyms.some((synonym) => {
-      const normalizedSynonym = normalizeSearchText(synonym)
-      const escapedSynonym = normalizedSynonym.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
-      const isAlphanumeric = /^[a-z0-9]+$/i.test(normalizedSynonym)
-      const regex = isAlphanumeric
-        ? new RegExp(`\\b${escapedSynonym}`, 'i')
-        : new RegExp(`(?<![a-z0-9])${escapedSynonym}`, 'i')
-      return regex.test(shopCardText)
-    })
-  })
+  return expandFilterPhrases(normalizedFilter).some(variant => doesWordsMatch(shopCardText, variant))
 }
 
 export const getFeatureBounds = (shops: TShop[]) => {

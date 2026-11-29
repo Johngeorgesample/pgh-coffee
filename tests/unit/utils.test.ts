@@ -189,6 +189,18 @@ describe('doesShopMatchFilter', () => {
   test('is case-insensitive', () => {
     expect(doesShopMatchFilter('Coffee & Tea Shop', 'Downtown', 'DOWNTOWN')).toBe(true)
   })
+
+  test('matches Thomas & Fisk <-> Hilltop bidirectionally', () => {
+    for (const query of ['Thomas & Fisk', 'Thomas and Fisk', 'thomas fisk', 'thomas', 'fisk', 'Thomas & Fisk Coffee']) {
+      expect(doesShopMatchFilter('Hilltop Coffee', 'Arlington', query)).toBe(true)
+      expect(doesShopMatchFilter('Commonplace Coffee', 'Shadyside', query)).toBe(false)
+    }
+
+    expect(doesShopMatchFilter('Thomas & Fisk', '', 'hilltop')).toBe(true)
+    expect(doesShopMatchFilter('Thomas and Fisk Coffee Roasters', '', 'hilltop coffee')).toBe(true)
+    expect(doesShopMatchFilter('Hilltop Coffee', 'Arlington', '&')).toBe(false)
+    expect(doesShopMatchFilter('Hilltop Coffee', 'Arlington', 'and')).toBe(false)
+  })
 })
 
 describe('getFeatureBounds', () => {
