@@ -25,7 +25,7 @@ const Reading = ({
         <Blurb text={entry.blurb} />
       </Section>
     )}
-    <Section title="Watch the roaster brew it">
+    <Section title="Meet the coffee">
       <BrewVideo videoURL={entry.videoURL} roasterName={entry.roasterName} jar={entry.day} />
     </Section>
     <Section title="My tasting journal">

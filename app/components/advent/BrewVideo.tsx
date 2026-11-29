@@ -27,7 +27,7 @@ const Video = ({ videoURL, roasterName, jar }: { videoURL: string; roasterName: 
       ref={frame}
       className="size-full"
       src={youtubeEmbedURL(videoURL)}
-      title={`${roasterName} brews their advent calendar coffee`}
+      title={`Meet ${roasterName}’s advent calendar coffee`}
       allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
       allowFullScreen
       loading="lazy"
@@ -45,7 +45,7 @@ export default function BrewVideo({ videoURL, roasterName, jar }: { videoURL?: s
       ) : (
         <div className="flex size-full flex-col items-center justify-center gap-3 text-stone-400">
           <Play className="size-8" />
-          <p className="text-sm">{roasterName} hasn&apos;t filmed their brew yet.</p>
+          <p className="text-sm">No video for this coffee yet.</p>
         </div>
       )}
     </div>
