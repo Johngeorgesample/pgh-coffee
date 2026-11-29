@@ -53,7 +53,7 @@ const NewsMeta = ({ news, onShopClick }: { news: NewsItem; onShopClick: () => vo
     )}
     {news.post_date && news.shop && <span className="h-1 w-1 rounded-full bg-slate-300" />}
     {news.shop && (
-      <button onClick={onShopClick} className="flex items-center gap-1 font-semibold text-amber-600 hover:underline">
+      <button onClick={onShopClick} className="flex items-center gap-1 font-semibold text-amber-700 hover:underline">
         <MapPin className="h-3.5 w-3.5" />
         {news.shop.neighborhood || news.shop.name}
       </button>
