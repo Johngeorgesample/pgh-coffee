@@ -15,8 +15,12 @@ type NewsCardProps = {
   showShop?: boolean
 }
 
-const postedOn = (ymd?: string | null) =>
-  ymd ? new Intl.DateTimeFormat('en-US', { month: 'short', day: 'numeric' }).format(parseYMDLocal(ymd)) : null
+const postedOn = (ymd?: string | null) => {
+  if (!ymd) return null
+  const date = parseYMDLocal(ymd)
+  const year = date.getFullYear() === new Date().getFullYear() ? undefined : 'numeric'
+  return new Intl.DateTimeFormat('en-US', { month: 'short', day: 'numeric', year }).format(date)
+}
 
 const useOpenNews = (item: NewsItem) => {
   const setPanelContent = usePanelStore(s => s.setPanelContent)
