@@ -15,8 +15,10 @@ const parseDate = (dateStr: string) => new Date(dateStr + 'T00:00:00')
 const formatNewsDate = (dateStr: string) =>
   parseDate(dateStr).toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' })
 
+const startOfToday = () => new Date(new Date().setHours(0, 0, 0, 0))
+
 const formatRelativeDate = (dateStr: string) => {
-  const days = Math.round((parseDate(dateStr).getTime() - Date.now()) / 86_400_000)
+  const days = Math.round((parseDate(dateStr).getTime() - startOfToday().getTime()) / 86_400_000)
   const rtf = new Intl.RelativeTimeFormat('en', { numeric: 'auto' })
   if (Math.abs(days) < 30) return rtf.format(days, 'day')
   if (Math.abs(days) < 365) return rtf.format(Math.round(days / 30), 'month')

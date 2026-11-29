@@ -57,3 +57,14 @@ describe('NewsDetails hero', () => {
     expect(container.querySelector('img')).toBeNull()
   })
 })
+
+describe('NewsDetails relative date', () => {
+  test('a post dated today reads "today" in the afternoon', () => {
+    vi.useFakeTimers({ toFake: ['Date'] })
+    vi.setSystemTime(new Date(2026, 10, 29, 13))
+    render(<NewsDetails news={{ title: 'Afternoon post', post_date: '2026-11-29' } as NewsItem} />)
+    vi.useRealTimers()
+
+    expect(screen.getByText('today')).toBeInTheDocument()
+  })
+})
