@@ -156,7 +156,7 @@ export const NewsDetails = ({ news }: { news: NewsItem }) => {
           <h1 className="mt-3 font-display text-[32px] font-extrabold leading-[1.05] tracking-tight">{news.title}</h1>
           <NewsMeta news={news} onShopClick={handleShopClick} />
           {news.description && (
-            <p className="mt-6 border-l-2 border-yellow-400 pl-4 text-[17px] leading-relaxed text-slate-700">
+            <p className="mt-6 text-[17px] leading-relaxed text-slate-700">
               {news.description}
             </p>
           )}
