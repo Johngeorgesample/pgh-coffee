@@ -38,3 +38,22 @@ describe('NewsDetails roaster link', () => {
     expect(pushMock).toHaveBeenCalledWith('/roasters/commonplace-coffee')
   })
 })
+
+describe('NewsDetails hero', () => {
+  test('falls back to the shop map when there is no article or shop photo', () => {
+    const news = {
+      title: 'Latte Lane opens a drive-thru',
+      shop_id: 'shop-1',
+      shop: { name: 'Latte Lane', neighborhood: 'New Kensington', photo: null, longitude: -79.75, latitude: 40.57 },
+    } as unknown as NewsItem
+    const { container } = render(<NewsDetails news={news} />)
+
+    expect(container.querySelector('img')).toHaveAttribute('src', '/api/shops/static-map/-79.75/40.57')
+  })
+
+  test('renders no hero when there is nothing to show', () => {
+    const { container } = render(<NewsDetails news={{ title: 'The Roaming Bean opens' } as NewsItem} />)
+
+    expect(container.querySelector('img')).toBeNull()
+  })
+})

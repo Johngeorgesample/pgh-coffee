@@ -2,20 +2,85 @@
 
 import { useEffect } from 'react'
 import { useRouter } from 'next/navigation'
-import { Calendar, SquareArrowOutUpRight, MapPin, Share2 } from 'lucide-react'
+import { ArrowUpRight, ChevronRight, MapPin, Share2 } from 'lucide-react'
 import { useShopSelection, useCopyToClipboard, useAnalytics } from '@/hooks'
 import { formatDBShopAsFeature } from '@/app/utils/utils'
-import { NewsItem } from '@/types/news-types'
-import { TagBadge } from './TagBadge'
+import { NewsItem, getTagLabel } from '@/types/news-types'
 import CopyLinkToast from './CopyLinkToast'
+import { buildStaticMapUrl } from './ShopLocation'
 
-const formatNewsDate = (dateStr: string) => {
-  const date = new Date(dateStr + 'T00:00:00')
-  return date.toLocaleDateString('en-US', {
-    month: 'long',
-    day: 'numeric',
-    year: 'numeric',
-  })
+const parseDate = (dateStr: string) => new Date(dateStr + 'T00:00:00')
+
+const formatNewsDate = (dateStr: string) =>
+  parseDate(dateStr).toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' })
+
+const formatRelativeDate = (dateStr: string) => {
+  const days = Math.round((parseDate(dateStr).getTime() - Date.now()) / 86_400_000)
+  const rtf = new Intl.RelativeTimeFormat('en', { numeric: 'auto' })
+  if (Math.abs(days) < 30) return rtf.format(days, 'day')
+  if (Math.abs(days) < 365) return rtf.format(Math.round(days / 30), 'month')
+  return rtf.format(Math.round(days / 365), 'year')
+}
+
+const hostname = (url: string) => {
+  try {
+    return new URL(url).hostname.replace(/^www\./, '')
+  } catch {
+    return url
+  }
+}
+
+const shopMapUrl = (shop: NewsItem['shop']) =>
+  shop?.longitude != null && shop?.latitude != null ? buildStaticMapUrl(shop.longitude, shop.latitude) : null
+
+export const newsHeroImage = (news: NewsItem) => news.image_url ?? news.shop?.photo ?? shopMapUrl(news.shop)
+
+const NewsHero = ({ src }: { src: string }) => (
+  <div className="relative h-[26rem]">
+    <img src={src} alt="" className="h-full w-full object-cover" />
+    <div className="absolute inset-0 bg-gradient-to-b from-black/40 via-transparent to-white" />
+  </div>
+)
+
+const NewsMeta = ({ news, onShopClick }: { news: NewsItem; onShopClick: () => void }) => (
+  <div className="mt-4 flex items-center gap-3 text-sm text-slate-500">
+    {news.post_date && (
+      <time dateTime={news.post_date} title={formatNewsDate(news.post_date)}>
+        {formatRelativeDate(news.post_date)}
+      </time>
+    )}
+    {news.post_date && news.shop && <span className="h-1 w-1 rounded-full bg-slate-300" />}
+    {news.shop && (
+      <button onClick={onShopClick} className="flex items-center gap-1 font-semibold text-amber-600 hover:underline">
+        <MapPin className="h-3.5 w-3.5" />
+        {news.shop.neighborhood}
+      </button>
+    )}
+  </div>
+)
+
+const CreditLabel = ({ children }: { children: React.ReactNode }) => (
+  <dt className="text-xs font-bold uppercase tracking-widest text-slate-400">{children}</dt>
+)
+
+const NewsCredits = ({ news, onRoasterClick, onExternalLink }: { news: NewsItem; onRoasterClick: () => void; onExternalLink: () => void }) => {
+  if (!news.roaster && !news.url) return null
+  return (
+    <dl className="mt-8 divide-y divide-slate-200 border-y border-slate-200 text-[15px]">
+      {news.roaster && (
+        <button onClick={onRoasterClick} className="flex w-full items-center justify-between py-3 text-left">
+          <CreditLabel>Roaster</CreditLabel>
+          <dd className="flex items-center gap-1 font-semibold">{news.roaster.name}<ChevronRight className="h-4 w-4 opacity-50" /></dd>
+        </button>
+      )}
+      {news.url && (
+        <a href={news.url} target="_blank" rel="noopener noreferrer" onClick={onExternalLink} className="flex items-center justify-between py-3 no-underline">
+          <CreditLabel>Source</CreditLabel>
+          <dd className="flex items-center gap-1 font-semibold">{hostname(news.url)}<ArrowUpRight className="h-4 w-4 opacity-50" /></dd>
+        </a>
+      )}
+    </dl>
+  )
 }
 
 export const NewsDetails = ({ news }: { news: NewsItem }) => {
@@ -23,6 +88,7 @@ export const NewsDetails = ({ news }: { news: NewsItem }) => {
   const plausible = useAnalytics()
   const router = useRouter()
   const { handleShopSelect } = useShopSelection()
+  const hero = newsHeroImage(news)
 
   useEffect(() => {
     plausible('NewsView', {
@@ -52,130 +118,43 @@ export const NewsDetails = ({ news }: { news: NewsItem }) => {
   }
 
   return (
-    <div className={`flex flex-col ${news.image_url ? 'h-full' : 'mt-24 h-[calc(100%-6rem)] lg:mt-16 lg:h-[calc(100%-4rem)]'}`}>
-      {/* Scrollable Content */}
+    <div className="flex h-full flex-col bg-white text-slate-900">
       <div className="flex-grow overflow-y-auto pb-6">
-        {news.image_url ? (
-          <div className="relative h-56 sm:h-64">
-            <img
-              src={news.image_url}
-              alt={news.title}
-              className="w-full h-full object-cover"
-            />
-            <div className="absolute inset-0 bg-gradient-to-t from-black/75 via-black/25 to-transparent" />
-            <h1 className="absolute bottom-0 left-0 right-0 p-6 font-display text-[28px] font-bold tracking-tight text-white leading-tight">
-              {news.title}
-            </h1>
+        {hero && <NewsHero src={hero} />}
+        <div className={`relative px-6 ${hero ? '-mt-24' : 'pt-28 lg:pt-24'}`}>
+          <div className="flex flex-wrap gap-2">
+            {(news.tags?.length ? news.tags : [undefined]).map(tag => (
+              <span key={tag ?? 'news'} className="bg-yellow-400 px-2 py-1 text-xs font-extrabold uppercase tracking-widest text-black">
+                {getTagLabel(tag)}
+              </span>
+            ))}
           </div>
-        ) : (
-          <div className="p-6 pb-0">
-            <h1 className="font-display text-[28px] font-bold tracking-tight text-slate-900 leading-tight">
-              {news.title}
-            </h1>
-          </div>
-        )}
-
-        {/* Details Section */}
-        <div className="px-6 pt-6 space-y-6">
-          {/* Tags */}
-          {news.tags && news.tags.length > 0 && (
-            <div className="flex flex-wrap items-center gap-2">
-              {news.tags.map(t => (
-                <TagBadge key={t} tag={t} />
-              ))}
-            </div>
+          <h1 className="mt-3 font-display text-[32px] font-extrabold leading-[1.05] tracking-tight">{news.title}</h1>
+          <NewsMeta news={news} onShopClick={handleShopClick} />
+          {news.description && (
+            <p className="mt-6 border-l-2 border-yellow-400 pl-4 text-[17px] leading-relaxed text-slate-700">{news.description}</p>
           )}
-          {/* Date */}
-          {news.post_date && (
-            <div className="flex items-start gap-3">
-              <div className="bg-yellow-100 p-2.5 rounded-lg">
-                <Calendar className="w-4 h-4 text-yellow-500" />
-              </div>
-              <div>
-                <span className="block text-[10px] font-semibold text-yellow-500 uppercase tracking-wider mb-1">
-                  Posted
-                </span>
-                <span className="text-slate-900 font-medium text-[15px]">{formatNewsDate(news.post_date)}</span>
-              </div>
-            </div>
-          )}
-
-          {/* Location */}
-          {news.shop && (
-            <div className="flex items-start gap-3">
-              <div className="bg-yellow-100 p-2.5 rounded-lg">
-                <MapPin className="w-4 h-4 text-yellow-500" />
-              </div>
-              <div>
-                <span className="block text-[10px] font-semibold text-yellow-500 uppercase tracking-wider mb-1">
-                  Location
-                </span>
-                <button onClick={handleShopClick} className="text-left hover:opacity-80 transition-opacity">
-                  <div className="text-slate-900 font-bold text-[15px]">{news.shop.name}</div>
-                  {news.shop.neighborhood && (
-                    <div className="text-sm text-gray-500 mt-0.5">{news.shop.neighborhood}</div>
-                  )}
-                </button>
-              </div>
-            </div>
-          )}
-
-          {/* Roaster */}
-          {news.roaster && (
-            <div className="flex items-start gap-3">
-              <div className="bg-yellow-100 p-2.5 rounded-lg">
-                <svg className="w-4 h-4 text-yellow-500" fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="currentColor">
-                  <path strokeLinecap="round" strokeLinejoin="round" d="M9.568 3H5.25A2.25 2.25 0 0 0 3 5.25v4.318c0 .597.237 1.17.659 1.591l9.581 9.581c.699.699 1.78.872 2.607.33a18.095 18.095 0 0 0 5.223-5.223c.542-.827.369-1.908-.33-2.607L11.16 3.66A2.25 2.25 0 0 0 9.568 3Z" />
-                  <path strokeLinecap="round" strokeLinejoin="round" d="M6 6h.008v.008H6V6Z" />
-                </svg>
-              </div>
-              <div>
-                <span className="block text-[10px] font-semibold text-yellow-500 uppercase tracking-wider mb-1">
-                  Roaster
-                </span>
-                <button onClick={handleRoasterClick} className="text-left hover:opacity-80 transition-opacity">
-                  <div className="text-slate-900 font-bold text-[15px]">{news.roaster.name}</div>
-                </button>
-              </div>
-            </div>
-          )}
-
-          {/* Divider and Description */}
-          <div className="border-t border-gray-200 pt-6">
-            <span className="block text-[10px] font-semibold text-gray-400 uppercase tracking-wider mb-4">About</span>
-            {news.description && <p className="text-gray-600 leading-relaxed">{news.description}</p>}
-          </div>
+          <NewsCredits news={news} onRoasterClick={handleRoasterClick} onExternalLink={handleExternalLink} />
+          <p className="mt-6 text-[11px] italic text-gray-400">Information may have changed since this was posted.</p>
         </div>
       </div>
 
-      {/* Bottom Section — a flex sibling, not an overlay, so no stacking order to lose */}
-      <div className="shrink-0 p-6 bg-neutral-50 border-t border-gray-100">
-        <div className="flex flex-col gap-4">
-          <div className="flex gap-2">
-            {news.url && (
-              <a
-                href={news.url}
-                target="_blank"
-                rel="noopener noreferrer"
-                onClick={handleExternalLink}
-                className="flex-1 bg-yellow-400 text-slate-900 font-bold py-4 rounded-full shadow-sm hover:shadow-md hover:bg-yellow-300 active:scale-[0.98] transition-all flex items-center justify-center gap-2 no-underline"
-              >
-                View Source
-                <SquareArrowOutUpRight className="w-5 h-5" />
-              </a>
-            )}
-            <button
-              onClick={copyCurrentUrl}
-              className="bg-white text-slate-900 font-bold py-4 px-5 rounded-full shadow-sm hover:shadow-md hover:bg-stone-50 active:scale-[0.98] transition-all border border-stone-200"
-            >
-              <Share2 className="w-5 h-5" />
-            </button>
-          </div>
-
-          <p className="text-[11px] text-center text-gray-400 italic">
-            Information may have changed since this was posted.
-          </p>
-        </div>
+      <div className="flex shrink-0 gap-2 border-t border-gray-100 p-6">
+        {news.shop && (
+          <button
+            onClick={handleShopClick}
+            className="flex-1 rounded-full bg-yellow-400 py-4 font-bold text-slate-900 shadow-sm transition-all hover:bg-yellow-300 hover:shadow-md active:scale-[0.98]"
+          >
+            Visit {news.shop.name}
+          </button>
+        )}
+        <button
+          onClick={copyCurrentUrl}
+          aria-label="Share"
+          className="rounded-full border border-stone-200 bg-white px-5 py-4 text-slate-900 shadow-sm transition-all hover:bg-stone-50 hover:shadow-md active:scale-[0.98]"
+        >
+          <Share2 className="h-5 w-5" />
+        </button>
       </div>
 
       <CopyLinkToast isOpen={showToast} onClose={closeToast} />
