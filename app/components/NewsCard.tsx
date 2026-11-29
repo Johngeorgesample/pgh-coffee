@@ -41,7 +41,7 @@ const TagLine = ({ item }: { item: NewsItem }) => {
   return (
     <p className="flex items-center gap-2">
       <TagBadge tag={tag} size="sm" />
-      {date && <span className="text-[10px] font-bold uppercase tracking-widest text-gray-400">{date}</span>}
+      {date && <span className="text-[10px] font-bold uppercase tracking-widest text-gray-500">{date}</span>}
     </p>
   )
 }
