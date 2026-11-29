@@ -6,7 +6,8 @@ import { useShopSelection, useAnalytics } from '@/hooks'
 import usePanelStore from '@/stores/panelStore'
 import { buildContentSlug } from '@/app/utils/slug'
 import { NewsDetails } from './NewsDetails'
-import { NewsItem, getTagLabel, getTagStyle } from '@/types/news-types'
+import { NewsItem } from '@/types/news-types'
+import { TagBadge } from './TagBadge'
 import { DbShop } from '@/types/shop-types'
 
 type NewsCardProps = {
@@ -34,9 +35,9 @@ const TagLine = ({ item }: { item: NewsItem }) => {
   const tag = item.tags?.[0]
   const date = postedOn(item.post_date)
   return (
-    <p className={`text-[10px] font-bold uppercase tracking-widest ${getTagStyle(tag).text}`}>
-      {getTagLabel(tag)}
-      {date && <span className="text-gray-400"> · {date}</span>}
+    <p className="flex items-center gap-2">
+      <TagBadge tag={tag} size="sm" />
+      {date && <span className="text-[10px] font-bold uppercase tracking-widest text-gray-400">{date}</span>}
     </p>
   )
 }

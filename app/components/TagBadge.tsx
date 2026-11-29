@@ -1,21 +1,12 @@
-import { getTagStyle, getTagLabel } from '@/types/news-types'
+import { getTagLabel } from '@/types/news-types'
 
-type TagBadgeProps = {
-  tag: string
-  variant?: 'compact' | 'pill'
+const sizes = {
+  sm: 'px-1.5 py-0.5 text-[10px]',
+  md: 'px-2 py-1 text-xs',
 }
 
-const variantStyles = {
-  compact: 'inline-block text-[9px] font-bold uppercase tracking-wider px-2 py-0.5 rounded border',
-  pill: 'inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-medium',
-}
-
-export const TagBadge = ({ tag, variant = 'pill' }: TagBadgeProps) => {
-  const styles = getTagStyle(tag)
-  const label = getTagLabel(tag)
-  return (
-    <span className={`${variantStyles[variant]} ${styles.badge}`}>
-      {label}
-    </span>
-  )
-}
+export const TagBadge = ({ tag, size = 'md' }: { tag?: string; size?: keyof typeof sizes }) => (
+  <span className={`inline-block bg-yellow-400 font-extrabold uppercase tracking-widest text-black ${sizes[size]}`}>
+    {getTagLabel(tag)}
+  </span>
+)

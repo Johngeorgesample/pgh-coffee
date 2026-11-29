@@ -5,7 +5,8 @@ import { useRouter } from 'next/navigation'
 import { ArrowUpRight, ChevronRight, MapPin, Share2 } from 'lucide-react'
 import { useShopSelection, useCopyToClipboard, useAnalytics } from '@/hooks'
 import { formatDBShopAsFeature } from '@/app/utils/utils'
-import { NewsItem, getTagLabel } from '@/types/news-types'
+import { NewsItem } from '@/types/news-types'
+import { TagBadge } from './TagBadge'
 import CopyLinkToast from './CopyLinkToast'
 import { buildStaticMapUrl } from './ShopLocation'
 
@@ -124,9 +125,7 @@ export const NewsDetails = ({ news }: { news: NewsItem }) => {
         <div className={`relative px-6 ${hero ? '-mt-24' : 'pt-28 lg:pt-24'}`}>
           <div className="flex flex-wrap gap-2">
             {(news.tags?.length ? news.tags : [undefined]).map(tag => (
-              <span key={tag ?? 'news'} className="bg-yellow-400 px-2 py-1 text-xs font-extrabold uppercase tracking-widest text-black">
-                {getTagLabel(tag)}
-              </span>
+              <TagBadge key={tag ?? 'news'} tag={tag} />
             ))}
           </div>
           <h1 className="mt-3 font-display text-[32px] font-extrabold leading-[1.05] tracking-tight">{news.title}</h1>
