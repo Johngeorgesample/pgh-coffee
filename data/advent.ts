@@ -44,7 +44,7 @@ export const ANNOUNCED_ROASTERS: { name: string; slug?: string }[] = [
   { name: 'De Fer Coffee & Tea', slug: 'de-fer-coffee-and-tea' },
   { name: 'Dynamic Coffee Roasters', slug: 'dynamic-coffee-roasters' },
   { name: 'Ghost Coffee Collab', slug: 'ghost-coffee-collab' },
-  { name: 'Hilltop Coffee' },
+  { name: 'Hilltop Coffee', slug: 'hilltop-coffee' },
   { name: "It's Still Coffee", slug: 'its-still-coffee' },
   { name: 'Macizo', slug: 'macizo' },
   { name: "Reginald's Coffee", slug: 'reginalds-coffee' },
