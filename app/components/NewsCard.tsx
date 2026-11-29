@@ -68,10 +68,14 @@ export const NewsCard = ({ item, showShop = true }: NewsCardProps) => {
   return (
     <li className="py-5">
       <TagLine item={item} />
-      <button type="button" onClick={openNews} className="cursor-pointer text-left">
-        <h3 className="mt-0.5 text-base font-semibold leading-snug text-gray-900 hover:underline">{item.title}</h3>
-      </button>
-      {item.description && <p className="mt-2 text-sm leading-relaxed text-gray-600 line-clamp-3">{item.description}</p>}
+      <h3 className="mt-0.5 text-base font-semibold leading-snug text-gray-900">
+        <button type="button" onClick={openNews} className="cursor-pointer text-left hover:underline">
+          {item.title}
+        </button>
+      </h3>
+      {item.description && (
+        <p className="mt-2 text-sm leading-relaxed text-gray-600 line-clamp-3">{item.description}</p>
+      )}
       {showShop && item.shop && <ShopRow shop={item.shop} />}
     </li>
   )

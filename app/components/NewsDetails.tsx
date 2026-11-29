@@ -63,26 +63,50 @@ const NewsMeta = ({ news, onShopClick }: { news: NewsItem; onShopClick: () => vo
 )
 
 const CreditLabel = ({ children }: { children: React.ReactNode }) => (
-  <dt className="text-xs font-bold uppercase tracking-widest text-slate-400">{children}</dt>
+  <span className="text-xs font-bold uppercase tracking-widest text-slate-400">{children}</span>
 )
 
-const NewsCredits = ({ news, onRoasterClick, onExternalLink }: { news: NewsItem; onRoasterClick: () => void; onExternalLink: () => void }) => {
+const NewsCredits = ({
+  news,
+  onRoasterClick,
+  onExternalLink,
+}: {
+  news: NewsItem
+  onRoasterClick: () => void
+  onExternalLink: () => void
+}) => {
   if (!news.roaster && !news.url) return null
   return (
-    <dl className="mt-8 divide-y divide-slate-200 border-y border-slate-200 text-[15px]">
+    <ul className="mt-8 divide-y divide-slate-200 border-y border-slate-200 text-[15px]">
       {news.roaster && (
-        <button onClick={onRoasterClick} className="flex w-full items-center justify-between py-3 text-left">
-          <CreditLabel>Roaster</CreditLabel>
-          <dd className="flex items-center gap-1 font-semibold">{news.roaster.name}<ChevronRight className="h-4 w-4 opacity-50" /></dd>
-        </button>
+        <li>
+          <button onClick={onRoasterClick} className="flex w-full items-center justify-between py-3 text-left">
+            <CreditLabel>Roaster</CreditLabel>
+            <span className="flex items-center gap-1 font-semibold">
+              {news.roaster.name}
+              <ChevronRight className="h-4 w-4 opacity-50" />
+            </span>
+          </button>
+        </li>
       )}
       {news.url && (
-        <a href={news.url} target="_blank" rel="noopener noreferrer" onClick={onExternalLink} className="flex items-center justify-between py-3 no-underline">
-          <CreditLabel>Source</CreditLabel>
-          <dd className="flex items-center gap-1 font-semibold">{hostname(news.url)}<ArrowUpRight className="h-4 w-4 opacity-50" /></dd>
-        </a>
+        <li>
+          <a
+            href={news.url}
+            target="_blank"
+            rel="noopener noreferrer"
+            onClick={onExternalLink}
+            className="flex items-center justify-between py-3 no-underline"
+          >
+            <CreditLabel>Source</CreditLabel>
+            <span className="flex items-center gap-1 font-semibold">
+              {hostname(news.url)}
+              <ArrowUpRight className="h-4 w-4 opacity-50" />
+            </span>
+          </a>
+        </li>
       )}
-    </dl>
+    </ul>
   )
 }
 
@@ -133,7 +157,9 @@ export const NewsDetails = ({ news }: { news: NewsItem }) => {
           <h1 className="mt-3 font-display text-[32px] font-extrabold leading-[1.05] tracking-tight">{news.title}</h1>
           <NewsMeta news={news} onShopClick={handleShopClick} />
           {news.description && (
-            <p className="mt-6 border-l-2 border-yellow-400 pl-4 text-[17px] leading-relaxed text-slate-700">{news.description}</p>
+            <p className="mt-6 border-l-2 border-yellow-400 pl-4 text-[17px] leading-relaxed text-slate-700">
+              {news.description}
+            </p>
           )}
           <NewsCredits news={news} onRoasterClick={handleRoasterClick} onExternalLink={handleExternalLink} />
           <p className="mt-6 text-[11px] italic text-gray-400">Information may have changed since this was posted.</p>
