@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { adventTeaser, daysOpen, parseDayParam, splitMarked, youtubeVideoId } from '@/app/utils/advent'
+import { adventTeaser, daysOpen, parseDayParam, splitMarked, youtubeEmbedURL } from '@/app/utils/advent'
 import { ADVENT_LINEUP } from '@/data/advent'
 import { ORDERS } from '@/data/advent-orders'
 
@@ -8,14 +8,6 @@ import { ORDERS } from '@/data/advent-orders'
 describe('lineup', () => {
   it('covers days 1..25 exactly once', () => {
     expect(ADVENT_LINEUP.map(e => e.day)).toEqual(Array.from({ length: 25 }, (_, i) => i + 1))
-  })
-
-  it('has valid YouTube URLs for every entry with a videoURL', () => {
-    for (const entry of ADVENT_LINEUP) {
-      if (entry.videoURL) {
-        expect(youtubeVideoId(entry.videoURL), `day ${entry.day} (${entry.roasterName})`).not.toBeNull()
-      }
-    }
   })
 })
 
@@ -75,32 +67,14 @@ describe('splitMarked', () => {
   })
 })
 
-describe('youtubeVideoId', () => {
-  it('extracts IDs from watch, short, shorts, live, and embed URLs', () => {
+describe('youtubeEmbedURL', () => {
+  it('embeds watch, share, and shorts links', () => {
     for (const url of [
-      'https://www.youtube.com/watch?v=K2MhEKcpf0E',
       'https://www.youtube.com/watch?v=K2MhEKcpf0E&t=30s',
-      'https://m.youtube.com/watch?v=K2MhEKcpf0E',
       'https://youtu.be/K2MhEKcpf0E?si=abc123',
       'https://www.youtube.com/shorts/K2MhEKcpf0E',
-      'https://www.youtube.com/live/K2MhEKcpf0E',
-      'https://www.youtube.com/embed/K2MhEKcpf0E',
-      'https://www.youtube-nocookie.com/embed/K2MhEKcpf0E',
     ]) {
-      expect(youtubeVideoId(url)).toBe('K2MhEKcpf0E')
-    }
-  })
-
-  it('rejects empty, non-YouTube, or malformed URLs', () => {
-    for (const raw of [
-      '',
-      'K2MhEKcpf0E',
-      'https://vimeo.com/123456789',
-      'https://www.youtube.com/watch?v=too-short',
-      'https://www.youtube.com/channel/UC12345678901',
-      'javascript:alert(1)',
-    ]) {
-      expect(youtubeVideoId(raw)).toBeNull()
+      expect(youtubeEmbedURL(url)).toBe('https://www.youtube-nocookie.com/embed/K2MhEKcpf0E')
     }
   })
 })

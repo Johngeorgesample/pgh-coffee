@@ -54,32 +54,8 @@ export const beanShade = (agtron: number) =>
 export const splitMarked = (text: string) =>
   text.split(/\[([^\]]+)\]/).map((part, i) => ({ text: part, marked: i % 2 === 1 }))
 
-const YOUTUBE_HOSTS = new Set([
-  'youtube.com',
-  'www.youtube.com',
-  'm.youtube.com',
-  'youtube-nocookie.com',
-  'www.youtube-nocookie.com',
-])
-const YOUTUBE_PATH_PREFIXES = new Set(['embed', 'shorts', 'live'])
-const YOUTUBE_ID = /^[A-Za-z0-9_-]{11}$/
-
-export const youtubeVideoId = (raw: string): string | null => {
-  let url: URL
-  try {
-    url = new URL(raw)
-  } catch {
-    return null
-  }
-  if (url.protocol !== 'https:' && url.protocol !== 'http:') return null
-  const host = url.hostname.toLowerCase()
-  const segments = url.pathname.split('/').filter(Boolean)
-  let id: string | null = null
-  if (host === 'youtu.be') {
-    id = segments[0] ?? null
-  } else if (YOUTUBE_HOSTS.has(host)) {
-    if (url.pathname === '/watch') id = url.searchParams.get('v')
-    else if (YOUTUBE_PATH_PREFIXES.has(segments[0])) id = segments[1] ?? null
-  }
-  return id && YOUTUBE_ID.test(id) ? id : null
+export const youtubeEmbedURL = (videoURL: string) => {
+  const url = new URL(videoURL)
+  const id = url.searchParams.get('v') ?? url.pathname.split('/').pop()
+  return `https://www.youtube-nocookie.com/embed/${id}`
 }
