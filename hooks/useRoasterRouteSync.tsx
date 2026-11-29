@@ -1,6 +1,7 @@
 import { useEffect } from 'react'
 import { useParams, usePathname } from 'next/navigation'
 import usePanelStore from '@/stores/panelStore'
+import useShopsStore from '@/stores/coffeeShopsStore'
 import { RoasterDetails } from '@/app/components/RoasterDetails'
 import { clearOwnPanel } from './clearOwnPanel'
 
@@ -23,6 +24,7 @@ export const useRoasterRouteSync = () => {
     }
 
     setPanelContent(<RoasterDetails slug={slug} />, 'roaster')
+    useShopsStore.getState().setSearchValue('')
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [slug, onRoasterRoute])
 }
