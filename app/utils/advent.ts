@@ -53,3 +53,9 @@ export const beanShade = (agtron: number) =>
 
 export const splitMarked = (text: string) =>
   text.split(/\[([^\]]+)\]/).map((part, i) => ({ text: part, marked: i % 2 === 1 }))
+
+export const youtubeEmbedURL = (videoURL: string) => {
+  const url = new URL(videoURL)
+  const id = url.searchParams.get('v') ?? url.pathname.split('/').pop()
+  return `https://www.youtube-nocookie.com/embed/${id}`
+}

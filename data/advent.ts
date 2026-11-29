@@ -28,8 +28,8 @@ export interface AdventDay {
   process?: string
   roast?: string
   blurb?: string
-  // YouTube id for the roaster's brew video. Absent until the video is recorded.
-  videoId?: string
+  // YouTube URL for the roaster's brew video. Empty until the video is recorded.
+  videoURL?: string
 }
 
 export const ADVENT_LINEUP: AdventDay[] = lineup

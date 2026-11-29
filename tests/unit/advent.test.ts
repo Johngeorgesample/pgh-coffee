@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { adventTeaser, daysOpen, parseDayParam, splitMarked } from '@/app/utils/advent'
+import { adventTeaser, daysOpen, parseDayParam, splitMarked, youtubeEmbedURL } from '@/app/utils/advent'
 import { ADVENT_LINEUP } from '@/data/advent'
 import { ORDERS } from '@/data/advent-orders'
 
@@ -64,5 +64,17 @@ describe('splitMarked', () => {
       { text: 'baked nuts', marked: true },
       { text: ', 70% [Brazil', marked: false },
     ])
+  })
+})
+
+describe('youtubeEmbedURL', () => {
+  it('embeds watch, share, and shorts links', () => {
+    for (const url of [
+      'https://www.youtube.com/watch?v=K2MhEKcpf0E&t=30s',
+      'https://youtu.be/K2MhEKcpf0E?si=abc123',
+      'https://www.youtube.com/shorts/K2MhEKcpf0E',
+    ]) {
+      expect(youtubeEmbedURL(url)).toBe('https://www.youtube-nocookie.com/embed/K2MhEKcpf0E')
+    }
   })
 })

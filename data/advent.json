@@ -14,7 +14,8 @@
     "varietal": "Catuai",
     "process": "Super natural",
     "founded": 2022,
-    "agtron": 82.4
+    "agtron": 82.4,
+    "videoURL": "https://www.youtube.com/watch?v=zZd9elo_o64"
   },
   {
     "day": 2,
@@ -32,7 +33,8 @@
     "process": "Thermal shock natural",
     "founded": 2003,
     "agtron": 91.3,
-    "varietal": "Selection 9"
+    "varietal": "Selection 9",
+    "videoURL": "https://www.youtube.com/watch?v=CsFnkf807cM"
   },
   {
     "day": 3,
@@ -48,7 +50,8 @@
     "origin": "Mexico, Ethiopia & Guatemala",
     "blurb": "A three-roast blend named for Pittsburgh’s rivers: the Allegheny roasted light, the Ohio medium and the Monongahela medium-dark.",
     "founded": 1958,
-    "agtron": 55.2
+    "agtron": 55.2,
+    "videoURL": "https://www.youtube.com/watch?v=1VP36LKqUdQ"
   },
   {
     "day": 4,
@@ -66,7 +69,8 @@
     "process": "Washed & natural",
     "roast": "Light",
     "founded": 2021,
-    "agtron": 79.6
+    "agtron": 79.6,
+    "videoURL": "https://www.youtube.com/watch?v=Zof7HDH0M3A"
   },
   {
     "day": 5,
@@ -76,7 +80,8 @@
     "founded": 2020,
     "agtron": 66.5,
     "origin": "India",
-    "process": "Monsooned"
+    "process": "Monsooned",
+    "videoURL": "https://www.youtube.com/watch?v=qScRJVYBwrs"
   },
   {
     "day": 6,
@@ -93,7 +98,8 @@
     "varietal": "Typica, Bourbon, Caturra",
     "process": "Washed",
     "founded": 2024,
-    "agtron": 91.7
+    "agtron": 91.7,
+    "videoURL": "https://www.youtube.com/watch?v=_Kxkv8T8bI0"
   },
   {
     "day": 7,
@@ -102,7 +108,8 @@
     "coffee": "To be announced",
     "notes": [],
     "founded": 2025,
-    "agtron": 90.2
+    "agtron": 90.2,
+    "videoURL": ""
   },
   {
     "day": 8,
@@ -117,7 +124,8 @@
     "origin": "Haiti",
     "roast": "Full City+",
     "founded": 2023,
-    "agtron": 62.9
+    "agtron": 62.9,
+    "videoURL": "https://www.youtube.com/watch?v=21ZcbY53HD4"
   },
   {
     "day": 9,
@@ -136,7 +144,8 @@
     "process": "Natural",
     "roast": "Light",
     "founded": 2024,
-    "agtron": 93.3
+    "agtron": 93.3,
+    "videoURL": "https://www.youtube.com/watch?v=he71FSG4U8I"
   },
   {
     "day": 10,
@@ -152,7 +161,8 @@
     "roast": "Medium",
     "blurb": "Reginald’s signature blend: a Colombia base with washed Yirgacheffe, roasted to a well-rounded medium that works for drip or espresso.",
     "founded": 2019,
-    "agtron": 73.9
+    "agtron": 73.9,
+    "videoURL": "https://www.youtube.com/watch?v=j_UBskEAFv8"
   },
   {
     "day": 11,
@@ -171,7 +181,8 @@
     "process": "Alma Negra natural",
     "roast": "Light",
     "founded": 2017,
-    "agtron": 80.7
+    "agtron": 80.7,
+    "videoURL": "https://www.youtube.com/watch?v=92D-AMEneU0"
   },
   {
     "day": 12,
@@ -180,7 +191,8 @@
     "coffee": "House Espresso Blend",
     "notes": [],
     "founded": 1968,
-    "agtron": 80.3
+    "agtron": 80.3,
+    "videoURL": "https://www.youtube.com/watch?v=cOtky__uVtY"
   },
   {
     "day": 13,
@@ -198,7 +210,8 @@
     "process": "Washed co-fermentation",
     "blurb": "Juan David Puerta rests the cherries for 24 hours at Finca La Sirena, then ferments the coffee for 48 hours alongside a syrup of cherry, orange and vanilla before sun-drying it.",
     "founded": 2025,
-    "agtron": 94.2
+    "agtron": 94.2,
+    "videoURL": "https://www.youtube.com/watch?v=K2MhEKcpf0E"
   },
   {
     "day": 14,
@@ -213,7 +226,8 @@
     "origin": "Zambia",
     "process": "Anaerobic natural",
     "founded": 1993,
-    "agtron": 80.4
+    "agtron": 80.4,
+    "videoURL": ""
   },
   {
     "day": 15,
@@ -231,7 +245,8 @@
     "varietal": "Heirloom",
     "process": "Natural",
     "founded": 2017,
-    "agtron": 59.5
+    "agtron": 59.5,
+    "videoURL": "https://www.youtube.com/watch?v=4oi2Gbww644"
   },
   {
     "day": 16,
@@ -249,7 +264,8 @@
     "process": "Anaerobic washed",
     "roast": "Light",
     "founded": 2012,
-    "agtron": 71.8
+    "agtron": 71.8,
+    "videoURL": ""
   },
   {
     "day": 17,
@@ -265,7 +281,8 @@
     "agtron": 85.9,
     "origin": "Cauca, Colombia",
     "producer": "Namuña Cafe Agrario",
-    "process": "Washed"
+    "process": "Washed",
+    "videoURL": "https://www.youtube.com/watch?v=S7QziUOCmfg"
   },
   {
     "day": 18,
@@ -283,7 +300,8 @@
     "process": "Culture-inoculated washed",
     "blurb": "At Kerehaklu Estate, producer Pranoy Thipaiah isolates and cultivates native microbial cultures from the farm’s environment. These cultures are introduced during a 36-hour submerged fermentation, guiding the process while preserving the estate’s character. The result is a coffee with layered sweetness, floral complexity, and bright acidity.",
     "founded": 2026,
-    "agtron": 84.3
+    "agtron": 84.3,
+    "videoURL": ""
   },
   {
     "day": 19,
@@ -302,7 +320,8 @@
     "roast": "Light-medium",
     "founded": 2011,
     "agtron": 95.5,
-    "varietal": "Heirloom"
+    "varietal": "Heirloom",
+    "videoURL": "https://www.youtube.com/watch?v=yd0R65yScaM"
   },
   {
     "day": 20,
@@ -323,7 +342,8 @@
     "varietal": "Red Catuai, Typica & Caturra",
     "process": "Pulped natural & washed",
     "founded": 2020,
-    "agtron": 72.9
+    "agtron": 72.9,
+    "videoURL": ""
   },
   {
     "day": 21,
@@ -338,7 +358,8 @@
     "roast": "Medium",
     "founded": 1988,
     "agtron": 60.4,
-    "origin": "Peru & Colombia"
+    "origin": "Peru & Colombia",
+    "videoURL": "https://www.youtube.com/watch?v=rtt-UcgFHeE"
   },
   {
     "day": 22,
@@ -355,7 +376,8 @@
     "varietal": "Caturra & Colombia",
     "process": "Washed",
     "founded": 2019,
-    "agtron": 72.6
+    "agtron": 72.6,
+    "videoURL": ""
   },
   {
     "day": 23,
@@ -364,7 +386,8 @@
     "coffee": "Galo Pacamara",
     "notes": [],
     "founded": 2022,
-    "agtron": 80.8
+    "agtron": 80.8,
+    "videoURL": ""
   },
   {
     "day": 24,
@@ -381,7 +404,8 @@
     "blurb": "A blend of Las Lajas, light and berry-sweet, with Quetzal, a medium Guatemalan with toffee and dark chocolate.",
     "founded": 2017,
     "agtron": 73.6,
-    "varietal": "Caturra, Catuai, Bourbon, Villa Sarchi, Villalobos, Sarchimor, Venecia, Costa Rica 95, Catimor, Maragogype & Pache"
+    "varietal": "Caturra, Catuai, Bourbon, Villa Sarchi, Villalobos, Sarchimor, Venecia, Costa Rica 95, Catimor, Maragogype & Pache",
+    "videoURL": "https://www.youtube.com/watch?v=81pxNYwxPPw"
   },
   {
     "day": 25,
@@ -390,6 +414,7 @@
     "coffee": "To be announced",
     "notes": [],
     "founded": 2022,
-    "agtron": 85.5
+    "agtron": 85.5,
+    "videoURL": ""
   }
 ]
