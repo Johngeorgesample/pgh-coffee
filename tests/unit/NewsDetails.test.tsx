@@ -48,13 +48,13 @@ describe('NewsDetails hero', () => {
     } as unknown as NewsItem
     const { container } = render(<NewsDetails news={news} />)
 
-    expect(container.querySelector('img')).toHaveAttribute('src', '/api/shops/static-map/-79.75/40.57')
+    expect(container.querySelector('[style*="background-image"]')).toHaveStyle({ backgroundImage: "url('/api/shops/static-map/-79.75/40.57')" })
   })
 
   test('renders no hero when there is nothing to show', () => {
     const { container } = render(<NewsDetails news={{ title: 'The Roaming Bean opens' } as NewsItem} />)
 
-    expect(container.querySelector('img')).toBeNull()
+    expect(container.querySelector('[style*="background-image"]')).toBeNull()
   })
 })
 

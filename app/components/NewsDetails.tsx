@@ -39,8 +39,7 @@ const shopMapUrl = (shop: NewsItem['shop']) =>
 export const newsHeroImage = (news: NewsItem) => news.image_url ?? news.shop?.photo ?? shopMapUrl(news.shop)
 
 const NewsHero = ({ src }: { src: string }) => (
-  <div className="relative h-[26rem]">
-    <img src={src} alt="" className="h-full w-full object-cover" />
+  <div className="relative h-[26rem] bg-cover bg-center" style={{ backgroundImage: `url('${src}')` }}>
     <div className="absolute inset-0 bg-gradient-to-b from-black/40 via-transparent to-white" />
   </div>
 )
