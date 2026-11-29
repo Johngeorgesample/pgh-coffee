@@ -6,7 +6,7 @@ const sizes = {
 }
 
 export const TagBadge = ({ tag, size = 'md' }: { tag?: string; size?: keyof typeof sizes }) => (
-  <span className={`inline-block bg-yellow-400 font-extrabold uppercase tracking-widest text-black ${sizes[size]}`}>
+  <span className={`inline-block bg-yellow-300 font-extrabold uppercase tracking-widest text-black ${sizes[size]}`}>
     {getTagLabel(tag)}
   </span>
 )
