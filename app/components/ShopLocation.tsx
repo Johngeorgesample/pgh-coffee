@@ -13,7 +13,7 @@ interface IProps {
  * has no real coordinates (utils default unset coords to [0, 0]) so we don't
  * render a map of the Atlantic.
  */
-const buildStaticMapUrl = (lng: number, lat: number) => {
+export const buildStaticMapUrl = (lng: number, lat: number) => {
   if (lng === 0 && lat === 0) return null
   return `/api/shops/static-map/${lng}/${lat}`
 }
