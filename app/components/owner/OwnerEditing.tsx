@@ -255,7 +255,7 @@ function AmenityQuestions({ value, onChange }: { value: string[]; onChange: (v: 
 }
 
 export function AmenitiesSection({ shop, edit }: { shop: TShop; edit: OwnerEditState }) {
-  const amenities = shop.properties.amenities ?? []
+  const amenities = (shop.properties.amenities ?? []).filter(a => getAmenity(a))
   return (
     <EditableSection
       field="amenities"
@@ -265,7 +265,7 @@ export function AmenitiesSection({ shop, edit }: { shop: TShop; edit: OwnerEditS
       edit={edit}
       preview={
         amenities.length ? (
-          <p className="text-sm text-stone-700">{amenities.map(a => getAmenity(a)?.label).filter(Boolean).join(', ')}</p>
+          <p className="text-sm text-stone-700">{amenities.map(a => getAmenity(a)!.label).join(', ')}</p>
         ) : (
           placeholder('No amenities listed')
         )
