@@ -336,6 +336,29 @@ DO $$ BEGIN
       WHERE p.user_id = user_visits.user_id AND p.is_public = true));
 EXCEPTION WHEN duplicate_object THEN NULL; END $$;
 
+CREATE OR REPLACE FUNCTION handle_new_user()
+RETURNS trigger
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public
+AS $$
+BEGIN
+  INSERT INTO profiles (user_id, display_name, avatar_url)
+  VALUES (
+    new.id,
+    new.raw_user_meta_data->>'full_name',
+    new.raw_user_meta_data->>'avatar_url'
+  )
+  ON CONFLICT (user_id) DO NOTHING;
+  RETURN new;
+END;
+$$;
+
+DROP TRIGGER IF EXISTS on_auth_user_created ON auth.users;
+CREATE TRIGGER on_auth_user_created
+  AFTER INSERT ON auth.users
+  FOR EACH ROW EXECUTE FUNCTION handle_new_user();
+
 CREATE TABLE IF NOT EXISTS user_tasting_notes (
   user_id    uuid NOT NULL REFERENCES auth.users(id) ON DELETE CASCADE,
   coffee_id  text NOT NULL,
