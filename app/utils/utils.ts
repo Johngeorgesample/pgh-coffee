@@ -136,15 +136,21 @@ export const getSynonyms = (term: string): string[] => {
   return [normalizedTerm, ...synonyms]
 }
 
+const stripApostrophes = (text: string) => text.replace(/'/g, '')
+
+const collapseWhitespace = (text: string) => text.trim().replace(/\s+/g, ' ')
+
 /**
- * Normalizes text for search by converting to lowercase and removing diacritical marks.
- * This is used to match text with accents (e.g., 'café') to text without (e.g., 'cafe').
+ * Normalizes text for search by converting to lowercase, removing diacritical
+ * marks, unifying curly apostrophes, and treating hyphens/dashes as word spaces.
  */
 export const normalizeSearchText = (text: string): string => {
   return text
     .toLowerCase()
     .normalize('NFD')
     .replace(/[\u0300-\u036f]/g, '')
+    .replace(/[’‘]/g, "'")
+    .replace(/[-–—]+/g, ' ')
 }
 
 const expandFilterPhrases = (normalizedFilter: string) => {
@@ -203,14 +209,21 @@ export const doesShopMatchFilter = (
 ): boolean => {
   if (!filter) return true
 
-  const normalizedFilter = normalizeSearchText(filter).trim().replace(/\s+/g, ' ')
+  const normalizedFilter = collapseWhitespace(normalizeSearchText(filter))
   if (!normalizedFilter) return true
 
   const shopCardText = normalizeSearchText(
     `${shopNeighborhood} ${shopName}${extraSearchText ? ` ${extraSearchText}` : ''}`,
   )
+  if (expandFilterPhrases(normalizedFilter).some(variant => doesWordsMatch(shopCardText, variant))) {
+    return true
+  }
 
-  return expandFilterPhrases(normalizedFilter).some(variant => doesWordsMatch(shopCardText, variant))
+  const strippedFilter = collapseWhitespace(stripApostrophes(normalizedFilter))
+  if (!strippedFilter) return false
+
+  const strippedShopCardText = stripApostrophes(shopCardText)
+  return expandFilterPhrases(strippedFilter).some(variant => doesWordsMatch(strippedShopCardText, variant))
 }
 
 export const getFeatureBounds = (shops: TShop[]) => {

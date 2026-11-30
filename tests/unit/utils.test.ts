@@ -143,6 +143,11 @@ describe('normalizeSearchText', () => {
   test('preserves special characters like &', () => {
     expect(normalizeSearchText('Coffee & Tea')).toBe('coffee & tea')
   })
+
+  test('unifies curly apostrophes and treats hyphens as spaces', () => {
+    expect(normalizeSearchText('Caffe’ Nera')).toBe("caffe' nera")
+    expect(normalizeSearchText('drive-thru')).toBe('drive thru')
+  })
 })
 
 describe('doesShopMatchFilter', () => {
@@ -209,6 +214,28 @@ describe('doesShopMatchFilter', () => {
     expect(doesShopMatchFilter('Thomas and Fisk Coffee Roasters', '', 'hilltop coffee')).toBe(true)
     expect(doesShopMatchFilter('Hilltop Coffee', 'Arlington', '&')).toBe(false)
     expect(doesShopMatchFilter('Hilltop Coffee', 'Arlington', 'and')).toBe(false)
+  })
+
+  test('matches apostrophes whether typed, omitted, curly, or spaced', () => {
+    expect(doesShopMatchFilter("Biddle's Escape", 'Wilkinsburg', 'biddles')).toBe(true)
+    expect(doesShopMatchFilter("Biddle's Escape", 'Wilkinsburg', "biddle's")).toBe(true)
+    expect(doesShopMatchFilter("Biddle's Escape", 'Wilkinsburg', 'biddle’s')).toBe(true)
+    expect(doesShopMatchFilter("Tazza D'Oro", 'Highland Park', 'tazza doro')).toBe(true)
+    expect(doesShopMatchFilter("Tazza D'Oro", 'Highland Park', 'tazza d oro')).toBe(true)
+    expect(doesShopMatchFilter("Caffe d'Amore", 'Upper Lawrenceville', 'cafe damore')).toBe(true)
+    expect(doesShopMatchFilter('Curbside on the Run', "O'Hara", 'ohara')).toBe(true)
+    expect(doesShopMatchFilter('Curbside on the Run', "O'Hara", 'o hara')).toBe(true)
+    expect(doesShopMatchFilter('Caffe’ Nera', 'Coraopolis', "caffe' nera")).toBe(true)
+    expect(doesShopMatchFilter("It's Still Coffee", '', 'its still')).toBe(true)
+    expect(doesShopMatchFilter('Commonplace Coffee', 'Shadyside', "'")).toBe(false)
+  })
+
+  test('matches hyphenated and spaced queries interchangeably', () => {
+    expect(doesShopMatchFilter("Chillin' Drive Thru", 'McCandless', 'drive-thru')).toBe(true)
+    expect(doesShopMatchFilter("Chillin' Drive Thru", 'McCandless', 'chillin drive-thru')).toBe(true)
+    expect(doesShopMatchFilter('Cup-Ka-Joe', 'South Side Flats', 'cup-ka-joe')).toBe(true)
+    expect(doesShopMatchFilter('Cup-Ka-Joe', 'South Side Flats', 'cup ka joe')).toBe(true)
+    expect(doesShopMatchFilter('Ka-Fair', 'Morningside', 'ka-fair')).toBe(true)
   })
 
   test('matches extraSearchText such as company or in-house roaster name', () => {
