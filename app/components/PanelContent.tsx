@@ -9,9 +9,12 @@ import ShopRoaster from './ShopRoaster'
 import PhotoGrid from './PhotoGrid'
 import ShopAmenities from './ShopAmenities'
 import ShopHours from './ShopHours'
+import OwnerNote from './owner/OwnerNote'
+import { AmenitiesSection, OwnerEditState, OwnerNoteSection, WebsiteSection } from './owner/OwnerEditing'
 
 interface IProps {
   shop: TShop
+  ownerEdit?: OwnerEditState
 }
 
 export default function PanelContent(props: IProps) {
@@ -29,6 +32,15 @@ export default function PanelContent(props: IProps) {
         </div>
       )}
 
+      {props.ownerEdit ? (
+        <>
+          <OwnerNoteSection shop={props.shop} edit={props.ownerEdit} />
+          <WebsiteSection shop={props.shop} edit={props.ownerEdit} />
+        </>
+      ) : (
+        <OwnerNote shop={props.shop} />
+      )}
+
       {roaster && (
         <div className="px-4 sm:px-6 py-5 border-b border-stone-200">
           <ShopRoaster roaster={roaster} />
@@ -39,7 +51,9 @@ export default function PanelContent(props: IProps) {
 
       {photos && <PhotoGrid photos={photos} />}
 
-      {amenities && amenities?.length > 0 && (
+      {props.ownerEdit ? (
+        <AmenitiesSection shop={props.shop} edit={props.ownerEdit} />
+      ) : amenities && amenities?.length > 0 && (
         <div className="px-4 sm:px-6 py-5 border-b border-stone-200">
           <ShopAmenities amenities={amenities ?? []} shopId={uuid} canReport={!permanentlyClosed} />
         </div>

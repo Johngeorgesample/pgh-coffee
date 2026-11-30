@@ -48,3 +48,24 @@ export const amenityMap = {
 
 export const getAmenity = (key: string): { label: string; icon: LucideIcon } | undefined =>
   (amenityMap as Record<string, { label: string; icon: LucideIcon }>)[key]
+
+export interface AmenityGroup {
+  label: string
+  single: boolean
+  keys: AmenityKey[]
+}
+
+export const AMENITY_GROUPS: AmenityGroup[] = [
+  { label: 'Wi-Fi', single: true, keys: ['free_wifi', 'no_wifi'] },
+  { label: 'Restroom', single: true, keys: ['restroom', 'no_restroom'] },
+  { label: 'Seating', single: true, keys: ['seating_spacious', 'seating_moderate', 'seating_tight'] },
+  { label: 'Outlets', single: true, keys: ['outlets_abundant', 'outlets_limited'] },
+  { label: 'Payment', single: true, keys: ['cash_only', 'card_only'] },
+  { label: 'Food', single: false, keys: ['pastries', 'snacks', 'full_food_menu'] },
+  { label: 'Parking', single: false, keys: ['onsite_parking', 'street_parking', 'garage_nearby'] },
+  { label: 'Dogs', single: false, keys: ['dogs_inside', 'dogs_patio'] },
+  { label: 'Outdoor', single: false, keys: ['patio_seating', 'sidewalk_seating'] },
+]
+
+export const findAmenityConflict = (amenities: string[]) =>
+  AMENITY_GROUPS.find(g => g.single && g.keys.filter(k => amenities.includes(k)).length > 1)
