@@ -1,5 +1,14 @@
 import { describe, test, expect } from 'vitest'
-import { getSynonyms, normalizeSearchText, doesShopMatchFilter, formatDBShopAsFeature, getFeatureBounds } from '@/app/utils/utils'
+import {
+  getSynonyms,
+  normalizeSearchText,
+  doesShopMatchFilter,
+  isZipQuery,
+  extractZipCode,
+  looksLikeAddressOrZip,
+  formatDBShopAsFeature,
+  getFeatureBounds,
+} from '@/app/utils/utils'
 import { DbShop, TShop } from '@/types/shop-types'
 
 const baseShop = {
@@ -200,6 +209,33 @@ describe('doesShopMatchFilter', () => {
     expect(doesShopMatchFilter('Thomas and Fisk Coffee Roasters', '', 'hilltop coffee')).toBe(true)
     expect(doesShopMatchFilter('Hilltop Coffee', 'Arlington', '&')).toBe(false)
     expect(doesShopMatchFilter('Hilltop Coffee', 'Arlington', 'and')).toBe(false)
+  })
+
+  test('matches extraSearchText such as company or in-house roaster name', () => {
+    expect(doesShopMatchFilter('Convive', 'North Shore', 'convive coffee', 'Convive Coffee')).toBe(true)
+    expect(doesShopMatchFilter('La Prima', 'Strip District', 'la prima espresso', 'La Prima Espresso Co.')).toBe(true)
+    expect(doesShopMatchFilter('Coffee Village', 'Downtown', 'the coffee village', 'The Coffee Village')).toBe(true)
+  })
+})
+
+describe('address and ZIP helpers', () => {
+  test('identifies 5-digit ZIP queries and extracts ZIP from addresses', () => {
+    expect(isZipQuery('15206')).toBe(true)
+    expect(isZipQuery(' 15206 ')).toBe(true)
+    expect(isZipQuery('1520')).toBe(false)
+    expect(isZipQuery('5230 Centre Ave')).toBe(false)
+    expect(extractZipCode('6119 Penn Ave, Pittsburgh, PA 15206')).toBe('15206')
+    expect(extractZipCode('')).toBe('')
+  })
+
+  test('recognizes street addresses and ZIPs without false-positiving shop names', () => {
+    expect(looksLikeAddressOrZip('15206')).toBe(true)
+    expect(looksLikeAddressOrZip('5230 Centre Ave')).toBe(true)
+    expect(looksLikeAddressOrZip('15 E Carson St')).toBe(true)
+    expect(looksLikeAddressOrZip('Butler St')).toBe(true)
+    expect(looksLikeAddressOrZip('zzz')).toBe(false)
+    expect(looksLikeAddressOrZip('61 b')).toBe(false)
+    expect(looksLikeAddressOrZip('Commonplace')).toBe(false)
   })
 })
 
