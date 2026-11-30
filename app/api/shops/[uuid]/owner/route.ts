@@ -32,8 +32,7 @@ export async function GET(_req: Request, props: Props) {
 
 export async function PATCH(request: Request, props: Props) {
   const { uuid } = await props.params
-  const body = await request.json().catch(() => null)
-  const parsed = parseOwnerPatch(body ?? {})
+  const parsed = parseOwnerPatch(await request.json().catch(() => null))
   if (parsed.error !== undefined) return NextResponse.json({ error: parsed.error }, { status: 400 })
   const { patch } = parsed
 

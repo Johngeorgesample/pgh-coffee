@@ -49,7 +49,11 @@ const PARSERS: Record<OwnerField, (v: unknown) => { value?: unknown; error?: str
   amenities: parseAmenities,
 }
 
-export const parseOwnerPatch = (body: Record<string, unknown>): ParseResult => {
+const isPlainObject = (body: unknown): body is Record<string, unknown> =>
+  typeof body === 'object' && body !== null && !Array.isArray(body)
+
+export const parseOwnerPatch = (body: unknown): ParseResult => {
+  if (!isPlainObject(body)) return { error: 'Body must be a JSON object' }
   const fields = (Object.keys(PARSERS) as OwnerField[]).filter(f => f in body)
   if (!fields.length) return { error: 'Nothing to update' }
   const patch: Record<string, unknown> = {}

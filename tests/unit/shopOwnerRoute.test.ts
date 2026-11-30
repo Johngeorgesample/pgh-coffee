@@ -46,6 +46,11 @@ describe('PATCH /api/shops/[uuid]/owner', () => {
     expect(mockRpc).not.toHaveBeenCalled()
   })
 
+  test('rejects a JSON body that is not an object with 400', async () => {
+    const res = await patch('hello')
+    expect(res.status).toBe(400)
+  })
+
   test('saves a trimmed note', async () => {
     mockRpc.mockResolvedValue({ data: true, error: null })
     const res = await patch({ owner_note: '  New roast on Fridays  ' })
