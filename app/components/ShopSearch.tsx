@@ -7,6 +7,7 @@ import useShopsStore, { useDisplayedShops, useIsClosed } from '@/stores/coffeeSh
 import ShopList from '@/app/components/ShopList'
 import EntitySearchResults from '@/app/components/EntitySearchResults'
 import { useMatchedEntities } from '@/hooks/useMatchedEntities'
+import { useSearchTracking } from '@/hooks/useSearchTracking'
 import { looksLikeAddressOrZip } from '@/app/utils/utils'
 
 const AmenityFilterList = dynamic(() => import('./AmenityFilterList').then(m => ({ default: m.AmenityFilterList })), {
@@ -20,13 +21,22 @@ export default function ShopSearch() {
     (a, b) => Number(isClosed(a.properties.uuid)) - Number(isClosed(b.properties.uuid)),
   )
   const searchValue = useShopsStore(s => s.searchValue)
+  const areaFilter = useShopsStore(s => s.areaFilter)
+  const shopsLoaded = useShopsStore(s => (s.allShops?.features.length ?? 0) > 0)
   const isSearching = searchValue.length > 0
-  const entities = useMatchedEntities(searchValue)
+  const { loaded: entitiesLoaded, ...entities } = useMatchedEntities(searchValue)
   const entityCount = isSearching ? entities.roasters.length + entities.companies.length : 0
   const shopCount = listedShops.length
   const setSearchValue = useShopsStore(s => s.setSearchValue)
   const isEmpty = isSearching && shopCount === 0 && entityCount === 0
   const isAddressPrompt = isEmpty && looksLikeAddressOrZip(searchValue)
+
+  useSearchTracking({
+    searchValue,
+    shopCount,
+    entityCount,
+    disabled: Boolean(areaFilter) || !shopsLoaded || !entitiesLoaded,
+  })
 
   return (
     <div className="flex h-full flex-col overflow-y-auto px-4 sm:px-6">

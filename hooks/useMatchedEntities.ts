@@ -14,7 +14,7 @@ export interface TSearchEntities {
 const EMPTY: TSearchEntities = { roasters: [], companies: [] }
 
 function useSearchEntities() {
-  const [entities, setEntities] = useState(EMPTY)
+  const [entities, setEntities] = useState<TSearchEntities | null>(null)
 
   useEffect(() => {
     fetch('/api/search-entities')
@@ -31,6 +31,11 @@ export function matchEntities(entities: TSearchEntity[], searchValue: string) {
 }
 
 export function useMatchedEntities(searchValue: string) {
-  const { roasters, companies } = useSearchEntities()
-  return { roasters: matchEntities(roasters, searchValue), companies: matchEntities(companies, searchValue) }
+  const entities = useSearchEntities()
+  const { roasters, companies } = entities ?? EMPTY
+  return {
+    roasters: matchEntities(roasters, searchValue),
+    companies: matchEntities(companies, searchValue),
+    loaded: entities !== null,
+  }
 }
