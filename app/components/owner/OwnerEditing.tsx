@@ -7,9 +7,11 @@ import { AMENITY_GROUPS, getAmenity } from '@/lib/amenities'
 import { OWNER_NOTE_MAX, OwnerField } from '@/lib/ownerEdits'
 import { TShop } from '@/types/shop-types'
 
+export type OwnerSection = OwnerField | 'hours'
+
 export interface OwnerEditState {
-  openSection: OwnerField | null
-  requestOpen: (section: OwnerField | null) => void
+  openSection: OwnerSection | null
+  requestOpen: (section: OwnerSection | null) => void
   setDirty: (dirty: boolean) => void
   onSaved: () => void
 }
@@ -18,7 +20,7 @@ const confirmDiscard = () => window.confirm('Discard your unsaved changes?')
 
 export function useOwnerEditing() {
   const [editing, setEditing] = useState(false)
-  const [openSection, setOpenSection] = useState<OwnerField | null>(null)
+  const [openSection, setOpenSection] = useState<OwnerSection | null>(null)
   const [saved, setSaved] = useState(false)
   const dirty = useRef(false)
 
@@ -61,16 +63,18 @@ export function OwnerStrip({ editing, saved, onToggle }: { editing: boolean; sav
 }
 
 interface SectionProps<T> {
-  field: OwnerField
+  field: OwnerSection
   title: string
   shop: TShop
   initial: T
   edit: OwnerEditState
   preview: ReactNode
   children: (value: T, setValue: (value: T) => void) => ReactNode
+  onSave?: (value: T) => Promise<void>
+  validate?: (value: T) => string | null
 }
 
-const saveOwnerEdit = async (uuid: string, field: OwnerField, value: unknown) => {
+const saveOwnerEdit = async (uuid: string, field: OwnerSection, value: unknown) => {
   const res = await fetch(`/api/shops/${uuid}/owner`, {
     method: 'PATCH',
     headers: { 'Content-Type': 'application/json' },
@@ -81,13 +85,14 @@ const saveOwnerEdit = async (uuid: string, field: OwnerField, value: unknown) =>
   return body as TShop
 }
 
-function EditableSection<T>({ field, title, shop, initial, edit, preview, children }: SectionProps<T>) {
+export function EditableSection<T>({ field, title, shop, initial, edit, preview, children, onSave, validate }: SectionProps<T>) {
   const open = edit.openSection === field
   const [value, setValue] = useState(initial)
   const [error, setError] = useState<string | null>(null)
   const [saving, setSaving] = useState(false)
   const plausible = useAnalytics()
   const dirty = JSON.stringify(value) !== JSON.stringify(initial)
+  const invalid = open && dirty ? validate?.(value) : null
 
   useEffect(() => {
     if (!open) {
@@ -104,7 +109,8 @@ function EditableSection<T>({ field, title, shop, initial, edit, preview, childr
     setSaving(true)
     setError(null)
     try {
-      useShopsStore.getState().replaceShop(await saveOwnerEdit(shop.properties.uuid, field, value))
+      if (onSave) await onSave(value)
+      else useShopsStore.getState().replaceShop(await saveOwnerEdit(shop.properties.uuid, field, value))
       plausible('OwnerEdit', { props: { field } })
       edit.onSaved()
     } catch (e) {
@@ -132,7 +138,7 @@ function EditableSection<T>({ field, title, shop, initial, edit, preview, childr
       {open ? (
         <>
           {children(value, setValue)}
-          {error && <p role="alert" className="mt-2 text-sm text-red-600">{error}</p>}
+          {(invalid || error) && <p role="alert" className="mt-2 text-sm text-red-600">{invalid || error}</p>}
           <div className="mt-3 flex justify-end gap-2">
             <button type="button" onClick={() => edit.requestOpen(null)} className="rounded-lg px-3 py-1.5 text-sm text-stone-600">
               Cancel
@@ -140,7 +146,7 @@ function EditableSection<T>({ field, title, shop, initial, edit, preview, childr
             <button
               type="button"
               onClick={save}
-              disabled={!dirty || saving}
+              disabled={!dirty || saving || !!invalid}
               className="rounded-lg bg-stone-900 px-3 py-1.5 text-sm font-semibold text-white disabled:opacity-40"
             >
               {saving ? 'Saving…' : 'Save'}
@@ -154,10 +160,10 @@ function EditableSection<T>({ field, title, shop, initial, edit, preview, childr
   )
 }
 
-const input =
+export const input =
   'w-full rounded-lg border border-stone-300 bg-white px-3 py-2 text-sm text-stone-800 focus:border-amber-600 focus:outline-none focus:ring-1 focus:ring-amber-600'
 
-const placeholder = (text: string) => <p className="text-sm italic text-stone-400">{text}</p>
+export const placeholder = (text: string) => <p className="text-sm italic text-stone-400">{text}</p>
 
 export function OwnerNoteSection({ shop, edit }: { shop: TShop; edit: OwnerEditState }) {
   const note = shop.properties.ownerNote ?? ''

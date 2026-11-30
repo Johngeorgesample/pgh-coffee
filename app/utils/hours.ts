@@ -11,6 +11,17 @@ export interface HoursRow {
   spans_midnight: boolean
 }
 
+// Display order is Monday-first; the data is 0=Sun..6=Sat.
+export const DISPLAY_DAYS: { dow: number; label: string }[] = [
+  { dow: 1, label: 'Mon' },
+  { dow: 2, label: 'Tue' },
+  { dow: 3, label: 'Wed' },
+  { dow: 4, label: 'Thu' },
+  { dow: 5, label: 'Fri' },
+  { dow: 6, label: 'Sat' },
+  { dow: 0, label: 'Sun' },
+]
+
 export interface PghTime {
   day: number // 0=Sun .. 6=Sat
   minutes: number // minutes since local midnight

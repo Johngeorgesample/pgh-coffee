@@ -284,9 +284,10 @@ function renderSql(results) {
           )
           .join(",\n");
         L.push(
-          "INSERT INTO shop_hours (shop_uuid, day_of_week, opens_at, closes_at, spans_midnight) VALUES"
+          "INSERT INTO shop_hours (shop_uuid, day_of_week, opens_at, closes_at, spans_midnight)\n" +
+            "SELECT v.u::uuid, v.d, v.o::time, v.c::time, v.s FROM (VALUES"
         );
-        L.push(vals + ";");
+        L.push(vals + `) AS v(u, d, o, c, s)\nWHERE ${notOwned(s.uuid)};`);
       }
       L.push(metaUpsert(s.uuid, r.status, r.placeId, r.dist));
       L.push("");
@@ -316,12 +317,15 @@ function renderSql(results) {
   return L.join("\n");
 }
 
-function deleteGuard(uuid) {
+function notOwned(uuid) {
   return (
-    `DELETE FROM shop_hours WHERE shop_uuid = ${sqlStr(uuid)}\n` +
-    `  AND NOT EXISTS (SELECT 1 FROM shop_hours_meta m\n` +
-    `    WHERE m.shop_uuid = ${sqlStr(uuid)} AND m.source <> 'google_places');`
+    `NOT EXISTS (SELECT 1 FROM shop_hours_meta m\n` +
+    `    WHERE m.shop_uuid = ${sqlStr(uuid)} AND m.source <> 'google_places')`
   );
+}
+
+function deleteGuard(uuid) {
+  return `DELETE FROM shop_hours WHERE shop_uuid = ${sqlStr(uuid)}\n  AND ${notOwned(uuid)};`;
 }
 
 function metaUpsert(uuid, status, placeId, dist) {
