@@ -250,6 +250,11 @@ describe('doesShopMatchFilter', () => {
     expect(doesShopMatchFilter('61B Cafe', 'Regent Square', '61 b')).toBe(true)
   })
 
+  test('combines a shop-name alias with a neighborhood alias in one search', () => {
+    expect(doesShopMatchFilter('Commonplace Coffee', 'Shadyside', 'common place shady side')).toBe(true)
+    expect(doesShopMatchFilter('Redhawk Coffee', 'South Side Flats', 'red hawk southside')).toBe(true)
+  })
+
   test('matches apostrophes whether typed, omitted, curly, or spaced', () => {
     expect(doesShopMatchFilter("Biddle's Escape", 'Wilkinsburg', 'biddles')).toBe(true)
     expect(doesShopMatchFilter("Biddle's Escape", 'Wilkinsburg', "biddle's")).toBe(true)

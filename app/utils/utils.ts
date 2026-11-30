@@ -195,17 +195,26 @@ export const normalizeSearchText = (text: string): string => {
     .replace(/[-–—]+/g, ' ')
 }
 
+const MAX_FILTER_VARIANTS = 64
+
+const phraseRegex = (phrase: string) =>
+  new RegExp(`(?<![a-z0-9])${phrase.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(?![a-z0-9])`, 'i')
+
+const phraseSubstitutions = (variant: string) =>
+  phraseSynonymGroups.flatMap((group) =>
+    group.flatMap((phrase) => {
+      const regex = phraseRegex(phrase)
+      if (!regex.test(variant)) return []
+      return group.filter((alt) => alt !== phrase).map((alt) => variant.replace(regex, alt))
+    }),
+  )
+
 const expandFilterPhrases = (normalizedFilter: string) => {
   const variants = [normalizedFilter]
-  for (const group of phraseSynonymGroups) {
-    for (const phrase of group) {
-      const escaped = phrase.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
-      const regex = new RegExp(`(?<![a-z0-9])${escaped}(?![a-z0-9])`, 'i')
-      if (!regex.test(normalizedFilter)) continue
-      for (const alt of group) {
-        if (alt !== phrase) variants.push(normalizedFilter.replace(regex, alt))
-      }
-    }
+  for (let i = 0; i < variants.length && variants.length < MAX_FILTER_VARIANTS; i++) {
+    phraseSubstitutions(variants[i]).forEach((alt) => {
+      if (!variants.includes(alt)) variants.push(alt)
+    })
   }
   return variants
 }
