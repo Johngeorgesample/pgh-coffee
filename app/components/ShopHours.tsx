@@ -3,32 +3,29 @@
 import { useEffect, useMemo, useState } from 'react'
 import { ClockIcon } from '@heroicons/react/24/outline'
 import { TShop } from '@/types/shop-types'
-import { HoursRow, formatTime, formatUpdatedDate, isOpenNow, pittsburghNow } from '@/app/utils/hours'
+import { DISPLAY_DAYS, HoursRow, formatTime, formatUpdatedDate, isOpenNow, pittsburghNow } from '@/app/utils/hours'
 import ShopHoursSkeleton from './ShopHoursSkeleton'
-import { fetchShopExtra, shopHoursUrl } from '@/app/utils/shopExtras'
+import { fetchShopHoursPayload } from '@/app/utils/shopExtras'
+import type { HoursSource } from '@/lib/shopHours'
 
 interface IProps {
   shop: TShop
 }
 
-// Display order is Monday-first; the data is 0=Sun..6=Sat.
-const DISPLAY_DAYS: { dow: number; label: string }[] = [
-  { dow: 1, label: 'Mon' },
-  { dow: 2, label: 'Tue' },
-  { dow: 3, label: 'Wed' },
-  { dow: 4, label: 'Thu' },
-  { dow: 5, label: 'Fri' },
-  { dow: 6, label: 'Sat' },
-  { dow: 0, label: 'Sun' },
-]
-
 // One day's label, e.g. "7 AM – 6 PM", or split "7 AM – 2 PM, 5 PM – 9 PM".
 const formatDayRanges = (rows: HoursRow[]): string =>
   rows.map(r => `${formatTime(r.opens_at)} – ${formatTime(r.closes_at)}`).join(', ')
 
+const hoursCredit = (shop: TShop, source: HoursSource | null) => {
+  if (source === 'google_places') return 'Hours powered by Google'
+  if (source === 'shop_submitted') return `Hours from ${shop.properties.company?.name || shop.properties.name}`
+  return null
+}
+
 export default function ShopHours({ shop }: IProps) {
   const [rows, setRows] = useState<HoursRow[] | null>(null)
   const [updatedAt, setUpdatedAt] = useState<string | null>(null)
+  const [source, setSource] = useState<HoursSource | null>(null)
   const shopId = shop.properties.uuid
 
   // Snapshot Pittsburgh time per shop. ShopHours re-renders (not remounts) when
@@ -41,6 +38,7 @@ export default function ShopHours({ shop }: IProps) {
     // reconciles across shop selections rather than remounting.
     setRows(null)
     setUpdatedAt(null)
+    setSource(null)
     if (!shopId) {
       setRows([])
       return
@@ -48,12 +46,11 @@ export default function ShopHours({ shop }: IProps) {
     let cancelled = false
     ;(async () => {
       try {
-        const res = await fetchShopExtra(shopHoursUrl(shopId))
-        if (!res.ok) throw new Error(`HTTP ${res.status}`)
-        const data: { hours: HoursRow[]; updatedAt: string | null } = await res.json()
+        const data = await fetchShopHoursPayload(shopId)
         if (cancelled) return
         setRows(data.hours)
         setUpdatedAt(data.updatedAt)
+        setSource(data.source)
       } catch {
         if (!cancelled) setRows([])
       }
@@ -113,7 +110,7 @@ export default function ShopHours({ shop }: IProps) {
       </ul>
 
       <p className="mt-3 text-xs text-gray-400">
-        Hours powered by Google{updatedAt && ` · Updated ${formatUpdatedDate(updatedAt)}`}
+        {[hoursCredit(shop, source), updatedAt && `Updated ${formatUpdatedDate(updatedAt)}`].filter(Boolean).join(' · ')}
       </p>
     </section>
   )

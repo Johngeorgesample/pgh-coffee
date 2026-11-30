@@ -10,6 +10,7 @@ import PhotoGrid from './PhotoGrid'
 import ShopAmenities from './ShopAmenities'
 import ShopHours from './ShopHours'
 import OwnerNote from './owner/OwnerNote'
+import HoursSection from './owner/HoursSection'
 import { AmenitiesSection, OwnerEditState, OwnerNoteSection, WebsiteSection } from './owner/OwnerEditing'
 
 interface IProps {
@@ -47,7 +48,11 @@ export default function PanelContent(props: IProps) {
         </div>
       )}
 
-      {!permanentlyClosed && <ShopHours shop={props.shop} />}
+      {props.ownerEdit ? (
+        <HoursSection shop={props.shop} edit={props.ownerEdit} />
+      ) : (
+        !permanentlyClosed && <ShopHours shop={props.shop} />
+      )}
 
       {photos && <PhotoGrid photos={photos} />}
 

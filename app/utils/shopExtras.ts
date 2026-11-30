@@ -1,3 +1,5 @@
+import type { ShopHoursPayload } from '@/lib/shopHours'
+
 const FRESH_FOR_MS = 30_000
 
 const prefetched = new Map<string, Promise<Response>>()
@@ -28,4 +30,16 @@ export const fetchShopExtra = (url: string, init?: RequestInit) => {
     res => (res.ok ? res : fetch(url, init)),
     () => fetch(url, init),
   )
+}
+
+const ownerSavedHours = new Map<string, ShopHoursPayload>()
+
+export const rememberSavedHours = (shopId: string, payload: ShopHoursPayload) => ownerSavedHours.set(shopId, payload)
+
+export const fetchShopHoursPayload = async (shopId: string): Promise<ShopHoursPayload> => {
+  const saved = ownerSavedHours.get(shopId)
+  if (saved) return saved
+  const res = await fetchShopExtra(shopHoursUrl(shopId))
+  if (!res.ok) throw new Error(`HTTP ${res.status}`)
+  return res.json()
 }
