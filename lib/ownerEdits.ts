@@ -10,8 +10,6 @@ export interface OwnerPatch {
   amenities?: string[]
 }
 
-type ParseResult = { patch: OwnerPatch; error?: never } | { patch?: never; error: string }
-
 const isHttpUrl = (value: string) => {
   try {
     return ['http:', 'https:'].includes(new URL(value).protocol)
@@ -52,7 +50,7 @@ const PARSERS: Record<OwnerField, (v: unknown) => { value?: unknown; error?: str
 const isPlainObject = (body: unknown): body is Record<string, unknown> =>
   typeof body === 'object' && body !== null && !Array.isArray(body)
 
-export const parseOwnerPatch = (body: unknown): ParseResult => {
+export const parseOwnerPatch = (body: unknown) => {
   if (!isPlainObject(body)) return { error: 'Body must be a JSON object' }
   const fields = (Object.keys(PARSERS) as OwnerField[]).filter(f => f in body)
   if (!fields.length) return { error: 'Nothing to update' }
@@ -62,5 +60,5 @@ export const parseOwnerPatch = (body: unknown): ParseResult => {
     if (error) return { error }
     patch[field] = value
   }
-  return { patch }
+  return { patch: patch as OwnerPatch }
 }
