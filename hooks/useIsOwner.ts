@@ -9,12 +9,18 @@ export interface OwnerGrants {
 
 let grantsRequest: { userId: string; promise: Promise<OwnerGrants | null> } | null = null
 
-const fetchGrants = (userId: string) => {
+const forgetFailure = (promise: Promise<OwnerGrants | null>) =>
+  promise.then(grants => {
+    if (!grants && grantsRequest?.promise === promise) grantsRequest = null
+  })
+
+export const fetchGrants = (userId: string) => {
   if (grantsRequest?.userId !== userId) {
     const promise = fetch('/api/owners/me')
       .then(res => (res.ok ? res.json() : null))
       .catch(() => null)
     grantsRequest = { userId, promise }
+    forgetFailure(promise)
   }
   return grantsRequest.promise
 }
@@ -29,7 +35,8 @@ export function useIsOwner(shop: TShop) {
   const [grants, setGrants] = useState<OwnerGrants | null>(null)
 
   useEffect(() => {
-    if (!user) return setGrants(null)
+    setGrants(null)
+    if (!user) return
     let live = true
     fetchGrants(user.id).then(g => live && setGrants(g))
     return () => {
