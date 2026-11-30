@@ -23,6 +23,6 @@ describe('area filter', () => {
   test('typing a search drops back to text matching', () => {
     useCoffeeShopsStore.getState().setAreaFilter('Downtown')
     useCoffeeShopsStore.getState().setSearchValue('Downtown')
-    expect(names()).toEqual(['Downtown Roast'])
+    expect(names()).toEqual(['Commonplace', 'Downtown Roast'])
   })
 })

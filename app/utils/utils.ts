@@ -76,19 +76,61 @@ export const isPast = (date: string) => {
  * The map is automatically made bidirectional by expandSynonymMap().
  */
 const baseSynonymMap: Record<string, string[]> = {
-  '&': ['and'],
+  '&': ['and', '+'],
   'café': ['cafe', 'caffe'],
   'coffee': ['cofee'],
+  'espresso': ['expresso'],
+  'mt': ['mount', 'mt.'],
+  'co.': ['company'],
+  'thru': ['through'],
   'ghost': ['trace'],
   'boredom': ['heatcheck'],
   '19': ['nineteen'],
   'hilltop': ['thomas', 'fisk'],
+  'centred': ['centered'],
+  'klvn': ['kelvin'],
+  'colombino': ['columbino'],
+  'margaux': ['margo', 'margot'],
+  'delanie': ['delaney'],
+  "delanie's": ["delaney's"],
+  'delanies': ['delaneys'],
+  'wunderbar': ['wonderbar'],
+  'kaibur': ['kyber'],
+  'jazmin': ['jasmine'],
+  'mediterra': ['meditera'],
+  'lawrenceville': ['lville', 'lawerenceville', 'laurenceville'],
+  'sewickley': ['sewickly'],
+  'coraopolis': ['corapolis'],
+  'allegheny': ['allegany'],
+  'squirrel': ['squirel'],
 }
 
 // Multi-word equivalent names expanded bidirectionally in doesShopMatchFilter
-// so connector words like "&" / "and" don't fail word-by-word matching.
+// so connector words like "&" / "and" or spacing variants don't fail word-by-word matching.
 const phraseSynonymGroups = [
   ['hilltop', 'thomas & fisk', 'thomas and fisk'],
+  ['south side', 'southside'],
+  ['shadyside', 'shady side'],
+  ['downtown', 'central business district', 'cbd'],
+  ['mt. lebanon', 'mount lebanon', 'mt lebanon', 'lebo'],
+  ['squirrel hill', 'squirrelhill'],
+  ['bloomfield', 'bloom field'],
+  ['de fer', 'defer'],
+  ['commonplace', 'common place'],
+  ['redhawk', 'red hawk'],
+  ['beanthru', 'bean thru'],
+  ['redstart', 'red start'],
+  ['prestogeorge', 'presto george'],
+  ['labella', 'la bella'],
+  ['pre amp', 'preamp'],
+  ['coffeehouse', 'coffee house'],
+  ['drive thru', 'drivethru'],
+  ['ca phe', 'caphe'],
+  ['opa fe', 'opafe'],
+  ['ka fair', 'kafair'],
+  ['roll up', 'rollup'],
+  ['rosaflorida', 'rosa florida'],
+  ['61b', '61 b'],
 ]
 
 /**
