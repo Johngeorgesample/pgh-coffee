@@ -1,4 +1,5 @@
 import { describe, test, expect, vi, beforeEach } from 'vitest'
+import { PATCH } from '@/app/api/shops/[uuid]/owner/route'
 
 const mockGetUser = vi.fn()
 const mockRpc = vi.fn()
@@ -20,8 +21,6 @@ vi.mock('@/lib/supabase/server', () => ({
 }))
 
 vi.mock('@/lib/logger', () => ({ logger: { info: vi.fn(), error: vi.fn() } }))
-
-const { PATCH } = await import('@/app/api/shops/[uuid]/owner/route')
 
 const patch = (body: unknown) =>
   PATCH(new Request('http://localhost/api/shops/shop-1/owner', { method: 'PATCH', body: JSON.stringify(body) }), {

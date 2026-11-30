@@ -1,9 +1,8 @@
 import { describe, test, expect, vi } from 'vitest'
 import type { TShop } from '@/types/shop-types'
+import { ownsShop } from '@/hooks/useIsOwner'
 
 vi.mock('@/app/components/AuthProvider', () => ({ useAuth: () => ({ user: null }) }))
-
-const { ownsShop } = await import('@/hooks/useIsOwner')
 
 const shop = (uuid: string, companyId?: string) =>
   ({ properties: { uuid, company: companyId ? { id: companyId } : null } }) as unknown as TShop
