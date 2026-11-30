@@ -248,6 +248,7 @@ describe('doesShopMatchFilter', () => {
     expect(doesShopMatchFilter('Ineffable Cà Phê', 'Lower Lawrenceville', 'caphe')).toBe(true)
     expect(doesShopMatchFilter('Opa Fé', 'South Side Flats', 'opafe')).toBe(true)
     expect(doesShopMatchFilter('61B Cafe', 'Regent Square', '61 b')).toBe(true)
+  })
 
   test('matches apostrophes whether typed, omitted, curly, or spaced', () => {
     expect(doesShopMatchFilter("Biddle's Escape", 'Wilkinsburg', 'biddles')).toBe(true)
