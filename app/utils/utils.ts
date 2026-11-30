@@ -76,19 +76,61 @@ export const isPast = (date: string) => {
  * The map is automatically made bidirectional by expandSynonymMap().
  */
 const baseSynonymMap: Record<string, string[]> = {
-  '&': ['and'],
+  '&': ['and', '+'],
   'café': ['cafe', 'caffe'],
   'coffee': ['cofee'],
+  'espresso': ['expresso'],
+  'mt': ['mount', 'mt.'],
+  'co.': ['company'],
+  'thru': ['through'],
   'ghost': ['trace'],
   'boredom': ['heatcheck'],
   '19': ['nineteen'],
   'hilltop': ['thomas', 'fisk'],
+  'centred': ['centered'],
+  'klvn': ['kelvin'],
+  'colombino': ['columbino'],
+  'margaux': ['margo', 'margot'],
+  'delanie': ['delaney'],
+  "delanie's": ["delaney's"],
+  'delanies': ['delaneys'],
+  'wunderbar': ['wonderbar'],
+  'kaibur': ['kyber'],
+  'jazmin': ['jasmine'],
+  'mediterra': ['meditera'],
+  'lawrenceville': ['lville', 'lawerenceville', 'laurenceville'],
+  'sewickley': ['sewickly'],
+  'coraopolis': ['corapolis'],
+  'allegheny': ['allegany'],
+  'squirrel': ['squirel'],
 }
 
 // Multi-word equivalent names expanded bidirectionally in doesShopMatchFilter
-// so connector words like "&" / "and" don't fail word-by-word matching.
+// so connector words like "&" / "and" or spacing variants don't fail word-by-word matching.
 const phraseSynonymGroups = [
   ['hilltop', 'thomas & fisk', 'thomas and fisk'],
+  ['south side', 'southside'],
+  ['shadyside', 'shady side'],
+  ['downtown', 'central business district', 'cbd'],
+  ['mt. lebanon', 'mount lebanon', 'mt lebanon', 'lebo'],
+  ['squirrel hill', 'squirrelhill'],
+  ['bloomfield', 'bloom field'],
+  ['de fer', 'defer'],
+  ['commonplace', 'common place'],
+  ['redhawk', 'red hawk'],
+  ['beanthru', 'bean thru'],
+  ['redstart', 'red start'],
+  ['prestogeorge', 'presto george'],
+  ['labella', 'la bella'],
+  ['pre amp', 'preamp'],
+  ['coffeehouse', 'coffee house'],
+  ['drive thru', 'drivethru'],
+  ['ca phe', 'caphe'],
+  ['opa fe', 'opafe'],
+  ['ka fair', 'kafair'],
+  ['roll up', 'rollup'],
+  ['rosaflorida', 'rosa florida'],
+  ['61b', '61 b'],
 ]
 
 /**
@@ -153,17 +195,26 @@ export const normalizeSearchText = (text: string): string => {
     .replace(/[-–—]+/g, ' ')
 }
 
+const MAX_FILTER_VARIANTS = 64
+
+const phraseRegex = (phrase: string) =>
+  new RegExp(`(?<![a-z0-9])${phrase.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(?![a-z0-9])`, 'i')
+
+const phraseSubstitutions = (variant: string) =>
+  phraseSynonymGroups.flatMap((group) =>
+    group.flatMap((phrase) => {
+      const regex = phraseRegex(phrase)
+      if (!regex.test(variant)) return []
+      return group.filter((alt) => alt !== phrase).map((alt) => variant.replace(regex, alt))
+    }),
+  )
+
 const expandFilterPhrases = (normalizedFilter: string) => {
   const variants = [normalizedFilter]
-  for (const group of phraseSynonymGroups) {
-    for (const phrase of group) {
-      const escaped = phrase.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
-      const regex = new RegExp(`(?<![a-z0-9])${escaped}(?![a-z0-9])`, 'i')
-      if (!regex.test(normalizedFilter)) continue
-      for (const alt of group) {
-        if (alt !== phrase) variants.push(normalizedFilter.replace(regex, alt))
-      }
-    }
+  for (let i = 0; i < variants.length && variants.length < MAX_FILTER_VARIANTS; i++) {
+    phraseSubstitutions(variants[i]).forEach((alt) => {
+      if (!variants.includes(alt)) variants.push(alt)
+    })
   }
   return variants
 }
