@@ -23,7 +23,7 @@ const useFreshOwnerShop = (uuid: string, isOwner: boolean) =>
       .catch(() => {})
   }, [uuid, isOwner])
 
-const ShopDetails = memo((props: TProps) => {
+function ShopDetailsBody(props: TProps) {
   const shop = useLiveShop(props.shop)
   const isOwner = useIsOwner(shop)
   const { editing, toggle, saved, state } = useOwnerEditing()
@@ -36,7 +36,9 @@ const ShopDetails = memo((props: TProps) => {
       <PanelContent shop={shop} ownerEdit={isOwner && editing ? state : undefined} />
     </div>
   )
-})
+}
+
+const ShopDetails = memo((props: TProps) => <ShopDetailsBody key={props.shop.properties.uuid} {...props} />)
 
 ShopDetails.displayName = 'ShopDetails'
 export default ShopDetails
