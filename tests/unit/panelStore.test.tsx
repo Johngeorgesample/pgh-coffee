@@ -1,6 +1,8 @@
 import { describe, test, expect, beforeEach, afterEach, vi } from 'vitest'
 import { createElement } from 'react'
 import usePanelStore, { setPanelNavigate } from '@/stores/panelStore'
+import useCoffeeShopsStore from '@/stores/coffeeShopsStore'
+import type { TShop } from '@/types/shop-types'
 import { buildContentSlug } from '@/app/utils/slug'
 
 const navigate = vi.fn()
@@ -45,6 +47,19 @@ describe('panelStore back() URL sync', () => {
 
     expect(navigate).toHaveBeenCalledWith('/companies/acme')
     expect(replaceState).not.toHaveBeenCalled()
+  })
+
+  test('backing out to a shop shows its latest saved version, not the copy from when it was opened', () => {
+    setPathname('/companies/acme')
+    const edited = { properties: { ...shopEntry.props.shop.properties, ownerNote: 'New roast' } } as unknown as TShop
+    useCoffeeShopsStore.setState({ allShops: { type: 'FeatureCollection', features: [edited] } } as never)
+    const { setPanelContent, back } = usePanelStore.getState()
+    setPanelContent(shopEntry, 'shop')
+    setPanelContent(companyEntry, 'company')
+  
+    back()
+  
+    expect(useCoffeeShopsStore.getState().currentShop).toBe(edited)
   })
 
   test('backing out to a news entry restores its /news/[slug] URL', () => {
