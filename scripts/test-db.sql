@@ -328,6 +328,13 @@ DO $$ BEGIN
   CREATE POLICY "Users update own profile" ON profiles
     FOR UPDATE TO authenticated USING (auth.uid() = user_id) WITH CHECK (auth.uid() = user_id);
 EXCEPTION WHEN duplicate_object THEN NULL; END $$;
+DO $$ BEGIN
+  CREATE POLICY "Public read visits of public profiles" ON user_visits
+    FOR SELECT TO anon, authenticated
+    USING (EXISTS (
+      SELECT 1 FROM profiles p
+      WHERE p.user_id = user_visits.user_id AND p.is_public = true));
+EXCEPTION WHEN duplicate_object THEN NULL; END $$;
 
 CREATE TABLE IF NOT EXISTS user_tasting_notes (
   user_id    uuid NOT NULL REFERENCES auth.users(id) ON DELETE CASCADE,
