@@ -21,6 +21,7 @@ vi.mock('@/app/components/ShopList', () => ({
 }))
 vi.mock('@/app/components/EntitySearchResults', () => ({ default: () => null }))
 vi.mock('@/hooks/useMatchedEntities', () => ({ useMatchedEntities: () => mockState.entities }))
+vi.mock('@/hooks/useAnalytics', () => ({ useAnalytics: () => vi.fn() }))
 vi.mock('next/dynamic', () => ({ default: () => () => null }))
 
 describe('ShopSearch', () => {
