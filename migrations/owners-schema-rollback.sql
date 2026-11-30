@@ -3,9 +3,11 @@
 -- default table-wide UPDATE grant on shops to `authenticated`.
 
 DROP TRIGGER IF EXISTS shops_owner_edit_log ON shops;
+DROP TRIGGER IF EXISTS shops_owner_edit_guard ON shops;
+DROP FUNCTION IF EXISTS guard_shop_owner_edit();
 DROP FUNCTION IF EXISTS log_shop_owner_edit();
 DROP POLICY IF EXISTS "Owners update own shops" ON shops;
-REVOKE UPDATE (owner_note, owner_note_updated_at, website, amenities) ON shops FROM authenticated;
+REVOKE UPDATE (owner_note, website, amenities) ON shops FROM authenticated;
 GRANT UPDATE ON shops TO authenticated;
 DROP FUNCTION IF EXISTS is_shop_owner(uuid);
 DROP TABLE IF EXISTS shop_edits;

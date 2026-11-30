@@ -46,10 +46,10 @@ describe('PATCH /api/shops/[uuid]/owner', () => {
     expect(mockRpc).not.toHaveBeenCalled()
   })
 
-  test('stamps owner_note_updated_at when an owner saves the note', async () => {
+  test('saves a trimmed note', async () => {
     mockRpc.mockResolvedValue({ data: true, error: null })
     const res = await patch({ owner_note: '  New roast on Fridays  ' })
     expect(res.status).toBe(200)
-    expect(mockUpdate).toHaveBeenCalledWith({ owner_note: 'New roast on Fridays', owner_note_updated_at: expect.any(String) })
+    expect(mockUpdate).toHaveBeenCalledWith({ owner_note: 'New roast on Fridays' })
   })
 })

@@ -41,10 +41,9 @@ export async function PATCH(request: Request, props: Props) {
   const { user, response } = await authorize(supabase, uuid)
   if (response) return response
 
-  const update = 'owner_note' in patch ? { ...patch, owner_note_updated_at: new Date().toISOString() } : patch
   const { data, error } = await supabase
     .from('shops')
-    .update(update)
+    .update(patch)
     .eq('uuid', uuid)
     .select(SHOP_WITH_ROASTER_SELECT)
     .single()

@@ -11,6 +11,10 @@
 --          company-less shop. Owners can read their own rows; nobody else can.
 -- shop_edits — change log written by trigger on every owner UPDATE of shops,
 --          one row per changed field. No policies: admin (service role) only.
+-- guard_shop_owner_edit — BEFORE UPDATE trigger re-checking website and amenities
+--          for any user-JWT write (PostgREST bypasses the API's parser) and
+--          stamping owner_note_updated_at, which owners can't write directly.
+--          Keep its amenity lists in sync with lib/amenityKeys.ts / AMENITY_GROUPS.
 -- is_shop_owner(uuid) — true when auth.uid() owns the shop directly or via its
 --          company. SECURITY DEFINER so RLS on owners doesn't apply inside it.
 
@@ -77,7 +81,51 @@ DO $$ BEGIN
 EXCEPTION WHEN duplicate_object THEN NULL; END $$;
 
 REVOKE UPDATE ON shops FROM authenticated;
-GRANT UPDATE (owner_note, owner_note_updated_at, website, amenities) ON shops TO authenticated;
+GRANT UPDATE (owner_note, website, amenities) ON shops TO authenticated;
+
+CREATE OR REPLACE FUNCTION guard_shop_owner_edit()
+RETURNS trigger
+LANGUAGE plpgsql SET search_path = public
+AS $$
+BEGIN
+  IF auth.uid() IS NULL THEN
+    RETURN NEW;
+  END IF;
+  IF NEW.website IS DISTINCT FROM OLD.website AND NEW.website !~* '^https?://' THEN
+    RAISE EXCEPTION 'website must be an http(s) URL' USING ERRCODE = 'check_violation';
+  END IF;
+  IF NEW.amenities IS DISTINCT FROM OLD.amenities AND (
+    NOT NEW.amenities <@ ARRAY[
+      'free_wifi', 'no_wifi', 'onsite_parking', 'street_parking', 'garage_nearby', 'pastries', 'snacks',
+      'full_food_menu', 'dogs_inside', 'dogs_patio', 'patio_seating', 'sidewalk_seating', 'outlets_abundant',
+      'outlets_limited', 'seating_spacious', 'seating_moderate', 'seating_tight', 'cash_only', 'card_only',
+      'restroom', 'no_restroom'
+    ]::text[]
+    OR EXISTS (
+      SELECT 1
+      FROM (VALUES
+        (ARRAY['free_wifi', 'no_wifi']),
+        (ARRAY['restroom', 'no_restroom']),
+        (ARRAY['seating_spacious', 'seating_moderate', 'seating_tight']),
+        (ARRAY['outlets_abundant', 'outlets_limited']),
+        (ARRAY['cash_only', 'card_only'])
+      ) AS g(keys)
+      WHERE (SELECT count(*) FROM unnest(g.keys) k WHERE k = ANY (NEW.amenities)) > 1
+    )
+  ) THEN
+    RAISE EXCEPTION 'invalid amenities' USING ERRCODE = 'check_violation';
+  END IF;
+  NEW.owner_note_updated_at := CASE
+    WHEN NEW.owner_note IS DISTINCT FROM OLD.owner_note THEN now()
+    ELSE OLD.owner_note_updated_at
+  END;
+  RETURN NEW;
+END
+$$;
+
+DROP TRIGGER IF EXISTS shops_owner_edit_guard ON shops;
+CREATE TRIGGER shops_owner_edit_guard BEFORE UPDATE ON shops
+  FOR EACH ROW EXECUTE FUNCTION guard_shop_owner_edit();
 
 CREATE OR REPLACE FUNCTION log_shop_owner_edit()
 RETURNS trigger
