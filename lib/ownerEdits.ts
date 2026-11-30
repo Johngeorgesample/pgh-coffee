@@ -6,7 +6,7 @@ export type OwnerField = 'owner_note' | 'website' | 'amenities'
 
 export interface OwnerPatch {
   owner_note?: string | null
-  website?: string
+  website?: string | null
   amenities?: string[]
 }
 
@@ -27,10 +27,12 @@ const parseNote = (note: unknown) => {
   return { value: trimmed }
 }
 
-const parseWebsite = (website: unknown) =>
-  typeof website === 'string' && isHttpUrl(website.trim())
-    ? { value: website.trim() }
-    : { error: 'website must be an http(s) URL' }
+const parseWebsite = (website: unknown) => {
+  if (website !== null && typeof website !== 'string') return { error: 'website must be a string' }
+  const trimmed = website?.trim() || null
+  if (trimmed && !isHttpUrl(trimmed)) return { error: 'website must be an http(s) URL' }
+  return { value: trimmed }
+}
 
 const parseAmenities = (amenities: unknown) => {
   if (!Array.isArray(amenities) || !amenities.every(a => (AMENITY_KEYS as readonly unknown[]).includes(a))) {
