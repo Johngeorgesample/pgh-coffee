@@ -250,6 +250,19 @@ DO $$ BEGIN
   CREATE POLICY "Anyone can submit a claim" ON claims FOR INSERT TO anon, authenticated WITH CHECK (status = 'pending');
 EXCEPTION WHEN duplicate_object THEN NULL; END $$;
 
+DO $$ BEGIN
+  ALTER TABLE companies ADD CONSTRAINT companies_verified_claim_id_fkey
+    FOREIGN KEY (verified_claim_id) REFERENCES claims(id) ON DELETE SET NULL;
+EXCEPTION WHEN duplicate_object THEN NULL; END $$;
+DO $$ BEGIN
+  ALTER TABLE roaster ADD CONSTRAINT roaster_verified_claim_id_fkey
+    FOREIGN KEY (verified_claim_id) REFERENCES claims(id) ON DELETE SET NULL;
+EXCEPTION WHEN duplicate_object THEN NULL; END $$;
+DO $$ BEGIN
+  ALTER TABLE shops ADD CONSTRAINT shops_verified_claim_id_fkey
+    FOREIGN KEY (verified_claim_id) REFERENCES claims(id) ON DELETE SET NULL;
+EXCEPTION WHEN duplicate_object THEN NULL; END $$;
+
 CREATE TABLE IF NOT EXISTS shop_hours (
   id             uuid PRIMARY KEY DEFAULT gen_random_uuid(),
   shop_uuid      uuid NOT NULL REFERENCES shops(uuid) ON DELETE CASCADE,
