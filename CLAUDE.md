@@ -91,6 +91,7 @@ Other groups: `api/events/*`, `api/updates/*` (news), `api/companies/[company]/*
 - Include glob is `tests/**/*.test.ts` and `tests/**/*.test.tsx` (see `vitest.config.ts`) — plain `.ts` route-handler tests are collected too, and `tests/helpers/` holds shared helpers
 - Setup: `tests/setupTests.ts` imports `@testing-library/jest-dom`
 - Path alias `@/` resolves to project root (configured in both `tsconfig.json` and `vitest.config.ts`)
+- **Migrations**: test SQL migrations against a throwaway local Postgres with `scripts/test-migration.sh <file.sql>` (loads the Supabase roles/`auth.uid()`/baseline-table fixture in `scripts/test-db.sql` using a short `/tmp` socket dir; see `scripts/README.md`)
 
 ### Monitoring & Analytics
 
