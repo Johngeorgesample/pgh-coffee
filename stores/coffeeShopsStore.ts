@@ -11,6 +11,7 @@ interface CoffeeShopsState {
   fetchCoffeeShops: () => Promise<void>
   currentShop: TShop
   setCurrentShop: (data: TShop) => void
+  replaceShop: (shop: TShop) => void
   hoveredShop: TShop | null
   setHoveredShop: (shop: TShop | null) => void
 
@@ -70,6 +71,17 @@ const useCoffeeShopsStore = create<CoffeeShopsState>()(
 
       currentShop: {} as TShop,
       setCurrentShop: (data: TShop) => set({ currentShop: data }),
+      replaceShop: shop =>
+        set(prev => {
+          const uuid = shop.properties.uuid
+          return {
+            currentShop: prev.currentShop.properties?.uuid === uuid ? shop : prev.currentShop,
+            allShops: {
+              ...prev.allShops,
+              features: prev.allShops.features.map(f => (f.properties.uuid === uuid ? shop : f)),
+            },
+          }
+        }),
 
       hoveredShop: null,
       setHoveredShop: shop => set({ hoveredShop: shop }),

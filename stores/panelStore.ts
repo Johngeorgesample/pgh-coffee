@@ -178,7 +178,9 @@ const usePanelStore = create<PanelState>()(
           // updateURL triggers is short-circuited by useShopRouteSync instead of
           // refetching (and re-pushing a panel entry).
           if (target?.type === 'path' && hasProps(top.content, 'shop')) {
-            useCoffeeShopsStore.getState().setCurrentShop(top.content.props.shop as TShop)
+            const { allShops, setCurrentShop } = useCoffeeShopsStore.getState()
+            const shop = top.content.props.shop as TShop
+            setCurrentShop(allShops.features.find(f => f.properties.uuid === shop.properties.uuid) ?? shop)
           }
 
           updateURL(target)
