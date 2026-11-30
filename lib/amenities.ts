@@ -7,6 +7,7 @@ import {
   TreePine,
   Croissant,
   Car,
+  CarFront,
   SquareParking,
   Warehouse,
   Cookie,
@@ -44,6 +45,7 @@ export const amenityMap = {
   card_only: { label: 'Card only', icon: CreditCard },
   restroom: { label: 'Restroom', icon: DoorOpen },
   no_restroom: { label: 'No restroom', icon: DoorClosed },
+  drive_thru: { label: 'Drive-thru', icon: CarFront },
 } satisfies Record<AmenityKey, { label: string; icon: LucideIcon }>
 
 export const getAmenity = (key: string): { label: string; icon: LucideIcon } | undefined =>
@@ -65,6 +67,7 @@ export const AMENITY_GROUPS: AmenityGroup[] = [
   { label: 'Parking', single: false, keys: ['onsite_parking', 'street_parking', 'garage_nearby'] },
   { label: 'Dogs', single: false, keys: ['dogs_inside', 'dogs_patio'] },
   { label: 'Outdoor', single: false, keys: ['patio_seating', 'sidewalk_seating'] },
+  { label: 'Drive-thru', single: false, keys: ['drive_thru'] },
 ]
 
 export const findAmenityConflict = (amenities: string[]) =>

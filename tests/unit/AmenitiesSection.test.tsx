@@ -10,7 +10,7 @@ const edit: OwnerEditState = { openSection: 'amenities', requestOpen: vi.fn(), s
 test('saving amenities drops stored keys the form cannot show, instead of failing validation', async () => {
   const fetchMock = vi.fn().mockResolvedValue({ ok: true, json: () => Promise.resolve({}) })
   vi.stubGlobal('fetch', fetchMock)
-  const shop = { properties: { uuid: 'a', amenities: ['free_wifi', 'drive_thru'] } } as unknown as TShop
+  const shop = { properties: { uuid: 'a', amenities: ['free_wifi', 'oat_milk'] } } as unknown as TShop
   render(<AmenitiesSection shop={shop} edit={edit} />)
   fireEvent.click(screen.getByRole('button', { name: 'Pastries' }))
   fireEvent.click(screen.getByRole('button', { name: 'Save' }))

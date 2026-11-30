@@ -99,7 +99,7 @@ BEGIN
       'free_wifi', 'no_wifi', 'onsite_parking', 'street_parking', 'garage_nearby', 'pastries', 'snacks',
       'full_food_menu', 'dogs_inside', 'dogs_patio', 'patio_seating', 'sidewalk_seating', 'outlets_abundant',
       'outlets_limited', 'seating_spacious', 'seating_moderate', 'seating_tight', 'cash_only', 'card_only',
-      'restroom', 'no_restroom'
+      'restroom', 'no_restroom', 'drive_thru'
     ]::text[]
     OR EXISTS (
       SELECT 1
