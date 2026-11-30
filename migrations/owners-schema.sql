@@ -48,7 +48,7 @@ EXCEPTION WHEN duplicate_object THEN NULL; END $$;
 CREATE TABLE IF NOT EXISTS shop_edits (
   id         uuid PRIMARY KEY DEFAULT gen_random_uuid(),
   shop_id    uuid NOT NULL REFERENCES shops(uuid) ON DELETE CASCADE,
-  user_id    uuid NOT NULL REFERENCES auth.users(id) ON DELETE CASCADE,
+  user_id    uuid REFERENCES auth.users(id) ON DELETE SET NULL,
   field      text NOT NULL,
   old_value  jsonb,
   new_value  jsonb,
