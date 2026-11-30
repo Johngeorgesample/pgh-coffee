@@ -72,7 +72,10 @@ export function useSearchTracking({
       return
     }
 
-    if (query === lastLoggedRef.current) return
+    if (query === lastLoggedRef.current) {
+      pendingRef.current = null
+      return
+    }
 
     pendingRef.current = { query, shopCount, entityCount }
     const timer = setTimeout(flush, SEARCH_LOG_DEBOUNCE_MS)

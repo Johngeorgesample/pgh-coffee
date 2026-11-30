@@ -105,6 +105,23 @@ describe('useSearchTracking', () => {
     expect(mockTrack).toHaveBeenCalledTimes(2)
   })
 
+  it('drops an abandoned edit when the user backspaces to the last logged query', () => {
+    const { rerender } = renderHook(props => useSearchTracking(props), {
+      initialProps: { searchValue: 'commonplace', shopCount: 7, entityCount: 2, disabled: false },
+    })
+
+    vi.advanceTimersByTime(SEARCH_LOG_DEBOUNCE_MS)
+    rerender({ searchValue: 'commonplacex', shopCount: 0, entityCount: 0, disabled: false })
+    vi.advanceTimersByTime(100)
+    rerender({ searchValue: 'commonplace', shopCount: 7, entityCount: 2, disabled: false })
+    rerender({ searchValue: '', shopCount: 174, entityCount: 0, disabled: false })
+
+    expect(mockTrack).toHaveBeenCalledTimes(1)
+    expect(mockTrack).toHaveBeenCalledWith('SearchPerformed', {
+      props: { query: 'commonplace', shopCount: 7, entityCount: 2, hasResults: true },
+    })
+  })
+
   it('skips logging while disabled (e.g. URL neighborhood filter or shops still loading)', () => {
     const { rerender, unmount } = renderHook(props => useSearchTracking(props), {
       initialProps: { searchValue: 'Bloomfield', shopCount: 4, entityCount: 0, disabled: true },
