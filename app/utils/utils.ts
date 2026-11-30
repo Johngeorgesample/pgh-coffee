@@ -232,18 +232,40 @@ const doesWordsMatch = (shopCardText: string, normalizedFilter: string) =>
     }),
   )
 
+const ZIP_CODE_RE = /^\d{5}$/
+const ADDRESS_ZIP_RE = /\b(\d{5})\b/
+const STREET_ADDRESS_RE = /^\d+\s+(?:[nsew]\.?\s+)?[a-z]{2,}/i
+const STREET_SUFFIX_RE =
+  /\b(ave|avenue|st|street|rd|road|blvd|boulevard|dr|drive|ln|lane|way|pl|place|ct|court|pkwy|parkway|hwy|highway)\.?$/i
+
+export const isZipQuery = (query: string) => ZIP_CODE_RE.test(query.trim())
+
+export const extractZipCode = (address?: string) => address?.match(ADDRESS_ZIP_RE)?.[1] ?? ''
+
+export const looksLikeAddressOrZip = (query: string) => {
+  const trimmed = query.trim()
+  return ZIP_CODE_RE.test(trimmed) || STREET_ADDRESS_RE.test(trimmed) || STREET_SUFFIX_RE.test(trimmed)
+}
+
 /**
  * Checks if a shop matches the given search filter.
  * Uses word boundary matching and synonym expansion for accurate filtering.
  * Matches the beginning of words (e.g., "common" matches "commonplace").
  */
-export const doesShopMatchFilter = (shopName: string, shopNeighborhood: string, filter?: string): boolean => {
+export const doesShopMatchFilter = (
+  shopName: string,
+  shopNeighborhood: string,
+  filter?: string,
+  extraSearchText?: string,
+): boolean => {
   if (!filter) return true
 
   const normalizedFilter = collapseWhitespace(normalizeSearchText(filter))
   if (!normalizedFilter) return true
 
-  const shopCardText = normalizeSearchText(`${shopNeighborhood} ${shopName}`)
+  const shopCardText = normalizeSearchText(
+    `${shopNeighborhood} ${shopName}${extraSearchText ? ` ${extraSearchText}` : ''}`,
+  )
   if (expandFilterPhrases(normalizedFilter).some(variant => doesWordsMatch(shopCardText, variant))) {
     return true
   }
