@@ -23,7 +23,7 @@ export default function ShopSearch() {
   const areaFilter = useShopsStore(s => s.areaFilter)
   const shopsLoaded = useShopsStore(s => (s.allShops?.features.length ?? 0) > 0)
   const isSearching = searchValue.length > 0
-  const entities = useMatchedEntities(searchValue)
+  const { loaded: entitiesLoaded, ...entities } = useMatchedEntities(searchValue)
   const entityCount = isSearching ? entities.roasters.length + entities.companies.length : 0
   const shopCount = listedShops.length
   const setSearchValue = useShopsStore(s => s.setSearchValue)
@@ -32,7 +32,7 @@ export default function ShopSearch() {
     searchValue,
     shopCount,
     entityCount,
-    disabled: Boolean(areaFilter) || !shopsLoaded,
+    disabled: Boolean(areaFilter) || !shopsLoaded || !entitiesLoaded,
   })
 
   return (
