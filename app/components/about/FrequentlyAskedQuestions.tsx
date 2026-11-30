@@ -34,7 +34,7 @@ export default function FrequentlyAskedQuestions() {
 
         <div className="p-6 border border-slate-200 rounded-2xl hover:bg-slate-50 transition-colors">
           <h4 className="font-bold text-lg mb-2">Why should I use pgh.coffee instead of Google Maps?</h4>
-          <p className="text-slate-600">Search "coffee" on Google Maps and you'll wade through national chains, convenience stops, and stale listings. pgh.coffee focuses strictly on independent shops, tracks openings, closings, and events, and is maintained by someone who actually pays attention to the Pittsburgh scene rather than relying on automated scraping.</p>
+          <p className="text-slate-600">Search "coffee" on Google Maps and you'll wade through national chains, gas stations, and stale listings. pgh.coffee focuses strictly on independent shops, tracks openings, closings, and events, and is maintained by someone who actually pays attention to the Pittsburgh scene rather than relying on automated scraping.</p>
         </div>
       </div>
     </section>
