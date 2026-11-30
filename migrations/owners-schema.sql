@@ -28,6 +28,7 @@ CREATE TABLE IF NOT EXISTS owners (
 CREATE INDEX IF NOT EXISTS owners_user_id_idx ON owners(user_id);
 
 ALTER TABLE owners ENABLE ROW LEVEL SECURITY;
+GRANT SELECT ON owners TO authenticated;
 
 DO $$ BEGIN
   CREATE POLICY "Owners read own rows" ON owners FOR SELECT TO authenticated USING (auth.uid() = user_id);
