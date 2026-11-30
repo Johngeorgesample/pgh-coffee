@@ -41,7 +41,7 @@ This is a Next.js 15 App Router application that displays Pittsburgh coffee shop
 
 - **HomeClient** (`app/components/HomeClient.tsx`): rendered by `app/(map)/layout.tsx`. Owns the panel/map layout, the mobile `presented` state, panel close behaviour, and the document title. It does **not** own shop selection — see `useShopSelection`.
 - **MapContainerLazy** (`app/components/MapContainerLazy.tsx`): what `HomeClient` actually renders. It `dynamic()`-imports **MapContainer** with `ssr: false` *and* holds it behind a `requestIdleCallback` (200ms `setTimeout` fallback), showing a `map-placeholder` div until then — so tests and screenshots need to wait for the real map. **MapContainer** (`app/components/MapContainer.tsx`) draws the Mapbox GL map with `react-map-gl`.
-- **Panel** (`app/components/Panel.tsx`): the slide-out container. Its children come from `panelStore.panelContent`, so it renders whatever the current panel mode put there.
+- **Panel** (`app/components/Panel.tsx`): the slide-out container. Its children come from `panelStore.panelContent`, so it renders whatever the current panel mode put there. **`SearchBar` floats `absolute` over the top of the panel** (`top-8 lg:top-3`, `h-10` — ~72px from top on mobile, ~52px on desktop). Every panel view must either lead with a full-bleed hero image (`PanelHeader`, `NewsHero`, etc.) or add top clearance (e.g. `mt-20` / `mt-24 lg:mt-16`) so the floating search bar doesn't cover the top of the content.
 - **ShopDetails** (`app/components/ShopDetails.tsx`): a thin wrapper over `PanelHeader` + `PanelContent`; `PanelContent` is where amenities, hours, roaster, events, news, and `NearbyShops` live.
 - **ShopSearch** (`app/components/ShopSearch.tsx`): amenity filters plus a `ShopList` of the currently displayed shops. Filtering is driven by `searchValue` in the store (typed into `SearchBar`), not by local state here.
 
@@ -126,6 +126,9 @@ Criteria stated on the submission form (`app/components/submit/SubmitForm.tsx`) 
 - **The first build after `rm -rf .next` can die** with `PageNotFoundError: Cannot find module for page: /_document`. Re-running the identical command succeeds. The partial `.nft.json` files it leaves behind are misleading if you're inspecting them.
 - **`og:image` is an absolute `https://pgh.coffee/...` URL in a production build** (relative in dev), so `curl`ing it against a local `next start` silently fetches the deployed site. Swap the origin for localhost before fetching.
 - **Dynamic-segment OG routes aren't served at their source path.** `/shops/<slug>/opengraph-image` 404s; the real path is hashed (`/opengraph-image-11ib4g?<hash>`). Scrape it out of the page's `og:image` meta tag. Static ones like `/opengraph-image` work as written.
+- **Pass `--json` to `gh issue view` / `gh pr view` in non-interactive shells.** Plain `gh issue view <n> --comments` can exit 0 with empty output due to pager/TTY handling; use e.g. `gh issue view <n> --json title,body,comments`.
+- **This workspace shell is `zsh`, where arrays are 1-indexed.** Bash-style `ARR=("" ...)` loops shift every index by one; use explicit variables, `bash -c`, or `emulate bash` for scripted loops.
+- **Never chain `git stash pop` after a command that can fail before `git stash` runs.** If the earlier step aborts without creating a stash, a chained `stash pop` pops an unrelated older stash from the stack.
 
 ## Working agreement
 
