@@ -31,6 +31,17 @@ describe('ShopSearch', () => {
     expect(screen.getByText(/Nothing matches/)).toHaveTextContent('zzz')
   })
 
+  it('suppresses the empty-result notice for address and ZIP searches', () => {
+    mockState = { searchValue: '5230 Centre Ave', features: [], entities: noEntities, closed: [] }
+    const { rerender } = render(<ShopSearch />)
+    expect(screen.queryByText(/Nothing matches/)).toBeNull()
+    expect(screen.getByText(/Shops near/)).toHaveTextContent('5230 Centre Ave')
+
+    mockState = { searchValue: '15299', features: [], entities: noEntities, closed: [] }
+    rerender(<ShopSearch />)
+    expect(screen.queryByText(/Nothing matches/)).toBeNull()
+  })
+
   it('stays quiet before the user types', () => {
     mockState = { searchValue: '', features: [], entities: noEntities, closed: [] }
     render(<ShopSearch />)

@@ -8,6 +8,7 @@ import ShopList from '@/app/components/ShopList'
 import EntitySearchResults from '@/app/components/EntitySearchResults'
 import { useMatchedEntities } from '@/hooks/useMatchedEntities'
 import { useSearchTracking } from '@/hooks/useSearchTracking'
+import { looksLikeAddressOrZip } from '@/app/utils/utils'
 
 const AmenityFilterList = dynamic(() => import('./AmenityFilterList').then(m => ({ default: m.AmenityFilterList })), {
   ssr: false,
@@ -27,6 +28,8 @@ export default function ShopSearch() {
   const entityCount = isSearching ? entities.roasters.length + entities.companies.length : 0
   const shopCount = listedShops.length
   const setSearchValue = useShopsStore(s => s.setSearchValue)
+  const isEmpty = isSearching && shopCount === 0 && entityCount === 0
+  const isAddressPrompt = isEmpty && looksLikeAddressOrZip(searchValue)
 
   useSearchTracking({
     searchValue,
@@ -43,7 +46,11 @@ export default function ShopSearch() {
           <Link
             href={`/?near=${encodeURIComponent(searchValue)}`}
             onClick={() => setSearchValue('')}
-            className="mb-2 flex w-full items-center gap-2 border-b border-stone-200 py-3 text-left text-gray-900 hover:text-amber-700"
+            className={
+              isAddressPrompt
+                ? 'mb-2 flex w-full items-center gap-2 rounded-xl border border-amber-200 bg-amber-50 px-3 py-3 text-left font-medium text-gray-900 hover:bg-amber-100'
+                : 'mb-2 flex w-full items-center gap-2 border-b border-stone-200 py-3 text-left text-gray-900 hover:text-amber-700'
+            }
           >
             <MapPinIcon className="size-4 shrink-0" />
             <span className="truncate">Shops near &ldquo;{searchValue}&rdquo;</span>
@@ -54,7 +61,7 @@ export default function ShopSearch() {
           <h2 className="mt-6 text-[11px] font-semibold uppercase tracking-wider text-gray-500">Shops</h2>
         )}
         <ShopList coffeeShops={listedShops} isClosed={isClosed} />
-        {isSearching && shopCount === 0 && entityCount === 0 && (
+        {isEmpty && !isAddressPrompt && (
           <div className="mt-6 text-center text-gray-500">
             <p className="font-medium text-gray-700">Nothing matches &ldquo;{searchValue}&rdquo;</p>
             <p className="mt-1 text-sm">
