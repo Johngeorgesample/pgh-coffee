@@ -32,9 +32,6 @@ export default function WhosInTheBox() {
               )}
             </li>
           ))}
-          <li>
-            <span className={`${ROW} italic text-gray-700`}>and more…</span>
-          </li>
         </ul>
       </div>
     </div>
