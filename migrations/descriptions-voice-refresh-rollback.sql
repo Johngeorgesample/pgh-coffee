@@ -156,4 +156,6 @@ UPDATE shops SET description = $d$Café 412 is a casual coffee shop on South Mai
 UPDATE shops SET description = $d$Java Jeffrey Coffee is a small-batch roastery and to-go cafe on Bettis Road in Dravosburg. The owner roasts original coffees in a small commercial space, serving drip and espresso to order with beans available for shipping and free delivery in Pittsburgh.$d$ WHERE uuid = 'c6b82c97-8b2a-46fb-ac58-8200fbd96014'; -- Java Jeffrey Coffee / West Mifflin
 UPDATE shops SET description = $d$Dragon's Roast Cafe is a coffee and pastry shop inside Game Masters, a board game and hobby store on Perry Highway in West View. Baristas use Commonplace Coffee for cold brew, espresso, and specialty drinks like the Fiery Red Dragon, a latte with a hint of hot honey. Billed as Pittsburgh's first board gaming cafe, it offers access to a library of more than 1,000 games.$d$ WHERE uuid = '60eb6a2b-b1f4-4079-aa19-1cbb7e234ec7'; -- Dragon's Roast Cafe / West View
 
+UPDATE shops SET roaster_id = NULL WHERE uuid = 'e7854328-05c9-4029-848f-6fd97596051e'; -- Sidecar Coffee and Bake Shop
+
 COMMIT;

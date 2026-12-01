@@ -470,4 +470,7 @@ UPDATE shops SET description = $d$Java Jeffrey started in 2016 as a mobile coffe
 UPDATE shops SET description = $d$Set inside Game Masters on Perry Highway in West View, Dragon's Roast pairs a library of more than 1,000 board games with a coffee bar pouring Commonplace Coffee. Alongside standard espresso and cold brew, house drinks lean thematic — including the Fiery Red Dragon, a latte finished with hot honey.$d$ WHERE uuid = '60eb6a2b-b1f4-4079-aa19-1cbb7e234ec7'; -- Dragon's Roast Cafe / West View
 
 
+-- Sidecar pours La Prima but had no roaster linked.
+UPDATE shops SET roaster_id = '9567b077-d7e2-4fec-9218-115cda3b4fc4' WHERE uuid = 'e7854328-05c9-4029-848f-6fd97596051e'; -- Sidecar Coffee and Bake Shop -> La Prima Espresso
+
 COMMIT;
