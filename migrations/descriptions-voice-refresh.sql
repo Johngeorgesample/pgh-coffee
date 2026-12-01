@@ -146,7 +146,7 @@ UPDATE roaster SET description = $d$Launched in spring 2014 out of a modified Ai
 -- --- VOICE & SPECIFICITY REFRESH (7 rows) ---
 
 -- Removes repeated "Arlington" and names veteran micro-roaster Tim Blosser of Thomas & Fisk.
-UPDATE roaster SET description = $d$Opened in December 2020 on Arlington Avenue, Hilltop Coffee shares its Arlington storefront with veteran-owned micro-roaster Thomas & Fisk, led by Tim Blosser. The combined shop and roastery turns out small-batch, single-origin organic coffees on-site alongside loose-leaf teas and house-made syrups.$d$ WHERE id = '54b967b0-3067-48af-a8ca-6b331a15adcd'; -- Hilltop Coffee
+UPDATE roaster SET description = $d$Opened in December 2020 on Arlington Avenue, Hilltop Coffee shares its storefront with veteran-owned micro-roaster Thomas & Fisk, led by Tim Blosser. The combined shop and roastery turns out small-batch, single-origin organic coffees on-site alongside loose-leaf teas and house-made syrups.$d$ WHERE id = '54b967b0-3067-48af-a8ca-6b331a15adcd'; -- Hilltop Coffee
 
 -- Adds Espresso Analysts 2009 origin, David & Benjamin Sutfin, and converted Verona garage roastery.
 UPDATE roaster SET description = $d$Mechanic Coffee grew out of Espresso Analysts, the espresso-machine repair shop David Sutfin founded in 2009. Roasting out of a converted garage in Verona alongside cafés in Verona and Shadyside, the company supplies wholesale partners and is best known for its canned nitro cold brew and rotating house blends.$d$ WHERE id = '62fdc95a-bdeb-44c4-a5e7-513b161e8b5f'; -- Mechanic Coffee
