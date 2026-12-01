@@ -42,6 +42,9 @@ describe('Supabase migration guards', () => {
     expect(
       findForbiddenTransactionStatements('BEGIN ISOLATION LEVEL SERIALIZABLE;\nSELECT 1;\nCOMMIT AND NO CHAIN;\nCOMMIT'),
     ).toEqual(['BEGIN', 'COMMIT', 'COMMIT'])
+
+    expect(findForbiddenTransactionStatements("SELECT E'can\\'t'; COMMIT;")).toEqual(['COMMIT'])
+    expect(findForbiddenTransactionStatements("SELECT 'C:\\'; SELECT 1;")).toEqual([])
   })
 
   test('rejects editing, renaming, or deleting already-merged migrations while allowing additions', () => {

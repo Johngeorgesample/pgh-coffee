@@ -46,9 +46,12 @@ export function stripSqlLiteralsAndComments(sql) {
 
     // Single-quoted string literal ('...' with '' escapes)
     if (sql[i] === "'") {
+      const escapeString = /(?:^|[^A-Za-z0-9_])[Ee]$/.test(sql.slice(Math.max(0, i - 2), i))
       i++
       while (i < n) {
-        if (sql[i] === "'" && sql[i + 1] === "'") {
+        if (escapeString && sql[i] === '\\') {
+          i += 2
+        } else if (sql[i] === "'" && sql[i + 1] === "'") {
           i += 2
         } else if (sql[i] === "'") {
           i++
