@@ -111,7 +111,7 @@ export function validateMigrationFilename(filename) {
 export function findForbiddenTransactionStatements(sql) {
   const cleaned = stripSqlLiteralsAndComments(sql)
   const matches = []
-  const re = /(?:^|;)\s*(BEGIN(?:\s+(?:WORK|TRANSACTION))?|START\s+TRANSACTION|COMMIT(?:\s+(?:WORK|TRANSACTION))?|ROLLBACK(?:\s+(?:WORK|TRANSACTION))?)\s*;/gi
+  const re = /(?:^|;)\s*(BEGIN|START\s+TRANSACTION|COMMIT|ROLLBACK)\b/gi
   let m
   while ((m = re.exec(cleaned)) !== null) {
     matches.push(m[1].replace(/\s+/g, ' ').toUpperCase())

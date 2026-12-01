@@ -38,6 +38,10 @@ describe('Supabase migration guards', () => {
     ].join('\n')
 
     expect(findForbiddenTransactionStatements(plpgsql)).toEqual([])
+
+    expect(
+      findForbiddenTransactionStatements('BEGIN ISOLATION LEVEL SERIALIZABLE;\nSELECT 1;\nCOMMIT AND NO CHAIN;\nCOMMIT'),
+    ).toEqual(['BEGIN', 'COMMIT', 'COMMIT'])
   })
 
   test('rejects editing, renaming, or deleting already-merged migrations while allowing additions', () => {
