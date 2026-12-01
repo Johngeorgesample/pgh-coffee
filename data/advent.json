@@ -77,12 +77,18 @@
     "roasterSlug": "hilltop-coffee",
     "roasterName": "Hilltop Coffee",
     "coffee": "Indian Monsoon Malabar",
-    "notes": [],
+    "notes": [
+      "Baker's chocolate",
+      "Creamy",
+      "Musty"
+    ],
     "founded": 2020,
     "agtron": 66.5,
     "origin": "India",
     "process": "Monsooned",
-    "videoURL": "https://www.youtube.com/watch?v=qScRJVYBwrs"
+    "videoURL": "https://www.youtube.com/watch?v=qScRJVYBwrs",
+    "varietal": "Kents & Cauvery",
+    "roast": "Light"
   },
   {
     "day": 6,
@@ -385,10 +391,18 @@
     "roasterSlug": "dynamic-coffee-roasters",
     "roasterName": "Dynamic Coffee Roasters",
     "coffee": "Galo Pacamara",
-    "notes": [],
+    "notes": [
+      "Hibiscus",
+      "Fruit punch",
+      "Sugar cane"
+    ],
     "founded": 2022,
     "agtron": 80.8,
-    "videoURL": ""
+    "videoURL": "",
+    "origin": "Gualea Las Tolas, Pichincha, Ecuador",
+    "producer": "Galo Morales, Finca Cruz Loma",
+    "varietal": "Pacamara",
+    "process": "Honey"
   },
   {
     "day": 24,
