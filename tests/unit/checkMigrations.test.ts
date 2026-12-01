@@ -1,5 +1,6 @@
 import { describe, test, expect } from 'vitest'
 import {
+  findDuplicateTimestamps,
   findForbiddenTransactionStatements,
   validateMigrationDiff,
   validateMigrationFilename,
@@ -64,5 +65,10 @@ describe('Supabase migration guards', () => {
     expect(validateTimestampOrder(existing, ['20261130090000_third.sql']).ok).toBe(true)
     expect(validateTimestampOrder(existing, ['20261130070000_out_of_order.sql']).ok).toBe(false)
     expect(validateTimestampOrder(existing, ['20261130080000_same_ts.sql']).ok).toBe(false)
+  })
+
+  test('rejects two migrations sharing a timestamp', () => {
+    expect(findDuplicateTimestamps(['20261130120000_a.sql', '20261130120001_b.sql'])).toEqual([])
+    expect(findDuplicateTimestamps(['20261130120000_a.sql', '20261130120000_b.sql'])).toHaveLength(1)
   })
 })

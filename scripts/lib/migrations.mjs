@@ -152,6 +152,18 @@ export function validateMigrationDiff(diffLines) {
  * Ensures newly added migrations sort strictly after the newest migration already
  * on the base branch so `supabase db push` does not fail with out-of-order history.
  */
+export function findDuplicateTimestamps(filenames) {
+  const seen = new Map()
+  const errors = []
+  for (const file of filenames) {
+    const ts = file.match(MIGRATION_FILENAME_RE)?.[1]
+    if (!ts) continue
+    if (seen.has(ts)) errors.push(`${file}: timestamp ${ts} is already used by ${seen.get(ts)}`)
+    else seen.set(ts, file)
+  }
+  return errors
+}
+
 export function validateTimestampOrder(existingFilenames, addedFilenames) {
   const errors = []
   const existingTimestamps = existingFilenames

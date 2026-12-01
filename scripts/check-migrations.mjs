@@ -11,6 +11,7 @@ import { execFileSync } from 'node:child_process'
 import { existsSync, readdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import {
+  findDuplicateTimestamps,
   findForbiddenTransactionStatements,
   validateMigrationDiff,
   validateMigrationFilename,
@@ -57,6 +58,8 @@ for (const filename of sqlFiles) {
     )
   }
 }
+
+errors.push(...findDuplicateTimestamps(sqlFiles))
 
 if (baseRef) {
   const diffOutput = git([
