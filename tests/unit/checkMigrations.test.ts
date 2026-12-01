@@ -55,9 +55,10 @@ describe('Supabase migration guards', () => {
     const badDiff = validateMigrationDiff([
       'M\tsupabase/migrations/20261130120000_add_index.sql',
       'D\tsupabase/migrations/20261129120000_old.sql',
+      'R100\tsupabase/migrations/20261128120000_older.sql\tsupabase/migrations/20261128120000_older.txt',
     ])
     expect(badDiff.ok).toBe(false)
-    expect(badDiff.errors).toHaveLength(2)
+    expect(badDiff.errors).toHaveLength(3)
   })
 
   test('enforces strictly newer timestamps than the newest merged migration on base', () => {

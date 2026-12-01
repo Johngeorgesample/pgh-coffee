@@ -132,9 +132,9 @@ export function validateMigrationDiff(diffLines) {
     if (!line) continue
     const parts = line.split(/\t+/)
     const status = parts[0]
-    const filePath = parts[parts.length - 1]
+    const filePath = parts.slice(1).find((p) => p.endsWith('.sql'))
 
-    if (!filePath.endsWith('.sql')) continue
+    if (!filePath) continue
 
     if (status === 'A') {
       added.push(filePath.split('/').pop())
