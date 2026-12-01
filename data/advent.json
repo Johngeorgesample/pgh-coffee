@@ -77,12 +77,17 @@
     "roasterSlug": "hilltop-coffee",
     "roasterName": "Hilltop Coffee",
     "coffee": "Indian Monsoon Malabar",
-    "notes": [],
+    "notes": [
+      "Baker's chocolate",
+      "Creamy",
+      "Musty"
+    ],
     "founded": 2020,
     "agtron": 66.5,
     "origin": "India",
     "process": "Monsooned",
-    "videoURL": "https://www.youtube.com/watch?v=qScRJVYBwrs"
+    "videoURL": "https://www.youtube.com/watch?v=qScRJVYBwrs",
+    "varietal": "Kents, Cauvery"
   },
   {
     "day": 6,
@@ -178,7 +183,7 @@
     ],
     "origin": "Sabanilla, Costa Rica",
     "producer": "Francisca & Oscar Chacón, Las Lajas Micromill",
-    "varietal": "Caturra, Catuai, Bourbon, Villa Sarchi, Villalobos, Sarchimor, Venecia & Costa Rica 95",
+    "varietal": "Caturra, Catuai, Bourbon, Villa Sarchi, Villalobos, Sarchimor, Venecia, Costa Rica 95",
     "process": "Alma Negra natural",
     "roast": "Light",
     "founded": 2017,
@@ -340,7 +345,7 @@
     "origin": "Brazil & Colombia",
     "roast": "Medium-dark",
     "blurb": "Standing Wave’s house espresso is named after Double Hydraulic, a classic Class III rapid on the Youghiogheny River. It’s a traditional blend of 70% Brazil, a pulped natural Red Catuai from Marachador grown at 1,200 MASL, with notes of vanilla, baked nuts and cinnamon, and 30% Colombia, a washed Typica and Caturra from Huila grown at 1,800 MASL, with notes of chocolate, citrus, baked fruit and cocoa.",
-    "varietal": "Red Catuai, Typica & Caturra",
+    "varietal": "Red Catuai, Typica, Caturra",
     "process": "Pulped natural & washed",
     "founded": 2020,
     "agtron": 72.9,
@@ -374,7 +379,7 @@
     ],
     "origin": "Sierra Nevada, Colombia",
     "producer": "Sol Naciente",
-    "varietal": "Caturra & Colombia",
+    "varietal": "Caturra, Colombia",
     "process": "Washed",
     "founded": 2019,
     "agtron": 72.6,
@@ -385,10 +390,18 @@
     "roasterSlug": "dynamic-coffee-roasters",
     "roasterName": "Dynamic Coffee Roasters",
     "coffee": "Galo Pacamara",
-    "notes": [],
+    "notes": [
+      "Hibiscus",
+      "Fruit punch",
+      "Sugar cane"
+    ],
     "founded": 2022,
     "agtron": 80.8,
-    "videoURL": ""
+    "videoURL": "",
+    "origin": "Gualea Las Tolas, Pichincha, Ecuador",
+    "producer": "Galo Morales, Finca Cruz Loma",
+    "varietal": "Pacamara",
+    "process": "Honey"
   },
   {
     "day": 24,
@@ -405,7 +418,7 @@
     "blurb": "A blend of Las Lajas, light and berry-sweet, with Quetzal, a medium Guatemalan with toffee and dark chocolate.",
     "founded": 2017,
     "agtron": 73.6,
-    "varietal": "Caturra, Catuai, Bourbon, Villa Sarchi, Villalobos, Sarchimor, Venecia, Costa Rica 95, Catimor, Maragogype & Pache",
+    "varietal": "Caturra, Catuai, Bourbon, Villa Sarchi, Villalobos, Sarchimor, Venecia, Costa Rica 95, Catimor, Maragogype, Pache",
     "videoURL": "https://www.youtube.com/watch?v=81pxNYwxPPw"
   },
   {
