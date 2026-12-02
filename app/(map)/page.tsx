@@ -4,7 +4,7 @@ import { getAllShopsForSeo, buildShopListJsonLd, jsonLdToString } from '@/app/ut
 const description =
   "Explore independent coffee shops across Pittsburgh's neighborhoods — find your next favorite spot on the map."
 
-const title = 'Pittsburgh Coffee Shops Map | pgh.coffee'
+const title = 'pgh.coffee | Pittsburgh coffee shops map'
 
 export const metadata: Metadata = {
   title,
