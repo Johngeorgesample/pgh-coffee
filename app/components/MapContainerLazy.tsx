@@ -35,19 +35,23 @@ export default function MapContainerLazy({ currentShopCoordinates, sheetPresente
   useEffect(() => {
     if (ready) return
 
-    const isLargeViewport =
-      typeof window.matchMedia !== 'function' || window.matchMedia('(min-width: 1024px)').matches
+    const desktopQuery = typeof window.matchMedia === 'function' ? window.matchMedia('(min-width: 1024px)') : null
+    const isLargeViewport = !desktopQuery || desktopQuery.matches
 
     // On mobile, the bottom sheet covers the map on initial load. Deferring
-    // Mapbox (~357 KB JS + WebGL init) until the first user interaction or
-    // sheet dismissal keeps the main thread responsive during initial load.
+    // Mapbox (~357 KB JS + WebGL init) until the first user interaction, sheet
+    // dismissal, or a resize into the desktop layout keeps the main thread
+    // responsive during initial load.
     if (!isLargeViewport && sheetPresented && !hasCoordinates) {
       const activate = () => setReady(true)
+      const activateOnDesktop = (event: MediaQueryListEvent) => event.matches && activate()
       INTERACTION_EVENTS.forEach(event =>
         window.addEventListener(event, activate, { once: true, passive: true, capture: true }),
       )
+      desktopQuery?.addEventListener('change', activateOnDesktop)
       return () => {
         INTERACTION_EVENTS.forEach(event => window.removeEventListener(event, activate, { capture: true }))
+        desktopQuery?.removeEventListener('change', activateOnDesktop)
       }
     }
 
