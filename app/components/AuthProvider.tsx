@@ -42,7 +42,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       requested = true
       import('@/lib/supabase/client')
         .then(({ createClient }) => {
-          setSupabase(prev => prev ?? createClient())
+          const client = createClient()
+          setSupabase(prev => prev ?? client)
         })
         .catch(error => {
           if (process.env.NODE_ENV !== 'production') {
