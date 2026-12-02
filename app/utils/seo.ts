@@ -9,6 +9,7 @@ import { areaPath, groupShopsIntoAreas, shopNoun } from '@/app/utils/neighborhoo
 import { getShopByUuidPrefix } from '@/app/utils/shops'
 import { buildContentSlug } from '@/app/utils/slug'
 import { getClient } from '@/lib/supabase/server-client'
+import { visibleEvents } from '@/app/utils/events'
 
 export const SITE_URL = 'https://pgh.coffee'
 export const SITE_NAME = 'pgh.coffee'
@@ -124,10 +125,9 @@ export const getSlugsForSeo = cache(async (table: 'roaster' | 'companies'): Prom
 })
 
 export const getContentSlugsForSeo = cache(async (table: 'updates' | 'events'): Promise<string[]> => {
-  const query = getClient().from(table).select('id, title')
-  const { data, error } = await (table === 'events' ? query.eq('is_hidden', false) : query)
+  const { data, error } = await (table === 'events' ? visibleEvents('id, title') : getClient().from(table).select('id, title'))
   if (error) return failSlugFetch(table, error.message)
-  return data.map(buildContentSlug)
+  return (data as unknown as { id: string; title: string }[]).map(buildContentSlug)
 })
 
 /**
