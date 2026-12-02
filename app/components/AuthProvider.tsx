@@ -33,11 +33,13 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     })
 
     // Avoid downloading @supabase/supabase-js (~44 KB gz) on anonymous loads
-    // when no session cookie exists; AuthForm notifies us via authBridge if the
-    // user later signs in.
-    if (!hasSupabaseAuthCookie()) {
-      setLoading(false)
-    } else {
+    // when no session cookie exists. AuthForm notifies us via authBridge if the
+    // user signs in here; a sign-in from another tab shows up as a new cookie
+    // when this tab regains focus.
+    let requested = false
+    const loadClientIfSignedIn = () => {
+      if (requested || !hasSupabaseAuthCookie()) return
+      requested = true
       import('@/lib/supabase/client')
         .then(({ createClient }) => {
           setSupabase(prev => prev ?? createClient())
@@ -50,7 +52,16 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         })
     }
 
-    return () => onBrowserClientCreated(null)
+    if (!hasSupabaseAuthCookie()) setLoading(false)
+    loadClientIfSignedIn()
+    window.addEventListener('focus', loadClientIfSignedIn)
+    document.addEventListener('visibilitychange', loadClientIfSignedIn)
+
+    return () => {
+      onBrowserClientCreated(null)
+      window.removeEventListener('focus', loadClientIfSignedIn)
+      document.removeEventListener('visibilitychange', loadClientIfSignedIn)
+    }
   }, [])
 
   useEffect(() => {

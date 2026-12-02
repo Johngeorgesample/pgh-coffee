@@ -78,6 +78,24 @@ describe('AuthProvider', () => {
     expect(createClientMock).toHaveBeenCalledTimes(1)
   })
 
+  it('loads Supabase client on focus after another tab signs in', async () => {
+    render(
+      <AuthProvider>
+        <AuthStatus />
+      </AuthProvider>,
+    )
+    await waitFor(() => expect(screen.getByTestId('loading')).toHaveTextContent('false'))
+
+    const { client } = makeMockClient({ id: 'u3', email: 'other-tab@pgh.coffee' } as User)
+    createClientMock.mockReturnValue(client)
+    document.cookie = 'sb-testproj-auth-token=session-value; path=/'
+    act(() => {
+      window.dispatchEvent(new Event('focus'))
+    })
+
+    await waitFor(() => expect(screen.getByTestId('email')).toHaveTextContent('other-tab@pgh.coffee'))
+  })
+
   it('subscribes to auth changes when a client is created later on an anonymous session', async () => {
     render(
       <AuthProvider>
