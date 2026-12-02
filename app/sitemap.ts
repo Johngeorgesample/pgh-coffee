@@ -29,8 +29,8 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     url: buildShopUrl(shop),
   }))
 
-  const roasterPages: MetadataRoute.Sitemap = roasterSlugs.map(slug => ({ url: `${SITE_URL}/roasters/${slug}` }))
-  const companyPages: MetadataRoute.Sitemap = companySlugs.map(slug => ({ url: `${SITE_URL}/companies/${slug}` }))
+  const roasterPages: MetadataRoute.Sitemap = roasterSlugs.map(slug => ({ url: `${SITE_URL}/roasters/${encodeURIComponent(slug)}` }))
+  const companyPages: MetadataRoute.Sitemap = companySlugs.map(slug => ({ url: `${SITE_URL}/companies/${encodeURIComponent(slug)}` }))
   const newsPages: MetadataRoute.Sitemap = newsSlugs.map(slug => ({ url: `${SITE_URL}/news/${slug}` }))
   const eventPages: MetadataRoute.Sitemap = eventSlugs.map(slug => ({ url: `${SITE_URL}/events/${slug}` }))
 
