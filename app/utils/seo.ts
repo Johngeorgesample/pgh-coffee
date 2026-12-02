@@ -7,7 +7,9 @@ import { logger } from '@/lib/logger'
 import { buildShopSlug, extractUuidPrefix, slugify } from '@/app/utils/shopSlug'
 import { areaPath, groupShopsIntoAreas, shopNoun } from '@/app/utils/neighborhoodAreas'
 import { getShopByUuidPrefix } from '@/app/utils/shops'
+import { buildContentSlug } from '@/app/utils/slug'
 import { getClient } from '@/lib/supabase/server-client'
+import { visibleEvents } from '@/app/utils/events'
 
 export const SITE_URL = 'https://pgh.coffee'
 export const SITE_NAME = 'pgh.coffee'
@@ -108,6 +110,24 @@ export const getAllShopsForSeo = cache(async (): Promise<ShopListEntry[]> => {
     ...shop,
     verified: Boolean(is_verified || (company as { is_verified?: boolean } | null)?.is_verified),
   })) as ShopListEntry[]
+})
+
+function failSlugFetch(table: string, message: string) {
+  logger.error('Error fetching slugs for SEO', { table, error: message })
+  if (process.env.NEXT_PHASE === PHASE_PRODUCTION_BUILD) return []
+  throw new Error(`Error fetching ${table} slugs for SEO: ${message}`)
+}
+
+export const getSlugsForSeo = cache(async (table: 'roaster' | 'companies') => {
+  const { data, error } = await getClient().from(table).select('slug').not('slug', 'is', null)
+  if (error) return failSlugFetch(table, error.message)
+  return data.map(({ slug }) => slug as string)
+})
+
+export const getContentSlugsForSeo = cache(async (table: 'updates' | 'events') => {
+  const { data, error } = await (table === 'events' ? visibleEvents('id, title') : getClient().from(table).select('id, title'))
+  if (error) return failSlugFetch(table, error.message)
+  return (data as unknown as { id: string; title: string }[]).map(buildContentSlug)
 })
 
 /**
