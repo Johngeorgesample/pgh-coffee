@@ -31,6 +31,9 @@ export const adventTeaser = (now: Date) => {
   return `Day ${daysOpen(now)} is open`
 }
 
+export const ADVENT_CTA_IMAGE_SIZES = '(max-width: 1024px) calc(100vw - 56px), 380px'
+export const ADVENT_CTA_IMAGE_QUALITY = 70
+
 export const PREVIEW_PARAM = 'preview'
 
 export const devDayDate = (search: string) => {

@@ -43,6 +43,7 @@ interface CoffeeShopsState {
   setOpenNow: (on: boolean) => void
 }
 
+let shopsRequest: Promise<void> | null = null
 let visitsRequest: Promise<void> | null = null
 
 const useCoffeeShopsStore = create<CoffeeShopsState>()(
@@ -53,19 +54,24 @@ const useCoffeeShopsStore = create<CoffeeShopsState>()(
         features: [],
       },
 
-      fetchCoffeeShops: async () => {
+      fetchCoffeeShops: () => {
         const { allShops } = useCoffeeShopsStore.getState()
         if (allShops.features.length > 0) {
-          return
+          return Promise.resolve()
         }
-        try {
-          const response = await fetch('/api/shops/geojson')
-          if (!response.ok) throw new Error(`Failed to fetch shops: ${response.status}`)
-          const data: TFeatureCollection = await response.json()
-          set({ allShops: data })
-        } catch (error) {
-          console.error('Error fetching coffee shops:', error)
-        }
+        shopsRequest ??= (async () => {
+          try {
+            const response = await fetch('/api/shops/geojson')
+            if (!response.ok) throw new Error(`Failed to fetch shops: ${response.status}`)
+            const data: TFeatureCollection = await response.json()
+            set({ allShops: data })
+          } catch (error) {
+            console.error('Error fetching coffee shops:', error)
+          } finally {
+            shopsRequest = null
+          }
+        })()
+        return shopsRequest
       },
 
       currentShop: {} as TShop,

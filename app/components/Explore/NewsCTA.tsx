@@ -53,9 +53,9 @@ export const NewsCTA = () => {
   return (
     <>
       <div className="flex items-center justify-between">
-        <h3 className="flex-1 text-xs font-semibold uppercase tracking-wider text-stone-500">
+        <h2 className="flex-1 text-xs font-semibold uppercase tracking-wider text-stone-500">
           Latest news
-        </h3>
+        </h2>
         <button
           type="button"
           className="flex gap-0.5 items-center text-sm font-medium transition-colors hover:opacity-80"

@@ -1,7 +1,7 @@
 'use client'
 
 import { useEffect, useState } from 'react'
-import { useRouter, usePathname } from 'next/navigation'
+import { useRouter, usePathname, useSearchParams } from 'next/navigation'
 import { useShopRouteSync, useEventRouteSync, useNewsRouteSync, useRoasterRouteSync, useCompanyRouteSync, useNearRouteSync, useVisitsSync, useMediaQuery } from '@/hooks'
 import { TShop } from '@/types/shop-types'
 import Panel from '@/app/components/Panel'
@@ -12,6 +12,9 @@ import useShopsStore from '@/stores/coffeeShopsStore'
 import usePanelStore, { setPanelNavigate } from '@/stores/panelStore'
 import SearchFAB from './SearchFAB'
 import { useURLNeighborhoodSync } from '@/hooks/useURLNeighborhoodSync'
+
+const CONTENT_PARAMS = ['company', 'roaster', 'news', 'event', 'events', 'near']
+const DETAIL_PATH_PREFIXES = ['/shops/', '/events/', '/news/', '/roasters/', '/companies/']
 
 export default function HomeClient() {
   const fetchCoffeeShops = useShopsStore(s => s.fetchCoffeeShops)
@@ -30,6 +33,9 @@ export default function HomeClient() {
   const [presented, setPresented] = useState(true)
   const router = useRouter()
   const pathname = usePathname()
+  const searchParams = useSearchParams()
+  const hasContentParam = CONTENT_PARAMS.some(p => searchParams.has(p))
+  const onDetailPath = DETAIL_PATH_PREFIXES.some(p => pathname.startsWith(p))
 
   const removeSearchParam = () => {
     const url = new URL(window.location.href)
@@ -91,15 +97,10 @@ export default function HomeClient() {
   }, [router])
 
   useEffect(() => {
-    if (!panelContent && panelMode === 'explore') {
-      const params = new URLSearchParams(window.location.search)
-      const hasContentParam = ['company', 'roaster', 'news', 'event', 'events', 'near'].some(p => params.has(p))
-      const onDetailPath = ['/shops/', '/events/', '/news/', '/roasters/', '/companies/'].some(p => pathname.startsWith(p))
-      if (!hasContentParam && !onDetailPath) {
-        setPanelContent(<ExploreContent />, 'explore')
-      }
+    if (!panelContent && panelMode === 'explore' && !hasContentParam && !onDetailPath) {
+      setPanelContent(<ExploreContent />, 'explore')
     }
-  }, [panelContent, panelMode, pathname, setPanelContent])
+  }, [panelContent, panelMode, hasContentParam, onDetailPath, setPanelContent])
 
   useEffect(() => {
     if (!largeViewport && currentShop && Object.keys(currentShop).length > 0) {
@@ -138,14 +139,18 @@ export default function HomeClient() {
   // A 404 renders inside this layout, so the map and panel step aside for it.
   if (hidden) return null
 
+  const effectivePanelContent =
+    panelContent ?? (panelMode === 'explore' && !hasContentParam && !onDetailPath ? <ExploreContent /> : null)
+
   return (
     <div className="relative w-full h-full">
       {!largeViewport && !presented && <SearchFAB handleClick={() => setPresented(true)} />}
       <MapContainerLazy
         currentShopCoordinates={[currentShop?.geometry?.coordinates[0], currentShop?.geometry?.coordinates[1]]}
+        sheetPresented={presented}
       />
       <Panel shop={currentShop} presented={presented} onPresentedChange={setPresented}>
-        {panelContent}
+        {effectivePanelContent}
       </Panel>
     </div>
   )

@@ -21,6 +21,10 @@ interface ExploreState {
   fetchNews: () => Promise<void>
 }
 
+let featuredShopRequest: Promise<void> | null = null
+let eventsRequest: Promise<void> | null = null
+let newsRequest: Promise<void> | null = null
+
 const useExploreStore = create<ExploreState>()(
   devtools(
     (set, get) => ({
@@ -28,57 +32,72 @@ const useExploreStore = create<ExploreState>()(
       featuredShopError: null,
       featuredShopLoading: true,
 
-      fetchFeaturedShop: async () => {
+      fetchFeaturedShop: () => {
         const { featuredShop, featuredShopError } = get()
         if (featuredShop !== null || featuredShopError !== null) {
-          return
+          return Promise.resolve()
         }
-        try {
-          const res = await fetch('/api/featured-shop', { cache: 'no-store' })
-          if (!res.ok) throw new Error(`HTTP ${res.status}`)
-          const data: TShop = await res.json()
-          set({ featuredShop: data, featuredShopLoading: false })
-        } catch (e: any) {
-          set({ featuredShopError: e?.message ?? 'Failed to load featured shop', featuredShopLoading: false })
-        }
+        featuredShopRequest ??= (async () => {
+          try {
+            const res = await fetch('/api/featured-shop', { cache: 'no-store' })
+            if (!res.ok) throw new Error(`HTTP ${res.status}`)
+            const data: TShop = await res.json()
+            set({ featuredShop: data, featuredShopLoading: false })
+          } catch (e: any) {
+            set({ featuredShopError: e?.message ?? 'Failed to load featured shop', featuredShopLoading: false })
+          } finally {
+            featuredShopRequest = null
+          }
+        })()
+        return featuredShopRequest
       },
 
       events: null,
       eventsError: null,
       eventsLoading: true,
 
-      fetchEvents: async () => {
+      fetchEvents: () => {
         const { events, eventsError } = get()
         if (events !== null || eventsError !== null) {
-          return
+          return Promise.resolve()
         }
-        try {
-          const res = await fetch('/api/events', { cache: 'no-store' })
-          if (!res.ok) throw new Error(`HTTP ${res.status}`)
-          const data = await res.json()
-          set({ events: data, eventsLoading: false })
-        } catch (e: any) {
-          set({ eventsError: e?.message ?? 'Failed to load events', eventsLoading: false })
-        }
+        eventsRequest ??= (async () => {
+          try {
+            const res = await fetch('/api/events', { cache: 'no-store' })
+            if (!res.ok) throw new Error(`HTTP ${res.status}`)
+            const data = await res.json()
+            set({ events: data, eventsLoading: false })
+          } catch (e: any) {
+            set({ eventsError: e?.message ?? 'Failed to load events', eventsLoading: false })
+          } finally {
+            eventsRequest = null
+          }
+        })()
+        return eventsRequest
       },
 
       news: null,
       newsError: null,
       newsLoading: true,
 
-      fetchNews: async () => {
+      fetchNews: () => {
         const { news, newsError } = get()
         if (news !== null || newsError !== null) {
-          return
+          return Promise.resolve()
         }
-        try {
-          const res = await fetch('/api/updates', { cache: 'no-store' })
-          if (!res.ok) throw new Error(`HTTP ${res.status}`)
-          const data = await res.json()
-          set({ news: data ?? [], newsLoading: false })
-        } catch (e: any) {
-          set({ newsError: e?.message ?? 'Failed to load news', newsLoading: false })
-        }
+        newsRequest ??= (async () => {
+          try {
+            const res = await fetch('/api/updates', { cache: 'no-store' })
+            if (!res.ok) throw new Error(`HTTP ${res.status}`)
+            const data = await res.json()
+            set({ news: data ?? [], newsLoading: false })
+          } catch (e: any) {
+            set({ newsError: e?.message ?? 'Failed to load news', newsLoading: false })
+          } finally {
+            newsRequest = null
+          }
+        })()
+        return newsRequest
       },
     }),
     { name: 'ExploreStore' },

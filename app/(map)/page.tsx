@@ -1,5 +1,9 @@
 import type { Metadata } from 'next'
+import { getImageProps } from 'next/image'
+import { preload } from 'react-dom'
 import { getAllShopsForSeo, buildShopListJsonLd, jsonLdToString } from '@/app/utils/seo'
+import { ADVENT_CTA_IMAGE_QUALITY, ADVENT_CTA_IMAGE_SIZES, adventTeaser } from '@/app/utils/advent'
+import top from '@/public/advent/top.webp'
 
 const description =
   "Explore independent coffee shops across Pittsburgh's neighborhoods — find your next favorite spot on the map."
@@ -17,6 +21,18 @@ export const metadata: Metadata = {
 }
 
 export default async function Home() {
+  if (adventTeaser(new Date())) {
+    const {
+      props: { src, srcSet, sizes },
+    } = getImageProps({
+      src: top,
+      alt: '',
+      sizes: ADVENT_CTA_IMAGE_SIZES,
+      quality: ADVENT_CTA_IMAGE_QUALITY,
+    })
+    preload(src, { as: 'image', imageSrcSet: srcSet, imageSizes: sizes, fetchPriority: 'high' })
+  }
+
   const jsonLd = buildShopListJsonLd(await getAllShopsForSeo())
 
   return (
