@@ -127,14 +127,6 @@ export default function HomeClient() {
     }
   }, [presented, largeViewport])
 
-  useEffect(() => {
-    if (currentShop?.properties?.name && currentShop?.properties?.neighborhood) {
-      document.title = `${currentShop.properties.name} | ${currentShop.properties.neighborhood} | pgh.coffee`
-    } else {
-      document.title = 'PGH Coffee'
-    }
-  }, [currentShop])
-
   // A 404 renders inside this layout, so the map and panel step aside for it.
   if (hidden) return null
 

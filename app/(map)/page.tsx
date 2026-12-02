@@ -4,13 +4,15 @@ import { getAllShopsForSeo, buildShopListJsonLd, jsonLdToString } from '@/app/ut
 const description =
   "Explore independent coffee shops across Pittsburgh's neighborhoods — find your next favorite spot on the map."
 
+const title = 'Pittsburgh Coffee Shops Map | pgh.coffee'
+
 export const metadata: Metadata = {
-  title: 'pgh.coffee',
+  title,
   description,
   alternates: { canonical: '/' },
   openGraph: {
     siteName: 'pgh.coffee',
-    title: 'pgh.coffee',
+    title,
     description,
     url: '/',
   },

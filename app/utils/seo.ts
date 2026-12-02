@@ -110,6 +110,18 @@ export const getAllShopsForSeo = cache(async (): Promise<ShopListEntry[]> => {
   })) as ShopListEntry[]
 })
 
+export const getSlugsForSeo = cache(async (table: 'roaster' | 'companies'): Promise<string[]> => {
+  const { data, error } = await getClient().from(table).select('slug').not('slug', 'is', null)
+
+  if (error) {
+    logger.error('Error fetching slugs for SEO', { table, error: error.message })
+    if (process.env.NEXT_PHASE === PHASE_PRODUCTION_BUILD) return []
+    throw new Error(`Error fetching ${table} slugs for SEO: ${error.message}`)
+  }
+
+  return data.map(({ slug }) => slug as string)
+})
+
 /**
  * Builds OG/Twitter metadata for a shop page from real shop data. Now that shops
  * live at a real `/shops/{slug}` path, canonical/og:url are expressed through the

@@ -1,10 +1,14 @@
 import type { MetadataRoute } from 'next'
-import { SITE_URL, buildShopUrl, getAllShopsForSeo, getNeighborhoodAreas } from '@/app/utils/seo'
+import { SITE_URL, buildShopUrl, getAllShopsForSeo, getNeighborhoodAreas, getSlugsForSeo } from '@/app/utils/seo'
 import { areaPath } from '@/app/utils/neighborhoodAreas'
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
-  const shops = await getAllShopsForSeo()
-  const areas = await getNeighborhoodAreas()
+  const [shops, areas, roasterSlugs, companySlugs] = await Promise.all([
+    getAllShopsForSeo(),
+    getNeighborhoodAreas(),
+    getSlugsForSeo('roaster'),
+    getSlugsForSeo('companies'),
+  ])
 
   const staticPages: MetadataRoute.Sitemap = [
     { url: SITE_URL },
@@ -23,5 +27,8 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     url: buildShopUrl(shop),
   }))
 
-  return [...staticPages, ...areaPages, ...shopPages]
+  const roasterPages: MetadataRoute.Sitemap = roasterSlugs.map(slug => ({ url: `${SITE_URL}/roasters/${slug}` }))
+  const companyPages: MetadataRoute.Sitemap = companySlugs.map(slug => ({ url: `${SITE_URL}/companies/${slug}` }))
+
+  return [...staticPages, ...areaPages, ...shopPages, ...roasterPages, ...companyPages]
 }
