@@ -112,19 +112,19 @@ export const getAllShopsForSeo = cache(async (): Promise<ShopListEntry[]> => {
   })) as ShopListEntry[]
 })
 
-function failSlugFetch(table: string, message: string): string[] {
+function failSlugFetch(table: string, message: string) {
   logger.error('Error fetching slugs for SEO', { table, error: message })
   if (process.env.NEXT_PHASE === PHASE_PRODUCTION_BUILD) return []
   throw new Error(`Error fetching ${table} slugs for SEO: ${message}`)
 }
 
-export const getSlugsForSeo = cache(async (table: 'roaster' | 'companies'): Promise<string[]> => {
+export const getSlugsForSeo = cache(async (table: 'roaster' | 'companies') => {
   const { data, error } = await getClient().from(table).select('slug').not('slug', 'is', null)
   if (error) return failSlugFetch(table, error.message)
   return data.map(({ slug }) => slug as string)
 })
 
-export const getContentSlugsForSeo = cache(async (table: 'updates' | 'events'): Promise<string[]> => {
+export const getContentSlugsForSeo = cache(async (table: 'updates' | 'events') => {
   const { data, error } = await (table === 'events' ? visibleEvents('id, title') : getClient().from(table).select('id, title'))
   if (error) return failSlugFetch(table, error.message)
   return (data as unknown as { id: string; title: string }[]).map(buildContentSlug)

@@ -1,4 +1,3 @@
-import type { Metadata } from 'next'
 import { notFound } from 'next/navigation'
 import { buildContentSlug } from '@/app/utils/slug'
 import { getEventForSeo } from '@/app/utils/events'
@@ -14,7 +13,7 @@ export async function generateStaticParams() {
   return []
 }
 
-export async function generateMetadata({ params }: Props): Promise<Metadata> {
+export async function generateMetadata({ params }: Props) {
   const event = await getEventForSeo((await params).slug)
   if (!event) return {}
 
