@@ -5,6 +5,8 @@ import { getAllShopsForSeo, buildShopListJsonLd, jsonLdToString } from '@/app/ut
 import { ADVENT_CTA_IMAGE_QUALITY, ADVENT_CTA_IMAGE_SIZES, adventTeaser } from '@/app/utils/advent'
 import top from '@/public/advent/top.webp'
 
+export const revalidate = 300
+
 const description =
   "Explore independent coffee shops across Pittsburgh's neighborhoods — find your next favorite spot on the map."
 
