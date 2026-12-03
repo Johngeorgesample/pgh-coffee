@@ -24,7 +24,7 @@ Browser-side:
 - `MAPBOX_ACCESS_TOKEN`: Mapbox token with all Public scopes, injected into client bundles via the `env` block in `next.config.js`
 - `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`: used by the browser Supabase client for auth
 
-`.env.example` is not a complete list — it omits `SUPABASE_URL`, `SUPABASE_ANON_KEY`, `CAPTURE_SECRET`, and `ANTHROPIC_API_KEY`, even though `SUPABASE_URL`/`SUPABASE_ANON_KEY` have ~25 call sites each. Check `process.env` call sites before assuming a variable is unused. `scripts/` accepts either the bare or the `NEXT_PUBLIC_` form (see `scripts/README.md`).
+`.env.example` lists every variable above except the optional Pyroscope ones it adds. Check `process.env` call sites before assuming a variable is unused. `scripts/` accepts either the bare or the `NEXT_PUBLIC_` form (see `scripts/README.md`).
 
 ## Architecture Overview
 
