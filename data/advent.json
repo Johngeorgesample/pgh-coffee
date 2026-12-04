@@ -111,8 +111,15 @@
     "day": 7,
     "roasterSlug": "macizo",
     "roasterName": "Macizo",
-    "coffee": "To be announced",
-    "notes": [],
+    "coffee": "Natural Grade 1 Mundayo",
+    "notes": [
+      "Black tea",
+      "Floral",
+      "Rose water",
+      "Sugar cane"
+    ],
+    "origin": "Ethiopia",
+    "process": "Natural",
     "founded": 2025,
     "agtron": 90.2,
     "videoURL": "https://www.youtube.com/watch?v=LqsXdsYhW1E"
