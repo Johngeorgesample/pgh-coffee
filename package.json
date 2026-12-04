@@ -20,7 +20,7 @@
     "@next/bundle-analyzer": "^15.1.7",
     "@pyroscope/nodejs": "^0.6.4",
     "@scalar/api-reference-react": "^0.9.96",
-    "@silk-hq/components": "^0.9.11",
+    "@silk-hq/components": "^0.11.0",
     "@supabase/ssr": "^0.8.0",
     "@supabase/supabase-js": "^2.52.0",
     "@types/jest": "^29.5.14",
