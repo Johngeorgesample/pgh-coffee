@@ -76,18 +76,17 @@
     "day": 5,
     "roasterSlug": "hilltop-coffee",
     "roasterName": "Hilltop Coffee",
-    "coffee": "Indian Monsoon Malabar",
+    "coffee": "Bali & Sulawesi Blend",
     "notes": [
-      "Baker's chocolate",
-      "Creamy",
-      "Musty"
+      "Fruit forward",
+      "Sweet",
+      "Floral"
     ],
     "founded": 2020,
     "agtron": 66.5,
-    "origin": "India",
-    "process": "Monsooned",
-    "videoURL": "https://www.youtube.com/watch?v=qScRJVYBwrs",
-    "varietal": "Kents, Cauvery"
+    "origin": "Bali & South Sulawesi, Indonesia",
+    "blurb": "A blend of a coffee from Bali with Karangan’s Inawa Anaerobic Natural, grown in Enrekang, South Sulawesi.",
+    "videoURL": "https://www.youtube.com/watch?v=0DtGg_fuJAs"
   },
   {
     "day": 6,
