@@ -22,7 +22,7 @@ vi.mock('react-map-gl', () => ({
 vi.mock('@/stores/coffeeShopsStore', () => ({
   default: vi.fn(),
   useDisplayedShops: vi.fn(),
-  useIsClosed: () => () => false,
+  useIsClosed: () => () => false, useNearestShops: () => [],
 }))
 
 vi.mock('@/app/components/MapChips', () => ({ default: () => null }))

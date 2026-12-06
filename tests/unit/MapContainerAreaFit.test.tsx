@@ -17,7 +17,7 @@ vi.mock('react-map-gl', () => ({
   Source: ({ children }: any) => <div>{children}</div>,
   Layer: () => null,
 }))
-vi.mock('@/stores/coffeeShopsStore', () => ({ default: vi.fn(), useDisplayedShops: vi.fn(), useIsClosed: () => () => false }))
+vi.mock('@/stores/coffeeShopsStore', () => ({ default: vi.fn(), useDisplayedShops: vi.fn(), useIsClosed: () => () => false, useNearestShops: () => [] }))
 vi.mock('@/app/components/MapChips', () => ({ default: () => null }))
 vi.mock('@/hooks', () => ({ useShopSelection: vi.fn(), useShopsInView: vi.fn(), useAnalytics: () => vi.fn() }))
 

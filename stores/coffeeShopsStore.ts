@@ -5,6 +5,7 @@ import { TFeatureCollection, TShop } from '@/types/shop-types'
 import { doesShopMatchFilter, extractZipCode, isZipQuery } from '@/app/utils/utils'
 import { areaForNeighborhood } from '@/app/utils/neighborhoodAreas'
 import { isOpenNow, pittsburghNow, type HoursRow } from '@/app/utils/hours'
+import { nearestShops } from '@/app/utils/shopsByDistance'
 
 interface CoffeeShopsState {
   allShops: TFeatureCollection
@@ -231,6 +232,23 @@ export function useIsClosed() {
     const now = pittsburghNow()
     return (uuid: string) => openNow && !!shopHours?.[uuid] && !isOpenNow(shopHours[uuid], now)
   }, [openNow, shopHours, minute])
+}
+
+export function useNearestShops() {
+  const allShops = useCoffeeShopsStore(s => s.allShops)
+  const nearPoint = useCoffeeShopsStore(s => s.nearPoint)
+  const activeAmenityFilters = useCoffeeShopsStore(s => s.activeAmenityFilters)
+  const isClosed = useIsClosed()
+
+  return useMemo(() => {
+    if (!nearPoint) return []
+    const candidates = allShops.features.filter(
+      shop =>
+        !isClosed(shop.properties.uuid) &&
+        activeAmenityFilters.every(amenity => shop.properties.amenities?.includes(amenity)),
+    )
+    return nearestShops(candidates, nearPoint)
+  }, [allShops, nearPoint, activeAmenityFilters, isClosed])
 }
 
 function useMinuteTick(enabled: boolean) {
