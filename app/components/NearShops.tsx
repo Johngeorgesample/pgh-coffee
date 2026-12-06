@@ -14,6 +14,7 @@ interface IProps {
 
 export default function NearShops({ label, point }: IProps) {
   const nearest = useNearestShops()
+  const shopsLoaded = useShopsStore(s => s.allShops.features.length > 0)
   const units = useDistanceUnits()
 
   return (
@@ -30,7 +31,7 @@ export default function NearShops({ label, point }: IProps) {
                 units={units}
               />
             ) : (
-              <NoMatches />
+              shopsLoaded && <NoMatches />
             )}
           </>
         ) : (
