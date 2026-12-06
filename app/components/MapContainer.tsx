@@ -5,12 +5,11 @@ import Map, { Source, Layer, MapRef } from 'react-map-gl'
 import { MapMouseEvent } from 'mapbox-gl'
 import type { MapLayerMouseEvent } from 'react-map-gl'
 import { useShopSelection, useShopsInView } from '@/hooks'
-import useShopsStore, { useDisplayedShops, useIsClosed } from '@/stores/coffeeShopsStore'
+import useShopsStore, { useDisplayedShops, useIsClosed, useNearestShops } from '@/stores/coffeeShopsStore'
 import ShopPopup from './ShopPopup'
 import { TShop } from '@/types/shop-types'
 import MapChips from './MapChips'
 import { getFeatureBounds } from '@/app/utils/utils'
-import { nearestShops } from '@/app/utils/shopsByDistance'
 
 interface MapContainerProps {
   currentShopCoordinates: [number, number]
@@ -22,7 +21,6 @@ export default function MapContainer({ currentShopCoordinates }: MapContainerPro
   const currentShop = useShopsStore(s => s.currentShop)
   const overrideShops = useShopsStore(s => s.overrideShops)
   const nearPoint = useShopsStore(s => s.nearPoint)
-  const allShops = useShopsStore(s => s.allShops)
   const visitedUUIDs = useShopsStore(s => s.visitedUUIDs)
   const passportMode = useShopsStore(s => s.passportMode)
   const isClosed = useIsClosed()
@@ -93,10 +91,12 @@ export default function MapContainer({ currentShopCoordinates }: MapContainerPro
 
   useEffect(fitToOverrideShops, [overrideShops])
 
+  const nearest = useNearestShops()
+  const nearestKey = nearest.map(n => n.shop.properties.uuid).join()
+  const selectedUuid = currentShop?.properties?.uuid
   const fitToNearPoint = () => {
-    if (!nearPoint || !mapRef.current) return
-    const closest = nearestShops(allShops?.features ?? [], nearPoint).map(n => n.shop)
-    const [west, south, east, north] = getFeatureBounds(closest)
+    if (!nearPoint || selectedUuid || !nearest.length || !mapRef.current) return
+    const [west, south, east, north] = getFeatureBounds(nearest.map(n => n.shop))
     const [lng, lat] = nearPoint
     mapRef.current.fitBounds(
       [Math.min(west, lng), Math.min(south, lat), Math.max(east, lng), Math.max(north, lat)],
@@ -104,7 +104,7 @@ export default function MapContainer({ currentShopCoordinates }: MapContainerPro
     )
   }
 
-  useEffect(fitToNearPoint, [nearPoint, allShops])
+  useEffect(fitToNearPoint, [nearPoint, nearestKey, selectedUuid])
 
   const [mapLoaded, setMapLoaded] = useState(false)
   const fittedToArea = useRef(false)
