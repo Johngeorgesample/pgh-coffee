@@ -25,7 +25,7 @@ const toRow = (userID: string, coffeeId: string, cup: Record<string, unknown>) =
   tasted: cup.tasted,
   method: cup.method || null,
   body: cup.body || null,
-  heard_of_roaster: cup.heard_of_roaster ?? null,
+  ...(cup.heard_of_roaster !== undefined && { heard_of_roaster: cup.heard_of_roaster }),
   updated_at: new Date().toISOString(),
 })
 

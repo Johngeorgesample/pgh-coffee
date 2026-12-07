@@ -6,7 +6,7 @@ const OPTIONS = [
   { label: 'No', value: false },
 ]
 
-const HeardOfRoaster = ({ value, onChange }: { value: boolean | null; onChange: (heard: boolean) => void }) => {
+const HeardOfRoaster = ({ value, onChange }: { value: boolean | null; onChange: (heard: boolean | null) => void }) => {
   const name = useId()
   return (
     <Field label="Have you heard of this roaster before?">
@@ -18,7 +18,7 @@ const HeardOfRoaster = ({ value, onChange }: { value: boolean | null; onChange: 
               value === option ? 'bg-yellow-300 shadow-[2px_2px_0_#030712]' : 'bg-white'
             }`}
           >
-            <input type="radio" name={name} checked={value === option} onChange={() => onChange(option)} className="sr-only" />
+            <input type="radio" name={name} checked={value === option} onChange={() => onChange(option)} onClick={() => value === option && onChange(null)} className="sr-only" />
             {label}
           </label>
         ))}

@@ -156,4 +156,12 @@ describe('TastingJournal', () => {
       ),
     )
   })
+
+  it('clears the heard-of-roaster answer when the selected option is clicked again', () => {
+    renderJournal()
+    fireEvent.click(screen.getByLabelText('No'))
+    expect(JSON.parse(localStorage.getItem('journal:advent-2026-1')!)).toMatchObject({ heard: false })
+    fireEvent.click(screen.getByLabelText('No'))
+    expect(JSON.parse(localStorage.getItem('journal:advent-2026-1')!)).toMatchObject({ heard: null })
+  })
 })
