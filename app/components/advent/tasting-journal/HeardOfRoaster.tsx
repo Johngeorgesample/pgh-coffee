@@ -1,6 +1,8 @@
 import { useId } from 'react'
 import Field from './Field'
 
+const QUESTION = 'Have you heard of this roaster before?'
+
 const OPTIONS = [
   { label: 'Yes', value: true },
   { label: 'No', value: false },
@@ -9,8 +11,8 @@ const OPTIONS = [
 const HeardOfRoaster = ({ value, onChange }: { value: boolean | null; onChange: (heard: boolean | null) => void }) => {
   const name = useId()
   return (
-    <Field label="Have you heard of this roaster before?">
-      <div role="radiogroup" aria-label="Have you heard of this roaster before?" className="flex flex-wrap gap-2">
+    <Field label={QUESTION}>
+      <div role="radiogroup" aria-label={QUESTION} className="flex flex-wrap gap-2">
         {OPTIONS.map(({ label, value: option }) => (
           <label
             key={label}

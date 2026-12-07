@@ -68,6 +68,7 @@ const cupProps = (day: number, entry: Entry, via: string) => ({
   method: entry.method || 'none',
   tasted: entry.tasted.length,
   wroteNotes: entry.body.trim() !== '',
+  heard: entry.heard ?? 'unanswered',
 })
 
 const saveLabel = (entry: Entry) => (entry.rating ? 'Save tasting note' : 'Pick a rating to save')
