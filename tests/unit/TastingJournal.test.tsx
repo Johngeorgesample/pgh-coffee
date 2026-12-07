@@ -142,4 +142,18 @@ describe('TastingJournal', () => {
 
     expect(await screen.findByRole('alert')).toHaveTextContent('Couldn’t save your cup')
   })
+
+  it('saves the heard-of-roaster answer with the cup', async () => {
+    auth.user = { id: 'u1' }
+    renderJournal()
+    fireEvent.click(screen.getByLabelText('4 out of 5'))
+    fireEvent.click(screen.getByLabelText('Yes'))
+    fireEvent.click(screen.getByText('Save tasting note'))
+    await waitFor(() =>
+      expect(fetch).toHaveBeenCalledWith(
+        '/api/journal/advent-2026-1',
+        expect.objectContaining({ body: expect.stringContaining('"heard_of_roaster":true') }),
+      ),
+    )
+  })
 })

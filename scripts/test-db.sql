@@ -366,6 +366,7 @@ CREATE TABLE IF NOT EXISTS user_tasting_notes (
   tasted     text[] NOT NULL DEFAULT '{}',
   method     text,
   body       text,
+  heard_of_roaster boolean,
   created_at timestamptz NOT NULL DEFAULT now(),
   updated_at timestamptz NOT NULL DEFAULT now(),
   PRIMARY KEY (user_id, coffee_id)

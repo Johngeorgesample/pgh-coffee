@@ -10,7 +10,7 @@ async function handleGET() {
 
   const { data, error } = await supabase
     .from('user_tasting_notes')
-    .select('coffee_id, rating, tasted, method, body, updated_at')
+    .select('coffee_id, rating, tasted, method, body, heard_of_roaster, updated_at')
     .eq('user_id', user.id)
 
   if (error) {
