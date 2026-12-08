@@ -8,6 +8,7 @@ import { storageGet, storageSet } from '@/app/utils/storage'
 import { useAnalytics } from '@/hooks'
 import SaveCupDialog from './SaveCupDialog'
 import Field from './tasting-journal/Field'
+import HeardOfRoaster from './tasting-journal/HeardOfRoaster'
 import LoggedStamp from './tasting-journal/LoggedStamp'
 import OwnNote from './tasting-journal/OwnNote'
 import Rating from './tasting-journal/Rating'
@@ -16,13 +17,13 @@ const BREW_METHODS = ['Pour-over / V60', 'AeroPress', 'French Press', 'Espresso'
 
 const storageKey = (day: number) => `journal:${adventCoffeeId(day)}`
 
-type Entry = { rating: number; tasted: string[]; method: string; body: string; logged: boolean; pending: boolean }
+type Entry = { rating: number; tasted: string[]; method: string; body: string; heard: boolean | null; logged: boolean; pending: boolean }
 
-const EMPTY: Entry = { rating: 0, tasted: [], method: '', body: '', logged: false, pending: false }
+const EMPTY: Entry = { rating: 0, tasted: [], method: '', body: '', heard: null, logged: false, pending: false }
 
-export type SavedCup = { coffee_id: string; rating: number; tasted: string[]; method: string | null; body: string | null }
+export type SavedCup = { coffee_id: string; rating: number; tasted: string[]; method: string | null; body: string | null; heard_of_roaster: boolean | null }
 
-const fromSaved = (cup: SavedCup) => ({ rating: cup.rating, tasted: cup.tasted, method: cup.method ?? '', body: cup.body ?? '', logged: true, pending: false })
+const fromSaved = (cup: SavedCup) => ({ rating: cup.rating, tasted: cup.tasted, method: cup.method ?? '', body: cup.body ?? '', heard: cup.heard_of_roaster ?? null, logged: true, pending: false })
 
 const findSaved = (day: number) =>
   fetch('/api/journal')
@@ -30,11 +31,11 @@ const findSaved = (day: number) =>
     .then((cups: SavedCup[]) => cups.find(cup => cup.coffee_id === adventCoffeeId(day)))
     .catch(() => undefined)
 
-const putCup = ({ rating, tasted, method, body }: Entry, day: number) =>
+const putCup = ({ rating, tasted, method, body, heard }: Entry, day: number) =>
   fetch(`/api/journal/${adventCoffeeId(day)}`, {
     method: 'PUT',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ rating, tasted, method, body }),
+    body: JSON.stringify({ rating, tasted, method, body, heard_of_roaster: heard }),
   })
     .then(res => res.ok)
     .catch(() => false)
@@ -67,6 +68,7 @@ const cupProps = (day: number, entry: Entry, via: string) => ({
   method: entry.method || 'none',
   tasted: entry.tasted.length,
   wroteNotes: entry.body.trim() !== '',
+  heard: entry.heard ?? 'unanswered',
 })
 
 const saveLabel = (entry: Entry) => (entry.rating ? 'Save tasting note' : 'Pick a rating to save')
@@ -175,6 +177,8 @@ export default function TastingJournal({ day, step, notes, returnTo }: { day: nu
             ))}
           </div>
         </Field>
+
+        <HeardOfRoaster value={entry.heard} onChange={heard => set({ heard })} />
 
         <Field label="Personal notes">
           <textarea
