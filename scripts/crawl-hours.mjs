@@ -170,6 +170,7 @@ async function fetchShops() {
   const url =
     `${SUPABASE_URL}/rest/v1/shops` +
     `?select=uuid,name,neighborhood,address,latitude,longitude` +
+    `&permanently_closed=eq.false` +
     `&order=neighborhood,name` +
     // Optional uuid arg crawls a single shop, for backfilling one newly added
     // record without re-hitting Google for all ~170.

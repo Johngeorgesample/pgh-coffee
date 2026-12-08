@@ -2,12 +2,12 @@ import { useEffect, useState } from 'react'
 import { TShop } from '@/types/shop-types'
 import { NewsCard } from '@/app/components/NewsCard'
 import { NewsItem } from '@/types/news-types'
+import { fetchShopExtra, shopUpdatesUrl } from '@/app/utils/shopExtras'
 
 type Props = { shop: TShop }
 
 async function fetchShopUpdates(shopId: string, signal: AbortSignal) {
-  const qs = new URLSearchParams({ shop_id: shopId })
-  const res = await fetch(`/api/updates?${qs.toString()}`, { signal })
+  const res = await fetchShopExtra(shopUpdatesUrl(shopId), { signal })
   if (!res.ok) throw new Error(`HTTP ${res.status}`)
   return res.json() as Promise<NewsItem[]>
 }
@@ -40,15 +40,9 @@ export const ShopNews = ({ shop }: Props) => {
     <section className="flex flex-col border-b border-stone-200 px-4 py-5 sm:px-6">
       <p className="mb-2 text-sm font-semibold uppercase tracking-wide text-gray-500">Updates</p>
 
-      <ul className="divide-y divide-gray-100 rounded-lg border border-gray-100 bg-white">
+      <ul className="divide-y divide-gray-200">
         {updates.map((entry) => (
-          <NewsCard
-            key={entry.id ?? entry.title}
-            asLink={true}
-            item={entry}
-            variant="inline"
-            showPastOpacity
-          />
+          <NewsCard key={entry.id ?? entry.title} item={entry} showShop={false} />
         ))}
       </ul>
     </section>

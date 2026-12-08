@@ -48,3 +48,38 @@ script to regenerate them. The committed schema lives in
 - Shops whose `shop_hours_meta.source` is `manual`/`shop_submitted` are
   protected by SQL guards in the generated blocks and never overwritten.
 - Review the match distances and the manual-review list before applying.
+
+## test-migration.sh & test-db.sql
+
+Spins up a throwaway local Postgres instance seeded with a minimal Supabase
+fixture (`scripts/test-db.sql`: `anon`/`authenticated`/`service_role` roles,
+`auth.users`, `auth.uid()`, `auth.role()`, default RLS-gated privileges, and
+baseline `public` tables) and applies one or more SQL files with
+`ON_ERROR_STOP=1`.
+
+The Unix socket lives in a short `mktemp -d /tmp/pgh-pg.XXXXXX` directory so
+`pg_ctl` never hits macOS's 103-byte socket path limit, and the server binds
+socket-only (`-h ''`) and tears itself down on exit.
+
+### Run
+
+```bash
+# Test a migration and its rollback
+scripts/test-migration.sh migrations/my-change.sql migrations/my-change-rollback.sql
+
+# Run inline assertions after applying a migration
+scripts/test-migration.sh migrations/my-change.sql -c "
+  BEGIN;
+  SET LOCAL request.jwt.claim.sub = '00000000-0000-0000-0000-000000000001';
+  SET LOCAL ROLE authenticated;
+  SELECT auth.uid();
+  ROLLBACK;
+"
+
+# Drop into an interactive psql shell against the migrated fixture
+scripts/test-migration.sh migrations/my-change.sql --shell
+```
+
+### Prerequisites
+
+Local PostgreSQL CLI tools (`initdb`, `pg_ctl`, `psql`), e.g. `brew install postgresql`.

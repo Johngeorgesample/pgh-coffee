@@ -1,4 +1,5 @@
 import { DbShop, TFeatureCollection, TShop, TShopRoaster } from '@/types/shop-types'
+import { withCompanyVerification } from '@/app/utils/verification'
 
 export const SHOP_WITH_ROASTER_SELECT = '*, company:company_id(*), roasterRef:roaster_id(name, slug, company_id)'
 
@@ -28,7 +29,8 @@ const toFeature = (shop: DbShop): TShop => ({
     amenities: shop.amenities ?? undefined,
     roaster: toFeatureRoaster(shop),
     description: shop.description ?? undefined,
-    verified: shop.is_verified ?? undefined,
+    verified: Boolean(withCompanyVerification(shop).is_verified),
+    permanentlyClosed: shop.permanently_closed ?? undefined,
   },
   geometry: {
     type: 'Point',
@@ -74,12 +76,62 @@ export const isPast = (date: string) => {
  * The map is automatically made bidirectional by expandSynonymMap().
  */
 const baseSynonymMap: Record<string, string[]> = {
-  '&': ['and'],
+  '&': ['and', '+'],
   'café': ['cafe', 'caffe'],
   'coffee': ['cofee'],
+  'espresso': ['expresso'],
+  'mt': ['mount', 'mt.'],
+  'co.': ['company'],
+  'thru': ['through'],
   'ghost': ['trace'],
-  'boredom': ['heatcheck']
+  'boredom': ['heatcheck'],
+  '19': ['nineteen'],
+  'hilltop': ['thomas', 'fisk'],
+  'centred': ['centered'],
+  'klvn': ['kelvin'],
+  'colombino': ['columbino'],
+  'margaux': ['margo', 'margot'],
+  'delanie': ['delaney'],
+  "delanie's": ["delaney's"],
+  'delanies': ['delaneys'],
+  'wunderbar': ['wonderbar'],
+  'kaibur': ['kyber'],
+  'jazmin': ['jasmine'],
+  'mediterra': ['meditera'],
+  'lawrenceville': ['lville', 'lawerenceville', 'laurenceville'],
+  'sewickley': ['sewickly'],
+  'coraopolis': ['corapolis'],
+  'allegheny': ['allegany'],
+  'squirrel': ['squirel'],
 }
+
+// Multi-word equivalent names expanded bidirectionally in doesShopMatchFilter
+// so connector words like "&" / "and" or spacing variants don't fail word-by-word matching.
+const phraseSynonymGroups = [
+  ['hilltop', 'thomas & fisk', 'thomas and fisk'],
+  ['south side', 'southside'],
+  ['shadyside', 'shady side'],
+  ['downtown', 'central business district', 'cbd'],
+  ['mt. lebanon', 'mount lebanon', 'mt lebanon', 'lebo'],
+  ['squirrel hill', 'squirrelhill'],
+  ['bloomfield', 'bloom field'],
+  ['de fer', 'defer'],
+  ['commonplace', 'common place'],
+  ['redhawk', 'red hawk'],
+  ['beanthru', 'bean thru'],
+  ['redstart', 'red start'],
+  ['prestogeorge', 'presto george'],
+  ['labella', 'la bella'],
+  ['pre amp', 'preamp'],
+  ['coffeehouse', 'coffee house'],
+  ['drive thru', 'drivethru'],
+  ['ca phe', 'caphe'],
+  ['opa fe', 'opafe'],
+  ['ka fair', 'kafair'],
+  ['roll up', 'rollup'],
+  ['rosaflorida', 'rosa florida'],
+  ['61b', '61 b'],
+]
 
 /**
  * Expands the base synonym map to be bidirectional.
@@ -126,32 +178,50 @@ export const getSynonyms = (term: string): string[] => {
   return [normalizedTerm, ...synonyms]
 }
 
+const stripApostrophes = (text: string) => text.replace(/'/g, '')
+
+const collapseWhitespace = (text: string) => text.trim().replace(/\s+/g, ' ')
+
 /**
- * Normalizes text for search by converting to lowercase and removing diacritical marks.
- * This is used to match text with accents (e.g., 'café') to text without (e.g., 'cafe').
+ * Normalizes text for search by converting to lowercase, removing diacritical
+ * marks, unifying curly apostrophes, and treating hyphens/dashes as word spaces.
  */
 export const normalizeSearchText = (text: string): string => {
   return text
     .toLowerCase()
     .normalize('NFD')
     .replace(/[\u0300-\u036f]/g, '')
+    .replace(/[’‘]/g, "'")
+    .replace(/[-–—]+/g, ' ')
 }
 
-/**
- * Checks if a shop matches the given search filter.
- * Uses word boundary matching and synonym expansion for accurate filtering.
- * Matches the beginning of words (e.g., "common" matches "commonplace").
- */
-export const doesShopMatchFilter = (shopName: string, shopNeighborhood: string, filter?: string): boolean => {
-  if (!filter) return true
+const MAX_FILTER_VARIANTS = 64
 
-  const shopCardText = normalizeSearchText(`${shopNeighborhood} ${shopName}`)
-  const filterWords = filter.toLowerCase().trim().split(/\s+/)
+const phraseRegex = (phrase: string) =>
+  new RegExp(`(?<![a-z0-9])${phrase.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(?![a-z0-9])`, 'i')
 
-  return filterWords.every((word) => {
-    const synonyms = getSynonyms(word)
+const phraseSubstitutions = (variant: string) =>
+  phraseSynonymGroups.flatMap((group) =>
+    group.flatMap((phrase) => {
+      const regex = phraseRegex(phrase)
+      if (!regex.test(variant)) return []
+      return group.filter((alt) => alt !== phrase).map((alt) => variant.replace(regex, alt))
+    }),
+  )
 
-    return synonyms.some((synonym) => {
+const expandFilterPhrases = (normalizedFilter: string) => {
+  const variants = [normalizedFilter]
+  for (let i = 0; i < variants.length && variants.length < MAX_FILTER_VARIANTS; i++) {
+    phraseSubstitutions(variants[i]).forEach((alt) => {
+      if (!variants.includes(alt)) variants.push(alt)
+    })
+  }
+  return variants
+}
+
+const doesWordsMatch = (shopCardText: string, normalizedFilter: string) =>
+  normalizedFilter.split(' ').every((word) =>
+    getSynonyms(word).some((synonym) => {
       const normalizedSynonym = normalizeSearchText(synonym)
       const escapedSynonym = normalizedSynonym.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
       const isAlphanumeric = /^[a-z0-9]+$/i.test(normalizedSynonym)
@@ -159,6 +229,56 @@ export const doesShopMatchFilter = (shopName: string, shopNeighborhood: string, 
         ? new RegExp(`\\b${escapedSynonym}`, 'i')
         : new RegExp(`(?<![a-z0-9])${escapedSynonym}`, 'i')
       return regex.test(shopCardText)
-    })
-  })
+    }),
+  )
+
+const ZIP_CODE_RE = /^\d{5}$/
+const ADDRESS_ZIP_RE = /\b(\d{5})\b/
+const STREET_ADDRESS_RE = /^\d+\s+(?:[nsew]\.?\s+)?[a-z]{2,}/i
+const STREET_SUFFIX_RE =
+  /\b(ave|avenue|st|street|rd|road|blvd|boulevard|dr|drive|ln|lane|way|pl|place|ct|court|pkwy|parkway|hwy|highway)\.?$/i
+
+export const isZipQuery = (query: string) => ZIP_CODE_RE.test(query.trim())
+
+export const extractZipCode = (address?: string) => address?.match(ADDRESS_ZIP_RE)?.[1] ?? ''
+
+export const looksLikeAddressOrZip = (query: string) => {
+  const trimmed = query.trim()
+  return ZIP_CODE_RE.test(trimmed) || STREET_ADDRESS_RE.test(trimmed) || STREET_SUFFIX_RE.test(trimmed)
+}
+
+/**
+ * Checks if a shop matches the given search filter.
+ * Uses word boundary matching and synonym expansion for accurate filtering.
+ * Matches the beginning of words (e.g., "common" matches "commonplace").
+ */
+export const doesShopMatchFilter = (
+  shopName: string,
+  shopNeighborhood: string,
+  filter?: string,
+  extraSearchText?: string,
+): boolean => {
+  if (!filter) return true
+
+  const normalizedFilter = collapseWhitespace(normalizeSearchText(filter))
+  if (!normalizedFilter) return true
+
+  const shopCardText = normalizeSearchText(
+    `${shopNeighborhood} ${shopName}${extraSearchText ? ` ${extraSearchText}` : ''}`,
+  )
+  if (expandFilterPhrases(normalizedFilter).some(variant => doesWordsMatch(shopCardText, variant))) {
+    return true
+  }
+
+  const strippedFilter = collapseWhitespace(stripApostrophes(normalizedFilter))
+  if (!strippedFilter) return false
+
+  const strippedShopCardText = stripApostrophes(shopCardText)
+  return expandFilterPhrases(strippedFilter).some(variant => doesWordsMatch(strippedShopCardText, variant))
+}
+
+export const getFeatureBounds = (shops: TShop[]) => {
+  const lngs = shops.map(shop => shop.geometry.coordinates[0])
+  const lats = shops.map(shop => shop.geometry.coordinates[1])
+  return [Math.min(...lngs), Math.min(...lats), Math.max(...lngs), Math.max(...lats)] as const
 }

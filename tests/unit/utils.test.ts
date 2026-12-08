@@ -1,6 +1,15 @@
 import { describe, test, expect } from 'vitest'
-import { getSynonyms, normalizeSearchText, doesShopMatchFilter, formatDBShopAsFeature } from '@/app/utils/utils'
-import { DbShop } from '@/types/shop-types'
+import {
+  getSynonyms,
+  normalizeSearchText,
+  doesShopMatchFilter,
+  isZipQuery,
+  extractZipCode,
+  looksLikeAddressOrZip,
+  formatDBShopAsFeature,
+  getFeatureBounds,
+} from '@/app/utils/utils'
+import { DbShop, TShop } from '@/types/shop-types'
 
 const baseShop = {
   name: 'Test Shop',
@@ -34,6 +43,17 @@ describe('formatDBShopAsFeature roaster mapping', () => {
 
   test('is null when the shop has no roaster', () => {
     expect(formatDBShopAsFeature(baseShop).properties.roaster).toBeNull()
+  })
+})
+
+describe('formatDBShopAsFeature verified', () => {
+  test('is verified when only the owning company is verified', () => {
+    const feature = formatDBShopAsFeature({ ...baseShop, company: { ...baseShop.company!, is_verified: true } })
+    expect(feature.properties.verified).toBe(true)
+  })
+
+  test('is not verified when neither the shop nor its company is', () => {
+    expect(formatDBShopAsFeature(baseShop).properties.verified).toBe(false)
   })
 })
 
@@ -123,6 +143,11 @@ describe('normalizeSearchText', () => {
   test('preserves special characters like &', () => {
     expect(normalizeSearchText('Coffee & Tea')).toBe('coffee & tea')
   })
+
+  test('unifies curly apostrophes and treats hyphens as spaces', () => {
+    expect(normalizeSearchText('Caffe’ Nera')).toBe("caffe' nera")
+    expect(normalizeSearchText('drive-thru')).toBe('drive thru')
+  })
 })
 
 describe('doesShopMatchFilter', () => {
@@ -177,5 +202,121 @@ describe('doesShopMatchFilter', () => {
 
   test('is case-insensitive', () => {
     expect(doesShopMatchFilter('Coffee & Tea Shop', 'Downtown', 'DOWNTOWN')).toBe(true)
+  })
+
+  test('matches Thomas & Fisk <-> Hilltop bidirectionally', () => {
+    for (const query of ['Thomas & Fisk', 'Thomas and Fisk', 'thomas fisk', 'thomas', 'fisk', 'Thomas & Fisk Coffee']) {
+      expect(doesShopMatchFilter('Hilltop Coffee', 'Arlington', query)).toBe(true)
+      expect(doesShopMatchFilter('Commonplace Coffee', 'Shadyside', query)).toBe(false)
+    }
+
+    expect(doesShopMatchFilter('Thomas & Fisk', '', 'hilltop')).toBe(true)
+    expect(doesShopMatchFilter('Thomas and Fisk Coffee Roasters', '', 'hilltop coffee')).toBe(true)
+    expect(doesShopMatchFilter('Hilltop Coffee', 'Arlington', '&')).toBe(false)
+    expect(doesShopMatchFilter('Hilltop Coffee', 'Arlington', 'and')).toBe(false)
+  })
+
+  test('matches abbreviations, symbols, and common spelling/phonetic variants', () => {
+    expect(doesShopMatchFilter('Trace Echo + Ghost Coffee', 'Bluff', 'trace echo and ghost')).toBe(true)
+    expect(doesShopMatchFilter('Trace Echo + Ghost Coffee', 'Bluff', 'trace echo & ghost')).toBe(true)
+    expect(doesShopMatchFilter('Mediterra Cafe', 'Mt. Lebanon', 'mount lebanon')).toBe(true)
+    expect(doesShopMatchFilter('Grand Brew', 'Mt. Washington', 'mount washington')).toBe(true)
+    expect(doesShopMatchFilter('Mediterra Cafe', 'Mt. Lebanon', 'lebo')).toBe(true)
+    expect(doesShopMatchFilter('Nicholas Coffee & Tea Co.', 'Downtown', 'nicholas coffee company')).toBe(true)
+    expect(doesShopMatchFilter('Commonplace Coffee', 'Shadyside', 'company')).toBe(false)
+    expect(doesShopMatchFilter("Chillin' Drive Thru", 'McCandless', 'drive through')).toBe(true)
+    expect(doesShopMatchFilter('Espresso A Mano', 'Dormont', 'expresso')).toBe(true)
+    expect(doesShopMatchFilter('Centred Coffee & Wellness', 'Shadyside', 'centered')).toBe(true)
+    expect(doesShopMatchFilter('KLVN Coffee Lab', '', 'kelvin')).toBe(true)
+    expect(doesShopMatchFilter('COLOMBINO Coffee', 'Allegheny West', 'columbino')).toBe(true)
+    expect(doesShopMatchFilter('Margaux', 'East Liberty', 'margo')).toBe(true)
+    expect(doesShopMatchFilter("Delanie's Coffee", 'Shadyside', 'delaney')).toBe(true)
+    expect(doesShopMatchFilter('Wunderbar Coffee and Bistro', 'Bellevue', 'wonderbar')).toBe(true)
+    expect(doesShopMatchFilter('Kaibur Coffee', 'Polish Hill', 'kyber')).toBe(true)
+    expect(doesShopMatchFilter('Panaderia Jazmin', 'Mt. Lebanon', 'jasmine')).toBe(true)
+  })
+
+  test('matches Pittsburgh neighborhood and compound-name spacing variants', () => {
+    expect(doesShopMatchFilter('Big Dog Coffee', 'South Side Flats', 'southside')).toBe(true)
+    expect(doesShopMatchFilter('Commonplace Coffee', 'Shadyside', 'shady side')).toBe(true)
+    expect(doesShopMatchFilter('Coffee Village', 'Downtown', 'cbd')).toBe(true)
+    expect(doesShopMatchFilter('Coffee Village', 'Downtown', 'central business district')).toBe(true)
+    expect(doesShopMatchFilter('Constellation Coffee', 'Central Lawrenceville', 'lville')).toBe(true)
+    expect(doesShopMatchFilter('Constellation Coffee', 'Central Lawrenceville', 'lawerenceville')).toBe(true)
+    expect(doesShopMatchFilter('Adesso Cafe', 'Sewickley', 'sewickly')).toBe(true)
+    expect(doesShopMatchFilter('Queen Beans Cafe', 'Coraopolis', 'corapolis')).toBe(true)
+    expect(doesShopMatchFilter('61C Cafe', 'Squirrel Hill South', 'squirrelhill')).toBe(true)
+    expect(doesShopMatchFilter('De Fer Coffee & Tea', 'Strip District', 'defer')).toBe(true)
+    expect(doesShopMatchFilter('Commonplace Coffee', 'Shadyside', 'common place')).toBe(true)
+    expect(doesShopMatchFilter('Redhawk Coffee', 'West Oakland', 'red hawk')).toBe(true)
+    expect(doesShopMatchFilter('BeanThru', 'Bellevue', 'bean thru')).toBe(true)
+    expect(doesShopMatchFilter('Prestogeorge Coffee & Tea', 'Strip District', 'presto george')).toBe(true)
+    expect(doesShopMatchFilter('LaBella Bean', 'Bridgeville', 'la bella')).toBe(true)
+    expect(doesShopMatchFilter('Pre Amp Coffee Studio', 'Squirrel Hill North', 'preamp')).toBe(true)
+    expect(doesShopMatchFilter("kat's coffeehouse", 'Treesdale', 'coffee house')).toBe(true)
+    expect(doesShopMatchFilter('Ineffable Cà Phê', 'Lower Lawrenceville', 'caphe')).toBe(true)
+    expect(doesShopMatchFilter('Opa Fé', 'South Side Flats', 'opafe')).toBe(true)
+    expect(doesShopMatchFilter('61B Cafe', 'Regent Square', '61 b')).toBe(true)
+  })
+
+  test('combines a shop-name alias with a neighborhood alias in one search', () => {
+    expect(doesShopMatchFilter('Commonplace Coffee', 'Shadyside', 'common place shady side')).toBe(true)
+    expect(doesShopMatchFilter('Redhawk Coffee', 'South Side Flats', 'red hawk southside')).toBe(true)
+  })
+
+  test('matches apostrophes whether typed, omitted, curly, or spaced', () => {
+    expect(doesShopMatchFilter("Biddle's Escape", 'Wilkinsburg', 'biddles')).toBe(true)
+    expect(doesShopMatchFilter("Biddle's Escape", 'Wilkinsburg', "biddle's")).toBe(true)
+    expect(doesShopMatchFilter("Biddle's Escape", 'Wilkinsburg', 'biddle’s')).toBe(true)
+    expect(doesShopMatchFilter("Tazza D'Oro", 'Highland Park', 'tazza doro')).toBe(true)
+    expect(doesShopMatchFilter("Tazza D'Oro", 'Highland Park', 'tazza d oro')).toBe(true)
+    expect(doesShopMatchFilter("Caffe d'Amore", 'Upper Lawrenceville', 'cafe damore')).toBe(true)
+    expect(doesShopMatchFilter('Curbside on the Run', "O'Hara", 'ohara')).toBe(true)
+    expect(doesShopMatchFilter('Curbside on the Run', "O'Hara", 'o hara')).toBe(true)
+    expect(doesShopMatchFilter('Caffe’ Nera', 'Coraopolis', "caffe' nera")).toBe(true)
+    expect(doesShopMatchFilter("It's Still Coffee", '', 'its still')).toBe(true)
+    expect(doesShopMatchFilter('Commonplace Coffee', 'Shadyside', "'")).toBe(false)
+  })
+
+  test('matches hyphenated and spaced queries interchangeably', () => {
+    expect(doesShopMatchFilter("Chillin' Drive Thru", 'McCandless', 'drive-thru')).toBe(true)
+    expect(doesShopMatchFilter("Chillin' Drive Thru", 'McCandless', 'chillin drive-thru')).toBe(true)
+    expect(doesShopMatchFilter('Cup-Ka-Joe', 'South Side Flats', 'cup-ka-joe')).toBe(true)
+    expect(doesShopMatchFilter('Cup-Ka-Joe', 'South Side Flats', 'cup ka joe')).toBe(true)
+    expect(doesShopMatchFilter('Ka-Fair', 'Morningside', 'ka-fair')).toBe(true)
+  })
+
+  test('matches extraSearchText such as company or in-house roaster name', () => {
+    expect(doesShopMatchFilter('Convive', 'North Shore', 'convive coffee', 'Convive Coffee')).toBe(true)
+    expect(doesShopMatchFilter('La Prima', 'Strip District', 'la prima espresso', 'La Prima Espresso Co.')).toBe(true)
+    expect(doesShopMatchFilter('Coffee Village', 'Downtown', 'the coffee village', 'The Coffee Village')).toBe(true)
+  })
+})
+
+describe('address and ZIP helpers', () => {
+  test('identifies 5-digit ZIP queries and extracts ZIP from addresses', () => {
+    expect(isZipQuery('15206')).toBe(true)
+    expect(isZipQuery(' 15206 ')).toBe(true)
+    expect(isZipQuery('1520')).toBe(false)
+    expect(isZipQuery('5230 Centre Ave')).toBe(false)
+    expect(extractZipCode('6119 Penn Ave, Pittsburgh, PA 15206')).toBe('15206')
+    expect(extractZipCode('')).toBe('')
+  })
+
+  test('recognizes street addresses and ZIPs without false-positiving shop names', () => {
+    expect(looksLikeAddressOrZip('15206')).toBe(true)
+    expect(looksLikeAddressOrZip('5230 Centre Ave')).toBe(true)
+    expect(looksLikeAddressOrZip('15 E Carson St')).toBe(true)
+    expect(looksLikeAddressOrZip('Butler St')).toBe(true)
+    expect(looksLikeAddressOrZip('zzz')).toBe(false)
+    expect(looksLikeAddressOrZip('61 b')).toBe(false)
+    expect(looksLikeAddressOrZip('Commonplace')).toBe(false)
+  })
+})
+
+describe('getFeatureBounds', () => {
+  test('returns the southwest and northeast corners enclosing every shop', () => {
+    const at = (lng: number, lat: number) => ({ geometry: { coordinates: [lng, lat] } }) as TShop
+    expect(getFeatureBounds([at(-80.0, 40.5), at(-79.9, 40.4), at(-79.95, 40.45)])).toEqual([-80.0, 40.4, -79.9, 40.5])
   })
 })

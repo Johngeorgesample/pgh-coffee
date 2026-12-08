@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
-import { render, screen, waitFor } from '@testing-library/react'
+import { render, screen, waitFor, fireEvent } from '@testing-library/react'
 import MapContainerLazy from '@/app/components/MapContainerLazy'
 
 vi.mock('@/app/components/MapContainer', () => ({
@@ -11,6 +11,7 @@ let idleCallback: (() => void) | null = null
 
 beforeEach(() => {
   idleCallback = null
+  vi.stubGlobal('matchMedia', vi.fn().mockReturnValue({ matches: true }))
   vi.stubGlobal('requestIdleCallback', (cb: () => void) => {
     idleCallback = cb
     return 1
@@ -21,6 +22,13 @@ beforeEach(() => {
 afterEach(() => {
   vi.unstubAllGlobals()
 })
+
+function stubMobileViewport() {
+  const query = new EventTarget() as EventTarget & { matches: boolean }
+  query.matches = false
+  vi.stubGlobal('matchMedia', vi.fn().mockReturnValue(query))
+  return query
+}
 
 describe('MapContainerLazy', () => {
   it('renders only the placeholder before the idle callback fires', () => {
@@ -38,5 +46,42 @@ describe('MapContainerLazy', () => {
 
     await waitFor(() => expect(screen.getByTestId('map-real')).toBeInTheDocument())
     expect(screen.queryByTestId('map-placeholder')).not.toBeInTheDocument()
+  })
+
+  it('defers mounting on mobile while the sheet is presented until first interaction', async () => {
+    stubMobileViewport()
+
+    render(<MapContainerLazy currentShopCoordinates={[0, 0]} sheetPresented />)
+
+    expect(idleCallback).toBeNull()
+    expect(screen.getByTestId('map-placeholder')).toBeInTheDocument()
+
+    fireEvent.pointerDown(window)
+
+    await waitFor(() => expect(screen.getByTestId('map-real')).toBeInTheDocument())
+  })
+
+  it('mounts on mobile when the sheet is dismissed', async () => {
+    stubMobileViewport()
+
+    const { rerender } = render(<MapContainerLazy currentShopCoordinates={[0, 0]} sheetPresented />)
+    expect(idleCallback).toBeNull()
+
+    rerender(<MapContainerLazy currentShopCoordinates={[0, 0]} sheetPresented={false} />)
+    expect(idleCallback).toBeTypeOf('function')
+    idleCallback!()
+
+    await waitFor(() => expect(screen.getByTestId('map-real')).toBeInTheDocument())
+  })
+
+  it('mounts on mobile when the viewport widens into the desktop layout', async () => {
+    const query = stubMobileViewport()
+
+    render(<MapContainerLazy currentShopCoordinates={[0, 0]} sheetPresented />)
+    expect(screen.getByTestId('map-placeholder')).toBeInTheDocument()
+
+    query.dispatchEvent(Object.assign(new Event('change'), { matches: true }))
+
+    await waitFor(() => expect(screen.getByTestId('map-real')).toBeInTheDocument())
   })
 })

@@ -1,8 +1,14 @@
 'use client'
 
 import dynamic from 'next/dynamic'
-import { useDisplayedShops } from '@/stores/coffeeShopsStore'
+import Link from 'next/link'
+import { MapPinIcon } from '@heroicons/react/24/outline'
+import useShopsStore, { useDisplayedShops, useIsClosed } from '@/stores/coffeeShopsStore'
 import ShopList from '@/app/components/ShopList'
+import EntitySearchResults from '@/app/components/EntitySearchResults'
+import { useMatchedEntities } from '@/hooks/useMatchedEntities'
+import { useSearchTracking } from '@/hooks/useSearchTracking'
+import { looksLikeAddressOrZip } from '@/app/utils/utils'
 
 const AmenityFilterList = dynamic(() => import('./AmenityFilterList').then(m => ({ default: m.AmenityFilterList })), {
   ssr: false,
@@ -10,12 +16,63 @@ const AmenityFilterList = dynamic(() => import('./AmenityFilterList').then(m => 
 
 export default function ShopSearch() {
   const displayedShops = useDisplayedShops()
+  const isClosed = useIsClosed()
+  const listedShops = [...displayedShops.features].sort(
+    (a, b) => Number(isClosed(a.properties.uuid)) - Number(isClosed(b.properties.uuid)),
+  )
+  const searchValue = useShopsStore(s => s.searchValue)
+  const areaFilter = useShopsStore(s => s.areaFilter)
+  const shopsLoaded = useShopsStore(s => (s.allShops?.features.length ?? 0) > 0)
+  const isSearching = searchValue.length > 0
+  const { loaded: entitiesLoaded, ...entities } = useMatchedEntities(searchValue)
+  const entityCount = isSearching ? entities.roasters.length + entities.companies.length : 0
+  const shopCount = listedShops.length
+  const setSearchValue = useShopsStore(s => s.setSearchValue)
+  const isEmpty = isSearching && shopCount === 0 && entityCount === 0
+  const isAddressPrompt = isEmpty && looksLikeAddressOrZip(searchValue)
+
+  useSearchTracking({
+    searchValue,
+    shopCount,
+    entityCount,
+    disabled: Boolean(areaFilter) || !shopsLoaded || !entitiesLoaded,
+  })
 
   return (
     <div className="flex h-full flex-col overflow-y-auto px-4 sm:px-6">
       <div className="mt-12">
-        <AmenityFilterList />
-        <ShopList coffeeShops={displayedShops.features} />
+        {!isSearching && <AmenityFilterList />}
+        {isSearching && (
+          <Link
+            href={`/?near=${encodeURIComponent(searchValue)}`}
+            onClick={() => setSearchValue('')}
+            className={
+              isAddressPrompt
+                ? 'mb-2 flex w-full items-center gap-2 rounded-xl border border-amber-200 bg-amber-50 px-3 py-3 text-left font-medium text-gray-900 hover:bg-amber-100'
+                : 'mb-2 flex w-full items-center gap-2 border-b border-stone-200 py-3 text-left text-gray-900 hover:text-amber-700'
+            }
+          >
+            <MapPinIcon className="size-4 shrink-0" />
+            <span className="truncate">Shops near &ldquo;{searchValue}&rdquo;</span>
+          </Link>
+        )}
+        {entityCount > 0 && <EntitySearchResults {...entities} />}
+        {entityCount > 0 && shopCount > 0 && (
+          <h2 className="mt-6 text-[11px] font-semibold uppercase tracking-wider text-gray-500">Shops</h2>
+        )}
+        <ShopList coffeeShops={listedShops} isClosed={isClosed} />
+        {isEmpty && !isAddressPrompt && (
+          <div className="mt-6 text-center text-gray-500">
+            <p className="font-medium text-gray-700">Nothing matches &ldquo;{searchValue}&rdquo;</p>
+            <p className="mt-1 text-sm">
+              Try a different shop, roaster, or neighborhood, or{' '}
+              <Link href="/submit-a-shop" className="underline">
+                tell me about a shop I&rsquo;m missing
+              </Link>
+              .
+            </p>
+          </div>
+        )}
       </div>
     </div>
   )

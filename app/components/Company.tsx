@@ -6,11 +6,13 @@ import Link from 'next/link'
 import LocationList from '@/app/components/LocationList'
 import VerifiedBadge from '@/app/components/VerifiedBadge'
 import ClaimButton from '@/app/components/ClaimButton'
-import { useState, useEffect } from 'react'
+import { useEffect } from 'react'
+import { useSeededFetch } from '@/hooks/useSeededFetch'
 import { useRouter } from 'next/navigation'
 import useShopsStore from '@/stores/coffeeShopsStore'
 import { useAnalytics } from '@/hooks'
 import { formatDataToGeoJSON } from '../utils/utils'
+import { areaForNeighborhood } from '@/app/utils/neighborhoodAreas'
 import { TCompany, TShop } from '@/types/shop-types'
 
 const groupByNeighborhood = (features: TShop[]): [string, TShop[]][] => {
@@ -31,26 +33,10 @@ const groupByNeighborhood = (features: TShop[]): [string, TShop[]][] => {
 
 export const Company = ({ slug }: { slug: string }) => {
   const setOverrideShops = useShopsStore(s => s.setOverrideShops)
-  const setSearchValue = useShopsStore(s => s.setSearchValue)
+  const setAreaFilter = useShopsStore(s => s.setAreaFilter)
   const plausible = useAnalytics()
   const router = useRouter()
-  const [company, setCompany] = useState<TCompany | null>(null)
-  const [loading, setLoading] = useState(true)
-
-  useEffect(() => {
-    setCompany(null)
-    setLoading(true)
-    const fetchCompany = async () => {
-      try {
-        const response = await fetch(`/api/companies/${slug}`)
-        const data = await response.json()
-        setCompany(data)
-      } finally {
-        setLoading(false)
-      }
-    }
-    fetchCompany()
-  }, [slug])
+  const { data: company, loading } = useSeededFetch<TCompany>(`company:${slug}`, `/api/companies/${slug}`)
 
   useEffect(() => {
     if (company?.shops) {
@@ -63,9 +49,9 @@ export const Company = ({ slug }: { slug: string }) => {
   const handleNeighborhoodClick = (neighborhood: string) => {
     plausible('NeighborhoodClick', { props: { neighborhood, company: company?.slug } })
     // Leave the /companies/{slug} route through the App Router so usePathname
-    // updates; setSearchValue then drives the search panel for the neighborhood.
+    // updates; setAreaFilter then drives the search panel for the neighborhood.
     router.push(`/?neighborhood=${encodeURIComponent(neighborhood)}`)
-    setSearchValue(neighborhood)
+    setAreaFilter(areaForNeighborhood(neighborhood))
   }
 
   if (loading) {
@@ -134,7 +120,7 @@ export const Company = ({ slug }: { slug: string }) => {
                 href={`https://www.instagram.com/${company.instagram_handle}/`}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full border border-gray-200 text-sm hover:bg-gray-100 transition-colors"
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full border border-gray-200 text-sm hover:bg-gray-100 transition ease-out active:scale-95"
               >
                 <Instagram className="h-4 w-4" />
                 Instagram
@@ -145,7 +131,7 @@ export const Company = ({ slug }: { slug: string }) => {
                 href={company.website}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full border border-gray-200 text-sm hover:bg-gray-100 transition-colors"
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full border border-gray-200 text-sm hover:bg-gray-100 transition ease-out active:scale-95"
               >
                 <ArrowTopRightOnSquareIcon className="h-4 w-4" />
                 Website
@@ -168,7 +154,7 @@ export const Company = ({ slug }: { slug: string }) => {
         {company.roaster && (
           <Link
             href={`/roasters/${company.roaster.slug}`}
-            className="group mt-5 flex items-center gap-3 rounded-xl border border-gray-200 p-3 transition-colors hover:border-gray-300 hover:bg-gray-50"
+            className="group mt-5 flex items-center gap-3 rounded-xl border border-gray-200 p-3 transition-colors hover:border-gray-300 hover:bg-gray-50 active:bg-gray-100"
           >
             <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-yellow-300 text-gray-950">
               <Flame className="h-4 w-4" />

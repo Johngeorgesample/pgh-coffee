@@ -16,7 +16,8 @@
     "pretest:run": "node scripts/preflight.mjs",
     "test:run": "vitest run",
     "prehours": "node scripts/preflight.mjs",
-    "hours": "node scripts/crawl-hours.mjs"
+    "hours": "node scripts/crawl-hours.mjs",
+    "resize": "node scripts/resize-images.mjs"
   },
   "dependencies": {
     "@grafana/faro-web-sdk": "^2.8.2",
@@ -25,8 +26,9 @@
     "@heroicons/react": "^2.1.1",
     "@netlify/functions": "^5.1.5",
     "@next/bundle-analyzer": "^15.1.7",
-    "@scalar/api-reference-react": "^0.9.58",
-    "@silk-hq/components": "^0.9.11",
+    "@pyroscope/nodejs": "^0.6.4",
+    "@scalar/api-reference-react": "^0.9.96",
+    "@silk-hq/components": "^0.11.0",
     "@supabase/ssr": "^0.8.0",
     "@supabase/supabase-js": "^2.52.0",
     "@types/jest": "^29.5.14",
@@ -36,7 +38,7 @@
     "jsdom-testing-mocks": "^1.13.1",
     "lucide-react": "^0.562.0",
     "mapbox-gl": "^3.6.0",
-    "next": "15.5.22",
+    "next": "15.5.29",
     "next-plausible": "^3.12.4",
     "react": "19.0.0",
     "react-dom": "19.0.0",
@@ -55,17 +57,18 @@
     "@types/snappyjs": "^0.7.1",
     "jsdom": "^26.0.0",
     "oxlint": "^1.78.0",
+    "playwright": "^1.65.1",
     "postcss": "^8.5.18",
     "schema-dts": "^2.0.0",
     "tailwindcss": "^4.0.0",
     "typescript": "5.7.3",
-    "vitest": "^4.1.8"
+    "vitest": "^4.1.12"
   },
   "overrides": {
     "@types/react": "19.0.10",
     "@types/react-dom": "19.0.4",
     "postcss": "^8.5.18",
-    "sharp": "^0.35.3",
+    "sharp": "^0.35.5",
     "brace-expansion": "^5.0.8"
   },
   "engines": {

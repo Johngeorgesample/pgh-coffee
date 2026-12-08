@@ -1,12 +1,12 @@
 'use client'
 
-import { useEffect } from 'react'
+import { useEffect, useState } from 'react'
 import ShopCard from '../ShopCard'
 import useExploreStore from '@/stores/exploreStore'
 
 const FeaturedShopSkeleton = () => (
   <div className="sm:col-span-2">
-    <h3 className="flex-1 text-xs font-semibold uppercase tracking-wider text-stone-500">Featured shop</h3>
+    <h2 className="flex-1 text-xs font-semibold uppercase tracking-wider text-stone-500">Featured shop</h2>
     <div className="list-none mt-3">
       <div className="h-46 relative mb-4 rounded-sm overflow-hidden shadow-md bg-stone-200 animate-pulse">
         <div className="absolute inset-0 bg-[linear-gradient(0deg,rgba(0,0,0,0.3),transparent_100%)]" />
@@ -27,6 +27,7 @@ export default function FeaturedShop() {
   const featuredShopError = useExploreStore(s => s.featuredShopError)
   const featuredShopLoading = useExploreStore(s => s.featuredShopLoading)
   const fetchFeaturedShop = useExploreStore(s => s.fetchFeaturedShop)
+  const [fadeIn] = useState(featuredShopLoading)
 
   useEffect(() => {
     fetchFeaturedShop()
@@ -37,11 +38,11 @@ export default function FeaturedShop() {
   if (!featuredShop) return null
 
   return (
-    <div className="sm:col-span-2">
-      <h3 className="flex-1 text-xs font-semibold uppercase tracking-wider text-stone-500">Featured shop</h3>
-      <div className="list-none mt-3">
+    <div className={`sm:col-span-2 ${fadeIn ? 'animate-amenity-chip-fade' : ''}`}>
+      <h2 className="flex-1 text-xs font-semibold uppercase tracking-wider text-stone-500">Featured shop</h2>
+      <ul className="list-none mt-3">
         <ShopCard featured shop={featuredShop} />
-      </div>
+      </ul>
     </div>
   )
 }

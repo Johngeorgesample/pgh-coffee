@@ -1,91 +1,93 @@
 'use client'
+import Image from 'next/image'
 import { useRouter } from 'next/navigation'
-import { formatDBShopAsFeature } from '../utils/utils'
-import { ArrowRightIcon } from '@heroicons/react/24/outline'
+import { ChevronRightIcon } from '@heroicons/react/24/outline'
+import { formatDBShopAsFeature, parseYMDLocal } from '../utils/utils'
+import { isOptimizableImageUrl } from '@/app/utils/imageUrl'
 import { useShopSelection, useAnalytics } from '@/hooks'
 import usePanelStore from '@/stores/panelStore'
 import { buildContentSlug } from '@/app/utils/slug'
 import { NewsDetails } from './NewsDetails'
-import { NewsItem, getTagStyle } from '@/types/news-types'
+import { NewsItem } from '@/types/news-types'
 import { TagBadge } from './TagBadge'
+import { DbShop } from '@/types/shop-types'
 
 type NewsCardProps = {
   item: NewsItem
-  asLink?: boolean
-  variant?: string
-  showPastOpacity?: boolean
+  showShop?: boolean
 }
 
-export const NewsCard = ({ item }: NewsCardProps) => {
-  const { handleShopSelect } = useShopSelection()
+const postedOn = (ymd?: string | null) => {
+  if (!ymd) return null
+  const date = parseYMDLocal(ymd)
+  const year = date.getFullYear() === new Date().getFullYear() ? undefined : 'numeric'
+  return new Intl.DateTimeFormat('en-US', { month: 'short', day: 'numeric', year }).format(date)
+}
+
+const useOpenNews = (item: NewsItem) => {
   const setPanelContent = usePanelStore(s => s.setPanelContent)
   const router = useRouter()
   const plausible = useAnalytics()
-  const primaryTag = item.tags?.[0] ?? 'news'
-  const styles = getTagStyle(primaryTag)
-  const hasShop = !!(item.shop_id && item.shop)
 
-  const handleCardClick = () => {
-    if (item.id) {
-      plausible('NewsCardClick', {
-        props: { newsId: item.id, newsTitle: item.title },
-      })
-      router.push(`/news/${buildContentSlug({ id: item.id, title: item.title })}`)
-      setPanelContent(<NewsDetails news={item} />, 'news')
-    }
+  return () => {
+    if (!item.id) return
+    plausible('NewsCardClick', { props: { newsId: item.id, newsTitle: item.title } })
+    router.push(`/news/${buildContentSlug({ id: item.id, title: item.title })}`)
+    setPanelContent(<NewsDetails news={item} />, 'news')
   }
+}
 
-  const handleShopClick = (e: React.MouseEvent) => {
-    e.stopPropagation()
-    if (item.shop_id && item.shop) {
-      handleShopSelect(formatDBShopAsFeature(item.shop))
-    }
-  }
+const TagLine = ({ item }: { item: NewsItem }) => {
+  const tag = item.tags?.[0]
+  const date = postedOn(item.post_date)
+  return (
+    <p className="flex items-center gap-2">
+      <TagBadge tag={tag} size="sm" />
+      {date && <span className="text-[10px] font-bold uppercase tracking-widest text-gray-500">{date}</span>}
+    </p>
+  )
+}
+
+const ShopRow = ({ shop }: { shop: DbShop }) => {
+  const { handleShopSelect } = useShopSelection()
+  return (
+    <button
+      type="button"
+      onClick={() => handleShopSelect(formatDBShopAsFeature(shop))}
+      className="mt-3 flex w-full items-center gap-3 rounded-lg border border-gray-200 p-2 text-left transition-colors hover:bg-gray-50"
+    >
+      <span className="size-9 shrink-0 overflow-hidden rounded-full bg-yellow-300">
+        {shop.photo &&
+          (isOptimizableImageUrl(shop.photo) ? (
+            <Image src={shop.photo} alt="" width={36} height={36} sizes="36px" className="size-full object-cover" />
+          ) : (
+            <img src={shop.photo} alt="" loading="lazy" decoding="async" className="size-full object-cover" />
+          ))}
+      </span>
+      <span className="min-w-0 flex-1 leading-tight">
+        <span className="block truncate text-sm font-semibold text-gray-900">{shop.name}</span>
+        <span className="block truncate text-xs text-gray-500">{shop.neighborhood}</span>
+      </span>
+      <ChevronRightIcon className="size-4 shrink-0 text-gray-400" />
+    </button>
+  )
+}
+
+export const NewsCard = ({ item, showShop = true }: NewsCardProps) => {
+  const openNews = useOpenNews(item)
 
   return (
-    <article className="bg-white border border-gray-100 shadow-sm rounded-lg overflow-hidden flex transition-all hover:shadow-md">
-      {item.image_url && (
-        <button type="button" onClick={handleCardClick} className="hidden sm:block shrink-0 cursor-pointer">
-          <img src={item.image_url} alt={item.title} className="w-28 h-full object-cover" />
+    <li className="py-5">
+      <TagLine item={item} />
+      <h3 className="mt-0.5 text-base font-semibold leading-snug text-gray-900">
+        <button type="button" onClick={openNews} className="cursor-pointer text-left hover:underline">
+          {item.title}
         </button>
+      </h3>
+      {item.description && (
+        <p className="mt-2 text-sm leading-relaxed text-gray-600 line-clamp-3">{item.description}</p>
       )}
-      <div className={`p-5 flex-1 min-w-0 border-l-[2px] ${styles.border}`}>
-        <div className="mb-2">
-          <TagBadge tag={primaryTag} variant="compact" />
-        </div>
-
-        <button
-          type="button"
-          onClick={handleCardClick}
-          className="text-left w-full cursor-pointer"
-        >
-          <h3 className="text-xl font-bold mb-2 leading-tight text-gray-900">{item.title}</h3>
-
-          {item.description && (
-            <p className="text-gray-500 text-sm leading-relaxed mb-4 line-clamp-1">{item.description}</p>
-          )}
-        </button>
-
-        {hasShop ? (
-          <button
-            type="button"
-            onClick={handleShopClick}
-            className="inline-flex items-center text-xs font-bold text-gray-900 hover:opacity-70 transition-opacity"
-          >
-            View {item.shop!.name}
-            <ArrowRightIcon className="ml-1 size-3" />
-          </button>
-        ) : (
-          <button
-            type="button"
-            onClick={handleCardClick}
-            className="inline-flex items-center text-xs font-bold text-gray-900 hover:opacity-70 transition-opacity"
-          >
-            Read more
-            <ArrowRightIcon className="ml-1 size-3" />
-          </button>
-        )}
-      </div>
-    </article>
+      {showShop && item.shop && <ShopRow shop={item.shop} />}
+    </li>
   )
 }
