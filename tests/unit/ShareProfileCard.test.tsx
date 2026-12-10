@@ -1,4 +1,3 @@
-// @vitest-environment node
 import { renderToString } from 'react-dom/server'
 import { expect, it, vi } from 'vitest'
 import ShareProfileCard from '@/app/account/components/ShareProfileCard'
@@ -8,8 +7,13 @@ vi.mock('@/hooks', () => ({
 }))
 
 it('server-renders a public profile card without reading window', () => {
-  const html = renderToString(<ShareProfileCard />)
+  vi.stubGlobal('window', undefined)
+  try {
+    const html = renderToString(<ShareProfileCard />)
 
-  expect(html).toContain('Share your profile')
-  expect(html).not.toContain('/u/user-1')
+    expect(html).toContain('Share your profile')
+    expect(html).not.toContain('/u/user-1')
+  } finally {
+    vi.unstubAllGlobals()
+  }
 })
