@@ -69,6 +69,14 @@ export default function PhotoGrid({ photos }: PhotoGridProps) {
 
   if (!photos.length) return null
 
+  const occurrences = new Map<string, number>()
+  const photosWithKeys = photos.map(photo => {
+    const url = getPhotoUrl(photo)
+    const occurrence = (occurrences.get(url) ?? 0) + 1
+    occurrences.set(url, occurrence)
+    return { url, key: `${url}#${occurrence}` }
+  })
+
   return (
     <section className="px-4 sm:px-6 py-5 border-b border-stone-200">
       <p className="mb-2 text-sm font-semibold uppercase tracking-wide text-gray-500">Photos</p>
@@ -81,9 +89,9 @@ export default function PhotoGrid({ photos }: PhotoGridProps) {
         onPointerUp={onPointerUp}
         className="flex items-start gap-2 overflow-x-auto p-1 cursor-grab select-none active:cursor-grabbing [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden"
       >
-        {photos.map((photo, index) => (
+        {photosWithKeys.map(({ url, key }, index) => (
           <button
-            key={index}
+            key={key}
             onClick={() => handleImageClick(index)}
             className={`shrink-0 overflow-hidden rounded-lg transition-all duration-300 hover:opacity-90 focus:outline-none focus:ring-2 focus:ring-amber-500 ${
               expandedIndex === index ? 'h-52 w-72 ring-2 ring-amber-500' : 'h-28 w-36'
@@ -92,7 +100,7 @@ export default function PhotoGrid({ photos }: PhotoGridProps) {
             aria-pressed={expandedIndex === index}
           >
             <img
-              src={getPhotoUrl(photo)}
+              src={url}
               alt={`Coffee shop photo ${index + 1}`}
               draggable={false}
               className="h-full w-full object-cover"
