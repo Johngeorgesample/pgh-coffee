@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useState } from 'react'
+import { useJsonResource } from '@/hooks/useJsonResource'
 import Link from 'next/link'
 import { Star } from 'lucide-react'
 import { ADVENT_LINEUP, AdventDay, adventCoffeeId } from '@/data/advent'
@@ -14,12 +14,6 @@ const joinLineup = (saved: SavedCup[]) => {
     const entry = byId.get(adventCoffeeId(day.day))
     return entry ? [{ day, entry }] : []
   })
-}
-
-const loadCups = async () => {
-  const res = await fetch('/api/journal')
-  if (!res.ok) throw new Error(`GET /api/journal ${res.status}`)
-  return joinLineup(await res.json())
 }
 
 const Stars = ({ n }: { n: number }) => (
@@ -73,11 +67,9 @@ const Empty = () => (
 )
 
 export default function JournalPage() {
-  const [cups, setCups] = useState<Cup[] | null>(null)
-  const [failed, setFailed] = useState(false)
-  useEffect(() => {
-    loadCups().then(setCups, () => setFailed(true))
-  }, [])
+  const { data, error } = useJsonResource<SavedCup[]>('/api/journal')
+  const cups = Array.isArray(data) ? joinLineup(data) : null
+  const failed = error !== null
 
   return (
     <div className="space-y-6">

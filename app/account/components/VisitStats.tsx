@@ -1,47 +1,16 @@
 'use client'
 
-import { useEffect, useState } from 'react'
 import { Stamp, MapPin, Map } from 'lucide-react'
-import { computeStats, type Stats, type Visit } from '@/app/utils/visitStats'
+import { computeStats, type Visit } from '@/app/utils/visitStats'
+import { useJsonResource } from '@/hooks/useJsonResource'
+
+type ShopsGeoJson = { features?: { properties?: { neighborhood?: string } }[] }
 
 export default function VisitStats({ visits: visitsProp }: { visits?: Visit[] }) {
-  const [stats, setStats] = useState<Stats | null>(null)
-  const [loading, setLoading] = useState(true)
+  const visits = useJsonResource<Visit[]>(visitsProp ? null : '/api/visits')
+  const shops = useJsonResource<ShopsGeoJson>('/api/shops/geojson')
 
-  useEffect(() => {
-    const visitsPromise = visitsProp
-      ? Promise.resolve(visitsProp)
-      : fetch('/api/visits').then((res) => {
-          if (!res.ok) throw new Error(`Failed to fetch visits: ${res.status}`)
-          return res.json()
-        })
-
-    Promise.all([
-      visitsPromise,
-      fetch('/api/shops/geojson').then((res) => {
-        if (!res.ok) throw new Error(`Failed to fetch shops: ${res.status}`)
-        return res.json()
-      }),
-    ])
-      .then(([visits, geojson]) => {
-        const visitList: Visit[] = Array.isArray(visits) ? visits : []
-        const features = geojson?.features ?? []
-        const total = features.length
-        const totalNeighborhoods = new Set(
-          features
-            .map((f: { properties?: { neighborhood?: string } }) => f.properties?.neighborhood)
-            .filter(Boolean),
-        ).size
-        setStats(computeStats(visitList, total, totalNeighborhoods))
-      })
-      .catch((err) => {
-        console.error('Failed to load visit stats:', err)
-        setStats(null)
-      })
-      .finally(() => setLoading(false))
-  }, [visitsProp])
-
-  if (loading) {
+  if (visits.loading || shops.loading) {
     return (
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
         <StatCardSkeleton />
@@ -51,7 +20,12 @@ export default function VisitStats({ visits: visitsProp }: { visits?: Visit[] })
     )
   }
 
-  if (!stats) return null
+  if (visits.error || shops.error) return null
+
+  const visitList = visitsProp ?? (Array.isArray(visits.data) ? visits.data : [])
+  const features = shops.data?.features ?? []
+  const totalNeighborhoods = new Set(features.map(f => f.properties?.neighborhood).filter(Boolean)).size
+  const stats = computeStats(visitList, features.length, totalNeighborhoods)
 
   return (
     <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
