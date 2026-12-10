@@ -13,10 +13,17 @@ const Highlight = ({ text }: { text: string }) => (
   </mark>
 )
 
-const Blurb = ({ text }: { text: string }) => (
-  <p className={prose}>
-    {splitMarked(text).map((part, i) => (part.marked ? <Highlight key={i} text={part.text} /> : part.text))}
-  </p>
-)
+const Blurb = ({ text }: { text: string }) => {
+  const occurrences = new Map<string, number>()
+  const parts = splitMarked(text).map(part => {
+    if (!part.marked) return part.text
+
+    const occurrence = (occurrences.get(part.text) ?? 0) + 1
+    occurrences.set(part.text, occurrence)
+    return <Highlight key={`${part.text}#${occurrence}`} text={part.text} />
+  })
+
+  return <p className={prose}>{parts}</p>
+}
 
 export default Blurb
