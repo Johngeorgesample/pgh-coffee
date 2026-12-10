@@ -2,6 +2,7 @@
 
 import { useAuth } from '@/app/components/AuthProvider'
 import { useRouter } from 'next/navigation'
+import Link from 'next/link'
 import { User } from 'lucide-react'
 import AccountDetailsSkeleton from './components/AccountDetailsSkeleton'
 
@@ -24,12 +25,12 @@ export default function AccountDetails() {
     return (
       <div className="bg-white rounded-2xl shadow-lg p-4 sm:p-6 md:p-8">
         <p className="text-gray-600 mb-4">You are not signed in.</p>
-        <a
+        <Link
           href="/sign-in"
           className="inline-block rounded-lg py-3 px-4 text-sm font-semibold text-black bg-yellow-300 hover:bg-yellow-400"
         >
           Sign in
-        </a>
+        </Link>
       </div>
     )
   }
