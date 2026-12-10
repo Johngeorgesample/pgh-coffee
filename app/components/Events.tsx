@@ -4,16 +4,26 @@ import { useEffect, useState } from 'react'
 import { EventCard, EventCardData } from './EventCard'
 import { isPast } from '@/app/utils/utils'
 
-const fetchEvents = async (): Promise<EventCardData[]> => {
-  const res = await fetch('/api/events', { cache: 'no-store' })
+const fetchEvents = async (signal: AbortSignal): Promise<EventCardData[]> => {
+  const res = await fetch('/api/events', { cache: 'no-store', signal })
+  if (!res.ok) throw new Error(`Unable to load events (${res.status})`)
   return res.json()
 }
 
 export const Events = () => {
   const [events, setEvents] = useState<EventCardData[]>([])
+  const [failed, setFailed] = useState(false)
 
   useEffect(() => {
-    fetchEvents().then(setEvents)
+    const controller = new AbortController()
+    fetchEvents(controller.signal)
+      .then(data => {
+        if (!controller.signal.aborted) setEvents(data)
+      })
+      .catch(() => {
+        if (!controller.signal.aborted) setFailed(true)
+      })
+    return () => controller.abort()
   }, [])
 
   const upcomingEvents = events
@@ -29,6 +39,7 @@ export const Events = () => {
   return (
     <div className="flex h-full flex-col overflow-y-auto">
       <div className="mt-20 px-4 py-3">
+        {failed && <p role="alert">Couldn’t load events. Try reopening the list.</p>}
         {/* Upcoming events */}
         {upcomingEvents.length > 0 && (
           <>
