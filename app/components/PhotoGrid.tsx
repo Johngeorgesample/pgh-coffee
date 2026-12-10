@@ -10,16 +10,17 @@ const DRAG_THRESHOLD = 5 // px before a mouse drag counts as a scroll (not a cli
 
 interface PhotoGridProps {
   photos: Photo[]
+  shopName?: string
 }
 
 const getPhotoUrl = (photo: Photo | string) =>
   typeof photo === 'string' ? photo : `${BUCKET_URL}/${photo.path}`
 
-export default function PhotoGrid({ photos }: PhotoGridProps) {
-  return <PhotoGallery key={JSON.stringify(photos.map(getPhotoUrl))} photos={photos} />
+export default function PhotoGrid({ photos, shopName }: PhotoGridProps) {
+  return <PhotoGallery key={JSON.stringify(photos.map(getPhotoUrl))} photos={photos} shopName={shopName} />
 }
 
-function PhotoGallery({ photos }: PhotoGridProps) {
+function PhotoGallery({ photos, shopName }: PhotoGridProps) {
   const plausible = useAnalytics()
   const [expandedIndex, setExpandedIndex] = useState<number | null>(null)
 
@@ -69,6 +70,7 @@ function PhotoGallery({ photos }: PhotoGridProps) {
 
   if (!photos.length) return null
 
+  const label = shopName?.trim() || 'Coffee shop'
   const occurrences = new Map<string, number>()
   const photosWithKeys = photos.map(photo => {
     const url = getPhotoUrl(photo)
@@ -101,7 +103,7 @@ function PhotoGallery({ photos }: PhotoGridProps) {
           >
             <img
               src={url}
-              alt={`Coffee shop photo ${index + 1}`}
+              alt={`${label} (${index + 1} of ${photos.length})`}
               draggable={false}
               className="h-full w-full object-cover"
             />
