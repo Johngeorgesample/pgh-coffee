@@ -4,10 +4,10 @@ import { useEffect, useState } from 'react'
 import { EventCard, EventCardData } from './EventCard'
 import { isPast } from '@/app/utils/utils'
 
-const fetchEvents = async (signal: AbortSignal): Promise<EventCardData[]> => {
+const fetchEvents = async (signal: AbortSignal) => {
   const res = await fetch('/api/events', { cache: 'no-store', signal })
   if (!res.ok) throw new Error(`Unable to load events (${res.status})`)
-  return res.json()
+  return (await res.json()) as EventCardData[]
 }
 
 export const Events = () => {

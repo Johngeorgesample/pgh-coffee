@@ -5,10 +5,10 @@ import { parseYMDLocal } from '@/app/utils/utils'
 import { NewsCard } from '@/app/components/NewsCard'
 import { NewsItem } from '@/types/news-types'
 
-const fetchUpdates = async (signal: AbortSignal): Promise<NewsItem[]> => {
+const fetchUpdates = async (signal: AbortSignal) => {
   const response = await fetch('/api/updates', { signal })
   if (!response.ok) throw new Error(`Unable to load news (${response.status})`)
-  return response.json()
+  return (await response.json()) as NewsItem[]
 }
 
 export const News = () => {
