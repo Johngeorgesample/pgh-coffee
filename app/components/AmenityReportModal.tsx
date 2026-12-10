@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, useEffect } from 'react'
+import { useState } from 'react'
 
 import { Checkbox, Dialog, DialogPanel, DialogTitle } from '@headlessui/react'
 import { amenityMap } from '@/lib/amenities'
@@ -14,16 +14,16 @@ interface Props {
   shopId: string
 }
 
-export default function AmenityReportModal({ isOpen, onClose, onSuccess, amenities, shopId }: Props) {
+export default function AmenityReportModal({ isOpen, ...props }: Props) {
+  return isOpen ? <AmenityReportForm key={props.shopId} {...props} /> : null
+}
+
+function AmenityReportForm({ onClose, onSuccess, amenities, shopId }: Omit<Props, 'isOpen'>) {
   const [isSubmitting, setIsSubmitting] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
-  useEffect(() => {
-    if (isOpen) setError(null)
-  }, [isOpen])
-
   return (
-    <Dialog open={isOpen} onClose={onClose} className="relative z-50">
+    <Dialog open onClose={onClose} className="relative z-50">
       <div className="fixed inset-0 bg-black/30" aria-hidden="true" />
       <div className="fixed inset-0 flex items-center justify-center p-4">
         <DialogPanel

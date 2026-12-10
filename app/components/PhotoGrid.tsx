@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useRef, useState } from 'react'
+import { useRef, useState } from 'react'
 import { useAnalytics } from '@/hooks'
 import { Photo } from '@/types/shop-types'
 
@@ -16,6 +16,10 @@ const getPhotoUrl = (photo: Photo | string) =>
   typeof photo === 'string' ? photo : `${BUCKET_URL}/${photo.path}`
 
 export default function PhotoGrid({ photos }: PhotoGridProps) {
+  return <PhotoGallery key={JSON.stringify(photos.map(getPhotoUrl))} photos={photos} />
+}
+
+function PhotoGallery({ photos }: PhotoGridProps) {
   const plausible = useAnalytics()
   const [expandedIndex, setExpandedIndex] = useState<number | null>(null)
 
@@ -24,10 +28,6 @@ export default function PhotoGrid({ photos }: PhotoGridProps) {
   // intercept mouse pointers. `dragged` suppresses the expand-click that would
   // otherwise fire at the end of a drag.
   const drag = useRef({ active: false, startX: 0, startScroll: 0, dragged: false })
-
-  useEffect(() => {
-    setExpandedIndex(null)
-  }, [photos])
 
   const onPointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
     if (e.pointerType !== 'mouse' || !scrollRef.current) return
