@@ -37,7 +37,7 @@ export default function PanelContent(props: IProps) {
 
       {!permanentlyClosed && <ShopHours shop={props.shop} />}
 
-      {photos && <PhotoGrid photos={photos} />}
+      {photos && <PhotoGrid photos={photos} shopName={name} />}
 
       {amenities && amenities?.length > 0 && (
         <div className="px-4 sm:px-6 py-5 border-b border-stone-200">
