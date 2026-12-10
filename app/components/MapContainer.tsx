@@ -92,19 +92,23 @@ export default function MapContainer({ currentShopCoordinates }: MapContainerPro
   useEffect(fitToOverrideShops, [overrideShops])
 
   const nearest = useNearestShops()
-  const nearestKey = nearest.map(n => n.shop.properties.uuid).join()
   const selectedUuid = currentShop?.properties?.uuid
-  const fitToNearPoint = () => {
-    if (!nearPoint || selectedUuid || !nearest.length || !mapRef.current) return
-    const [west, south, east, north] = getFeatureBounds(nearest.map(n => n.shop))
-    const [lng, lat] = nearPoint
+  const [lng, lat] = nearPoint ?? []
+  const [west, south, east, north] = nearPoint && !selectedUuid && nearest.length
+    ? getFeatureBounds(nearest.map(n => n.shop))
+    : []
+
+  const fitToNearPoint = useCallback(() => {
+    if (
+      lng === undefined || lat === undefined || west === undefined || south === undefined ||
+      east === undefined || north === undefined || !mapRef.current
+    ) return
     mapRef.current.fitBounds(
       [Math.min(west, lng), Math.min(south, lat), Math.max(east, lng), Math.max(north, lat)],
       { padding: 80, maxZoom: 15, duration: 1000 },
     )
-  }
-
-  useEffect(fitToNearPoint, [nearPoint, nearestKey, selectedUuid])
+  }, [lng, lat, west, south, east, north])
+  useEffect(fitToNearPoint, [fitToNearPoint])
 
   const [mapLoaded, setMapLoaded] = useState(false)
   const fittedToArea = useRef(false)
