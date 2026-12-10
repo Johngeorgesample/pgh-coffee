@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useState } from 'react'
+import { useJsonResource } from '@/hooks/useJsonResource'
 import Link from 'next/link'
 import { Heart, MapPin } from 'lucide-react'
 import EmptyCard from './EmptyCard'
@@ -15,30 +15,9 @@ interface Favorite {
 }
 
 export default function Favorites() {
-  const [favorites, setFavorites] = useState<Favorite[]>([])
-  const [loading, setLoading] = useState(true)
-  const [error, setError] = useState(false)
-
-  const hasFavorites = favorites && favorites.length > 0
-
-  useEffect(() => {
-    fetch('/api/favorites')
-      .then((res) => {
-        if (!res.ok) {
-          throw new Error(`Failed to fetch favorites: ${res.status}`)
-        }
-        return res.json()
-      })
-      .then((data) => {
-        setFavorites(Array.isArray(data) ? data : [])
-        setLoading(false)
-      })
-      .catch((err) => {
-        console.error('Failed to fetch favorites:', err)
-        setError(true)
-        setLoading(false)
-      })
-  }, [])
+  const { data, loading, error } = useJsonResource<Favorite[]>('/api/favorites')
+  const favorites = Array.isArray(data) ? data : []
+  const hasFavorites = favorites.length > 0
 
   if (loading) return <div>Loading...</div>
 
