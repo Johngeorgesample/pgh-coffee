@@ -60,4 +60,9 @@ describe('EventDetails time', () => {
     render(<EventDetails event={{ ...baseEvent, event_date: '2020-11-21' }} />)
     expect(screen.queryByText('Time')).toBeNull()
   })
+
+  test('labels the share button', () => {
+    render(<EventDetails event={baseEvent} />)
+    expect(screen.getByRole('button', { name: 'Share' })).toBeInTheDocument()
+  })
 })
