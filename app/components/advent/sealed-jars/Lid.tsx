@@ -1,6 +1,6 @@
 'use client'
 
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import EmptySlot from './EmptySlot'
 import LidPopover, { Align, Ask, Warn } from './LidPopover'
 import { LID, Label } from './LockedLid'
@@ -60,17 +60,24 @@ type TLidProps = {
 }
 
 export default function Lid({ step, jar, armed, onToggle, onClose, onReveal, onPrefetch, onWarned }: TLidProps) {
+  const triggerRef = useRef<HTMLButtonElement>(null)
   const [align, setAlign] = useState<Align>('center')
   const { stage, warn, unscrew, cancel, reset } = useStage(armed, onReveal, onClose, onPrefetch)
+  const dismiss = () => {
+    cancel()
+    triggerRef.current?.focus()
+  }
   const decide = (choice: 'accept' | 'cancel') => {
     onWarned(choice)
     if (choice === 'accept') unscrew()
-    else cancel()
+    else dismiss()
   }
   return (
     <div className="relative">
       {stage === 'leaving' && <EmptySlot className="absolute inset-0 animate-pulse motion-reduce:animate-none" />}
       <button
+        ref={triggerRef}
+        type="button"
         onClick={e => {
           setAlign(alignFor(e.currentTarget.parentElement!))
           reset()
@@ -91,9 +98,14 @@ export default function Lid({ step, jar, armed, onToggle, onClose, onReveal, onP
         {stage === 'leaving' ? `Opening Dec ${step}` : ''}
       </span>
       {(stage === 'ask' || stage === 'warn') && (
-        <LidPopover key={stage} align={align}>
+        <LidPopover
+          key={stage}
+          align={align}
+          label={stage === 'ask' ? `Open Dec ${step} early?` : 'Spoiler ahead'}
+          onEscape={dismiss}
+        >
           {stage === 'ask' ? (
-            <Ask step={step} onCancel={cancel} onNext={warn} />
+            <Ask step={step} onCancel={dismiss} onNext={warn} />
           ) : (
             <Warn onCancel={() => decide('cancel')} onAccept={() => decide('accept')} />
           )}

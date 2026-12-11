@@ -297,10 +297,12 @@ export const EventDetails = ({ event }: EventDetailsProps) => {
               </Menu>
             )}
             <button
+              type="button"
               onClick={copyCurrentUrl}
+              aria-label="Share"
               className="bg-white text-slate-900 font-bold py-4 px-5 rounded-full shadow-sm hover:shadow-md hover:bg-stone-50 active:scale-[0.98] transition-all border border-stone-200"
             >
-              <Share2 className="w-5 h-5" />
+              <Share2 className="w-5 h-5" aria-hidden="true" />
             </button>
           </div>
 
