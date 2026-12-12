@@ -66,10 +66,11 @@ const useRoute = () => {
 export default function AdventRoute() {
   const { ready, order, started, visited, choose, stops, open, today, countdown } = useRoute()
   const router = useRouter()
+  const visitedSet = new Set(visited)
   const jars = stops.map(({ step, entry, hidden }) => ({ step, day: entry.day, sealed: hidden }))
   const opened = stops
     .filter(stop => !stop.hidden && stop.step !== today?.step)
-    .map(stop => ({ ...stop, missed: stop.step < started && !visited.includes(stop.entry.day) }))
+    .map(stop => ({ ...stop, missed: stop.step < started && !visitedSet.has(stop.entry.day) }))
 
   return (
     <section className="mx-auto grid max-w-7xl gap-12 px-6 py-16 lg:grid-cols-[minmax(0,1fr)_360px]">

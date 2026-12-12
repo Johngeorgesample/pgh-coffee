@@ -21,6 +21,7 @@ export default function AmenityReportModal({ isOpen, ...props }: Props) {
 function AmenityReportForm({ onClose, onSuccess, amenities, shopId }: Omit<Props, 'isOpen'>) {
   const [isSubmitting, setIsSubmitting] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  const amenitySet = new Set(amenities)
 
   return (
     <Dialog open onClose={onClose} className="relative z-50">
@@ -72,7 +73,7 @@ function AmenityReportForm({ onClose, onSuccess, amenities, shopId }: Omit<Props
             {Object.entries(amenityMap).map(([key, { label, icon: Icon }]) => (
               <div key={key} className="flex items-center gap-2 py-1">
                 <Checkbox
-                  defaultChecked={amenities.includes(key)}
+                  defaultChecked={amenitySet.has(key)}
                   name="amenities"
                   value={key}
                   className="group block size-4 rounded border bg-white data-checked:bg-blue-500"
