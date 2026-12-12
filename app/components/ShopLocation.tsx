@@ -1,21 +1,10 @@
 import { MapPinIcon } from '@heroicons/react/24/outline'
-import { getGoogleMapsUrl, openMobileMaps } from './DirectionsButton'
+import { buildStaticMapUrl, getGoogleMapsUrl, openMobileMaps } from '@/app/utils/maps'
 
 interface IProps {
   address: string
   // GeoJSON order: [longitude, latitude]
   coordinates: [number, number]
-}
-
-/**
- * Points at our own static-map proxy (CDN-cached) rather than Mapbox directly,
- * so repeat views don't each burn a Mapbox request. Returns null when the shop
- * has no real coordinates (utils default unset coords to [0, 0]) so we don't
- * render a map of the Atlantic.
- */
-export const buildStaticMapUrl = (lng: number, lat: number) => {
-  if (lng === 0 && lat === 0) return null
-  return `/api/shops/static-map/${lng}/${lat}`
 }
 
 export default function ShopLocation({ address, coordinates }: IProps) {
