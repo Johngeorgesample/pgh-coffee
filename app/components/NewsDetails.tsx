@@ -17,12 +17,13 @@ const formatNewsDate = (dateStr: string) =>
 
 const startOfToday = () => new Date(new Date().setHours(0, 0, 0, 0))
 
+const RELATIVE_TIME_FORMATTER = new Intl.RelativeTimeFormat('en', { numeric: 'auto' })
+
 const formatRelativeDate = (dateStr: string) => {
   const days = Math.round((parseDate(dateStr).getTime() - startOfToday().getTime()) / 86_400_000)
-  const rtf = new Intl.RelativeTimeFormat('en', { numeric: 'auto' })
-  if (Math.abs(days) < 30) return rtf.format(days, 'day')
-  if (Math.abs(days) < 365) return rtf.format(Math.round(days / 30), 'month')
-  return rtf.format(Math.round(days / 365), 'year')
+  if (Math.abs(days) < 30) return RELATIVE_TIME_FORMATTER.format(days, 'day')
+  if (Math.abs(days) < 365) return RELATIVE_TIME_FORMATTER.format(Math.round(days / 30), 'month')
+  return RELATIVE_TIME_FORMATTER.format(Math.round(days / 365), 'year')
 }
 
 const hostname = (url: string) => {
