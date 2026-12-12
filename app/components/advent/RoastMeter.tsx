@@ -3,16 +3,22 @@ import { agtronPercent, beanShade } from '@/app/utils/advent'
 export default function RoastMeter({ agtron, roast }: { agtron: number; roast?: string }) {
   const darkness = Math.round((1 - agtronPercent(agtron)) * 100)
   const left = `${darkness}%`
+  const valueText = `${roast ? `${roast}, ` : ''}Agtron ${agtron} (lower is darker)`
   return (
     <div>
       <span aria-hidden className="text-[10px] font-bold uppercase tracking-widest text-gray-900">Roast</span>
-      <div
-        role="meter"
+      <meter
+        min={0}
+        max={100}
+        value={darkness}
         aria-label="Roast level"
-        aria-valuemin={0}
-        aria-valuemax={100}
-        aria-valuenow={darkness}
-        aria-valuetext={`${roast ? `${roast}, ` : ''}Agtron ${agtron} (lower is darker)`}
+        aria-valuetext={valueText}
+        className="sr-only"
+      >
+        {valueText}
+      </meter>
+      <div
+        aria-hidden
         className="relative mt-2.5 h-3 rounded-full border-2 border-gray-950"
         style={{ background: `linear-gradient(to left, ${beanShade(40)}, ${beanShade(100)})` }}
       >
