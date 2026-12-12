@@ -160,7 +160,7 @@ const EventFooter = ({
             target="_blank"
             rel="noopener noreferrer"
             onClick={onExternalLink}
-            className="flex-1 bg-yellow-400 text-slate-900 font-bold py-4 rounded-full shadow-sm hover:shadow-md hover:bg-yellow-300 active:scale-[0.98] transition-all flex items-center justify-center gap-2 no-underline"
+            className="flex-1 bg-yellow-400 text-slate-900 font-bold py-4 rounded-full shadow-sm hover:shadow-md hover:bg-yellow-300 active:scale-[0.98] transition-[background-color,box-shadow,transform,scale] flex items-center justify-center gap-2 no-underline"
           >
             View Event Website
             <SquareArrowOutUpRight className="w-5 h-5" />
@@ -170,7 +170,7 @@ const EventFooter = ({
           <Menu as="div" className="relative">
             <MenuButton
               aria-label="Add to calendar"
-              className="bg-white text-slate-900 font-bold py-4 px-5 rounded-full shadow-sm hover:shadow-md hover:bg-stone-50 active:scale-[0.98] transition-all border border-stone-200"
+              className="bg-white text-slate-900 font-bold py-4 px-5 rounded-full shadow-sm hover:shadow-md hover:bg-stone-50 active:scale-[0.98] transition-[background-color,box-shadow,transform,scale] border border-stone-200"
             >
               <CalendarPlus className="w-5 h-5" />
             </MenuButton>
@@ -201,7 +201,7 @@ const EventFooter = ({
           type="button"
           onClick={onShare}
           aria-label="Share"
-          className="bg-white text-slate-900 font-bold py-4 px-5 rounded-full shadow-sm hover:shadow-md hover:bg-stone-50 active:scale-[0.98] transition-all border border-stone-200"
+          className="bg-white text-slate-900 font-bold py-4 px-5 rounded-full shadow-sm hover:shadow-md hover:bg-stone-50 active:scale-[0.98] transition-[background-color,box-shadow,transform,scale] border border-stone-200"
         >
           <Share2 className="w-5 h-5" aria-hidden="true" />
         </button>

@@ -169,7 +169,7 @@ export const NewsDetails = ({ news }: { news: NewsItem }) => {
         {news.shop && (
           <button
             onClick={handleShopClick}
-            className="flex-1 rounded-full bg-yellow-300 py-4 font-bold text-slate-900 shadow-sm transition-all hover:bg-yellow-200 hover:shadow-md active:scale-[0.98]"
+            className="flex-1 rounded-full bg-yellow-300 py-4 font-bold text-slate-900 shadow-sm transition-[background-color,box-shadow,transform,scale] hover:bg-yellow-200 hover:shadow-md active:scale-[0.98]"
           >
             Visit {news.shop.name}
           </button>
@@ -177,7 +177,7 @@ export const NewsDetails = ({ news }: { news: NewsItem }) => {
         <button
           onClick={copyCurrentUrl}
           aria-label="Share"
-          className="rounded-full border border-stone-200 bg-white px-5 py-4 text-slate-900 shadow-sm transition-all hover:bg-stone-50 hover:shadow-md active:scale-[0.98]"
+          className="rounded-full border border-stone-200 bg-white px-5 py-4 text-slate-900 shadow-sm transition-[background-color,box-shadow,transform,scale] hover:bg-stone-50 hover:shadow-md active:scale-[0.98]"
         >
           <Share2 className="h-5 w-5" />
         </button>
