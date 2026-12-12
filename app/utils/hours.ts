@@ -29,16 +29,24 @@ export const formatTime = (time: string): string => {
   return m === 0 ? `${hour12} ${period}` : `${hour12}:${String(m).padStart(2, '0')} ${period}`
 }
 
+const PITTSBURGH_NOW_FORMATTER = new Intl.DateTimeFormat('en-US', {
+  timeZone: TZ,
+  weekday: 'short',
+  hour: '2-digit',
+  minute: '2-digit',
+  hourCycle: 'h23',
+})
+
+const UPDATED_DATE_FORMATTER = new Intl.DateTimeFormat('en-US', {
+  timeZone: TZ,
+  month: 'short',
+  day: 'numeric',
+})
+
 // Pittsburgh-local "now", so open-now and the highlighted row stay correct no
 // matter the viewer's timezone (stored times are America/New_York wall-clock).
 export const pittsburghNow = (): PghTime => {
-  const parts = new Intl.DateTimeFormat('en-US', {
-    timeZone: TZ,
-    weekday: 'short',
-    hour: '2-digit',
-    minute: '2-digit',
-    hourCycle: 'h23',
-  }).formatToParts(new Date())
+  const parts = PITTSBURGH_NOW_FORMATTER.formatToParts(new Date())
   const get = (t: string) => parts.find(p => p.type === t)?.value ?? ''
   const dayMap: Record<string, number> = { Sun: 0, Mon: 1, Tue: 2, Wed: 3, Thu: 4, Fri: 5, Sat: 6 }
   return { day: dayMap[get('weekday')], minutes: Number(get('hour')) * 60 + Number(get('minute')) }
@@ -62,5 +70,4 @@ export const isOpenNow = (rows: HoursRow[], now: PghTime): boolean => {
 }
 
 // '2026-10-19T02:00:00Z' -> 'Oct 18' (the Pittsburgh date, not the UTC one)
-export const formatUpdatedDate = (iso: string): string =>
-  new Intl.DateTimeFormat('en-US', { timeZone: TZ, month: 'short', day: 'numeric' }).format(new Date(iso))
+export const formatUpdatedDate = (iso: string): string => UPDATED_DATE_FORMATTER.format(new Date(iso))

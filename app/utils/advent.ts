@@ -7,8 +7,9 @@ export const parseDayParam = (raw: string) => {
   return Number.isInteger(day) && day >= 1 && day <= ADVENT_DAYS && String(day) === raw ? day : null
 }
 
-const pittsburghDate = (now: Date) =>
-  new Intl.DateTimeFormat('en-CA', { timeZone: 'America/New_York' }).format(now).split('-').map(Number)
+const PITTSBURGH_DATE_FORMATTER = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/New_York' })
+
+const pittsburghDate = (now: Date) => PITTSBURGH_DATE_FORMATTER.format(now).split('-').map(Number)
 
 export const daysOpen = (now: Date) => {
   const [year, month, day] = pittsburghDate(now)
