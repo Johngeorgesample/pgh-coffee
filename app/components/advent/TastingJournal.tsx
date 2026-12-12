@@ -156,6 +156,10 @@ export default function TastingJournal({ day, step, notes, returnTo }: { day: nu
     set({ tasted: [...entry.tasted, note] })
   }
 
+  const noteSet = new Set(notes)
+  const tastedSet = new Set(entry.tasted)
+  const allNotes = [...notes, ...entry.tasted.filter(n => !noteSet.has(n))]
+
   return (
     <div className="relative rounded-2xl border-4 border-gray-950 bg-white shadow-[6px_6px_0_#030712]">
       {entry.logged && <LoggedStamp step={step} justSaved={justSaved} />}
@@ -164,14 +168,17 @@ export default function TastingJournal({ day, step, notes, returnTo }: { day: nu
 
         <Field label="Did you taste these?">
           <div className="flex flex-wrap gap-2">
-            {[...notes, ...entry.tasted.filter(n => !notes.includes(n))].map(note => (
-              <Chip key={note} on={entry.tasted.includes(note)} onClick={() => toggleTasted(note)}>
-                {entry.tasted.includes(note) && (
-                  <Check className={`size-4 ${note === justTicked ? 'animate-pop motion-reduce:animate-none' : ''}`} strokeWidth={3} />
-                )}
-                {note}
-              </Chip>
-            ))}
+            {allNotes.map(note => {
+              const isTasted = tastedSet.has(note)
+              return (
+                <Chip key={note} on={isTasted} onClick={() => toggleTasted(note)}>
+                  {isTasted && (
+                    <Check className={`size-4 ${note === justTicked ? 'animate-pop motion-reduce:animate-none' : ''}`} strokeWidth={3} />
+                  )}
+                  {note}
+                </Chip>
+              )
+            })}
             <OwnNote onAdd={addOwnNote} />
           </div>
         </Field>

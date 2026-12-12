@@ -31,6 +31,7 @@ export const AmenityFilterList = () => {
   const plausible = useAnalytics()
   const [isExpanded, setIsExpanded] = useState(false)
   const activeAmenityFilters = useShopsStore(s => s.activeAmenityFilters)
+  const activeFilterSet = new Set(activeAmenityFilters)
   const toggleAmenityFilter = useShopsStore(s => s.toggleAmenityFilter)
 
   const handleAmenityClick = (amenity: string) => {
@@ -59,7 +60,7 @@ export const AmenityFilterList = () => {
           >
             <AmenityChip
               amenity={amenity}
-              active={activeAmenityFilters.includes(amenity)}
+              active={activeFilterSet.has(amenity)}
               onClick={() => handleAmenityClick(amenity)}
             />
           </span>
