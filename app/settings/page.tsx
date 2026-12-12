@@ -4,6 +4,14 @@ import { useEffect, useState } from 'react'
 import { DEFAULT_UNITS, DISTANCE_UNITS_STORAGE_KEY, parseUnits, TUnits } from '@/types/unit-types'
 import DistanceUnitsDialog from '@/app/settings/DistanceUnitsDialog'
 
+function LoadingState() {
+  return (
+    <p className="text-gray-400" aria-label="Loading settings">
+      Loading...
+    </p>
+  )
+}
+
 export default function Settings() {
   const [distanceUnitsDialogIsOpen, setDistanceUnitsDialogIsOpen] = useState(false)
   const [unitFromLocalStorage, setUnitFromLocalStorage] = useState<TUnits>(DEFAULT_UNITS)
@@ -23,12 +31,6 @@ export default function Settings() {
       console.error('Failed to save unit preference:', error)
     }
   }
-
-  const LoadingState = () => (
-    <p className="text-gray-400" aria-label="Loading settings">
-      Loading...
-    </p>
-  )
 
   return (
     <>
