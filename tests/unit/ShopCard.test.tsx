@@ -1,6 +1,7 @@
 import { describe, expect, beforeEach, vi } from 'vitest'
 import { render, screen, fireEvent } from '@testing-library/react'
-import ShopCard, { roundDistance, generateDistanceText } from '@/app/components/ShopCard'
+import ShopCard from '@/app/components/ShopCard'
+import { roundDistance, generateDistanceText } from '@/app/utils/distance'
 import type { TShop } from '@/types/shop-types'
 
 const handleShopSelectMock = vi.fn()

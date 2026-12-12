@@ -1,5 +1,5 @@
 import { afterEach, expect, test } from 'vitest'
-import { readVisited } from '@/app/components/advent/MarkVisited'
+import { readVisited } from '@/app/utils/adventVisited'
 
 afterEach(() => localStorage.clear())
 

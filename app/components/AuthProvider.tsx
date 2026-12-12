@@ -3,6 +3,7 @@
 import { createContext, useContext, useEffect, useState } from 'react'
 import type { User, SupabaseClient } from '@supabase/supabase-js'
 import { onBrowserClientCreated } from '@/lib/supabase/authBridge'
+import { hasSupabaseAuthCookie } from '@/lib/supabase/authCookie'
 
 type AuthContextType = {
   user: User | null
@@ -15,12 +16,6 @@ const AuthContext = createContext<AuthContextType>({
   loading: true,
   signOut: async () => {},
 })
-
-const SUPABASE_AUTH_COOKIE = /(?:^|;\s*)sb-[^=]*-auth-token/
-
-export function hasSupabaseAuthCookie(cookie = typeof document !== 'undefined' ? document.cookie : '') {
-  return SUPABASE_AUTH_COOKIE.test(cookie)
-}
 
 export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [user, setUser] = useState<User | null>(null)

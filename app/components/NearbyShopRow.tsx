@@ -3,7 +3,7 @@ import { TShop } from '@/types/shop-types'
 import { TUnits } from '@/types/unit-types'
 import useShopsStore from '@/stores/coffeeShopsStore'
 import { useShopSelection } from '@/hooks'
-import { generateDistanceText } from '@/app/components/ShopCard'
+import { generateDistanceText } from '@/app/utils/distance'
 import VerifiedBadge from './VerifiedBadge'
 
 interface IProps {

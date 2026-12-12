@@ -5,7 +5,8 @@ import { MapPinIcon } from '@heroicons/react/24/outline'
 import { useRouter } from 'next/navigation'
 import VerifiedBadge from './VerifiedBadge'
 import { TShop } from '@/types/shop-types'
-import { DISTANCE_UNITS, TUnits } from '@/types/unit-types'
+import { TUnits } from '@/types/unit-types'
+import { generateDistanceText } from '@/app/utils/distance'
 import useShopsStore from '@/stores/coffeeShopsStore'
 import { useShopSelection, useAnalytics } from '@/hooks'
 import { buildShopSlug } from '@/app/utils/shopSlug'
@@ -25,14 +26,6 @@ interface IProps {
   // Overrides the default map-selection click (store mutation + panel + analytics).
   // Used outside the map app — e.g. the public profile passport just navigates.
   onClick?: () => void
-}
-
-export const roundDistance = ({ units, distance }: { units: TUnits; distance: number }) =>
-  units === DISTANCE_UNITS.Miles ? Math.round(distance * 100) / 100 : Math.round(distance)
-
-export const generateDistanceText = ({ units, distance }: { units: TUnits; distance: string }) => {
-  const parsedDistance = parseFloat(distance)
-  return `${roundDistance({ units, distance: parsedDistance })} ${units.toLowerCase()} away`
 }
 
 export default function ShopCard(props: IProps) {
