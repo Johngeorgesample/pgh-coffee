@@ -3,16 +3,13 @@
 import { ArrowTopRightOnSquareIcon, BuildingStorefrontIcon, ChevronRightIcon } from '@heroicons/react/24/outline'
 import { Flame, Instagram } from 'lucide-react'
 import Link from 'next/link'
-import LocationList from '@/app/components/LocationList'
+import CafeTiles from '@/app/components/CafeTiles'
 import VerifiedBadge from '@/app/components/VerifiedBadge'
 import ClaimButton from '@/app/components/ClaimButton'
 import { useEffect } from 'react'
 import { useSeededFetch } from '@/hooks/useSeededFetch'
-import { useRouter } from 'next/navigation'
 import useShopsStore from '@/stores/coffeeShopsStore'
-import { useAnalytics } from '@/hooks'
 import { formatDataToGeoJSON } from '../utils/utils'
-import { areaForNeighborhood } from '@/app/utils/neighborhoodAreas'
 import { TCompany, TShop } from '@/types/shop-types'
 
 const groupByNeighborhood = (features: TShop[]): [string, TShop[]][] => {
@@ -33,9 +30,6 @@ const groupByNeighborhood = (features: TShop[]): [string, TShop[]][] => {
 
 export const Company = ({ slug }: { slug: string }) => {
   const setOverrideShops = useShopsStore(s => s.setOverrideShops)
-  const setAreaFilter = useShopsStore(s => s.setAreaFilter)
-  const plausible = useAnalytics()
-  const router = useRouter()
   const { data: company, loading } = useSeededFetch<TCompany>(`company:${slug}`, `/api/companies/${slug}`)
 
   useEffect(() => {
@@ -45,14 +39,6 @@ export const Company = ({ slug }: { slug: string }) => {
     }
     return () => setOverrideShops(null)
   }, [company, setOverrideShops])
-
-  const handleNeighborhoodClick = (neighborhood: string) => {
-    plausible('NeighborhoodClick', { props: { neighborhood, company: company?.slug } })
-    // Leave the /companies/{slug} route through the App Router so usePathname
-    // updates; setAreaFilter then drives the search panel for the neighborhood.
-    router.push(`/?neighborhood=${encodeURIComponent(neighborhood)}`)
-    setAreaFilter(areaForNeighborhood(neighborhood))
-  }
 
   if (loading) {
     return (
@@ -172,20 +158,8 @@ export const Company = ({ slug }: { slug: string }) => {
         )}
 
         <div className="mt-6">
-          <h2 className="text-xs font-semibold uppercase tracking-wider text-gray-500">Locations</h2>
-          {grouped.map(([neighborhood, shops]) => (
-            <div key={neighborhood}>
-              <button
-                type="button"
-                onClick={() => handleNeighborhoodClick(neighborhood)}
-                aria-label={`Show all shops in ${neighborhood}`}
-                className="group flex items-center gap-1.5 mt-4 -mb-4 text-gray-900 hover:text-gray-950"
-              >
-                <h3 className="text-sm font-medium group-hover:underline">{neighborhood}</h3>
-              </button>
-              <LocationList coffeeShops={shops} hideShopNames={true} showAddresses={true} />
-            </div>
-          ))}
+          <h2 className="mb-3 text-xs font-semibold uppercase tracking-wider text-gray-500">Locations</h2>
+          <CafeTiles shops={grouped.flatMap(([, shops]) => shops)} />
         </div>
       </div>
     </div>

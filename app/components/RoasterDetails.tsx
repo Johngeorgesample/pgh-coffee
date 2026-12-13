@@ -6,12 +6,13 @@ import Link from 'next/link'
 import { useEffect } from 'react'
 import { useAnalytics } from '@/hooks'
 import { useSeededFetch } from '@/hooks/useSeededFetch'
-import LocationList from '@/app/components/LocationList'
+import RoasterShops, { partitionRoasterShops } from '@/app/components/RoasterShops'
 import VerifiedBadge from '@/app/components/VerifiedBadge'
 import ClaimButton from '@/app/components/ClaimButton'
+import ShopPhoto from '@/app/components/ShopPhoto'
 import useShopsStore from '@/stores/coffeeShopsStore'
 import { formatDataToGeoJSON } from '../utils/utils'
-import { DbShop } from '@/types/shop-types'
+import { DbShop, TShop } from '@/types/shop-types'
 
 interface TRoaster {
   id: string
@@ -19,6 +20,7 @@ interface TRoaster {
   slug: string
   company_id: string | null
   logo: string | null
+  logo_dark_bg?: boolean
   website: string | null
   instagram: string | null
   description: string | null
@@ -66,42 +68,37 @@ export const RoasterDetails = ({ slug }: { slug: string }) => {
 
   if (!roaster) return <p className="px-6 lg:px-4 mt-24 lg:mt-16">Roaster not found</p>
 
+  const shops = roaster.shops ? formatDataToGeoJSON(roaster.shops).features : []
+
   return (
-    <div className="flex h-full flex-col overflow-y-auto">
-      <div className="h-56 sm:h-64 relative bg-gradient-to-br from-stone-700 to-stone-900 shrink-0">
-        {roaster.logo && (
-          <div className="absolute inset-0 flex items-center justify-center p-6">
-            <img
-              src={roaster.logo}
-              alt={`${roaster.name} logo`}
-              className="max-h-28 max-w-[60%] object-contain rounded-2xl bg-white p-4 shadow-lg"
-            />
+    <div className="flex h-full flex-col overflow-y-auto [scrollbar-gutter:stable]">
+      <RoasterHero shops={shops} />
+      <div className="relative px-6 lg:px-4 pb-6 flex flex-col">
+        {roaster.logo ? (
+          <RoasterLogo src={roaster.logo} name={roaster.name} darkBg={roaster.logo_dark_bg} />
+        ) : (
+          <div className="pt-5" />
+        )}
+        <span className="inline-flex w-fit items-center gap-1.5 bg-yellow-300 text-gray-950 px-2.5 py-1 rounded-full text-xs font-semibold">
+          <Flame className="w-3.5 h-3.5" />
+          Coffee roaster
+        </span>
+        <h1 className="mt-2 flex items-center gap-1.5 text-3xl sm:text-4xl font-serif tracking-tight leading-tight">
+          {roaster.name}
+          {roaster.is_verified && <VerifiedBadge className="mt-1" />}
+        </h1>
+        {roaster.company && (
+          <div className="mt-1 text-sm text-gray-500">
+            Part of{' '}
+            <Link href={`/companies/${roaster.company.slug}`} className="font-medium text-gray-700 hover:underline">
+              {roaster.company.name}
+            </Link>
           </div>
         )}
-        <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/40 to-transparent" />
-        <div className="absolute bottom-0 left-0 right-0 p-4 sm:p-6 text-white">
-          <span className="inline-flex items-center gap-1.5 bg-yellow-300 text-gray-950 px-2.5 py-1 rounded-full text-xs font-semibold mb-3">
-            <Flame className="w-3.5 h-3.5" />
-            Coffee roaster
-          </span>
-          <h1 className="flex items-center gap-1.5 text-3xl sm:text-4xl font-serif tracking-tight leading-tight">
-            {roaster.name}
-            {roaster.is_verified && <VerifiedBadge className="mt-1" />}
-          </h1>
-          {roaster.company && (
-            <div className="mt-1.5 text-sm text-white/85">
-              Part of{' '}
-              <Link href={`/companies/${roaster.company.slug}`} className="font-medium hover:underline">
-                {roaster.company.name}
-              </Link>
-            </div>
-          )}
-        </div>
-      </div>
+        <ShopCountLine shops={shops} />
 
-      <div className="px-6 lg:px-4 py-6 flex flex-col">
         {(roaster.instagram || roaster.website) && (
-          <div className="flex gap-2 mb-4">
+          <div className="flex gap-2 mt-4">
             {roaster.instagram && (
               <a
                 href={`https://www.instagram.com/${roaster.instagram}/`}
@@ -138,7 +135,7 @@ export const RoasterDetails = ({ slug }: { slug: string }) => {
         )}
 
         {roaster.description && (
-          <p className="text-sm text-gray-600 leading-relaxed">{roaster.description}</p>
+          <p className="mt-4 text-sm text-gray-600 leading-relaxed">{roaster.description}</p>
         )}
 
         {!roaster.is_verified && (
@@ -148,13 +145,49 @@ export const RoasterDetails = ({ slug }: { slug: string }) => {
           </div>
         )}
 
-        {roaster.shops && roaster.shops.length > 0 && (
-          <div className="mt-4 pt-4 border-t border-gray-200">
-            <p className="mb-2 text-gray-700">Where to find this roaster&apos;s coffee</p>
-            <LocationList coffeeShops={formatDataToGeoJSON(roaster.shops).features} />
+        {shops.length > 0 && (
+          <div className="mt-5">
+            <RoasterShops shops={shops} roasterName={roaster.name} />
           </div>
         )}
       </div>
     </div>
   )
+}
+
+function RoasterHero({ shops }: { shops: TShop[] }) {
+  const { own } = partitionRoasterShops(shops)
+  const photos = (own.length > 0 ? own : shops).flatMap(s => s.properties.photo?.trim() || []).slice(0, 3)
+
+  if (photos.length === 0) return <div className="h-32 shrink-0 bg-gradient-to-br from-stone-700 to-stone-900" />
+
+  return (
+    <div className={`grid h-56 shrink-0 gap-0.5 sm:h-64 ${photos.length === 3 ? 'grid-cols-3 grid-rows-2' : photos.length === 2 ? 'grid-cols-2' : ''}`}>
+      {photos.map((src, i) => (
+        <div key={src} className={`relative ${photos.length === 3 && i === 0 ? 'col-span-2 row-span-2' : ''}`}>
+          <ShopPhoto src={src} alt="" sizes="(max-width: 1024px) 100vw, 420px" />
+        </div>
+      ))}
+    </div>
+  )
+}
+
+function RoasterLogo({ src, name, darkBg }: { src: string; name: string; darkBg?: boolean }) {
+  return (
+    <div
+      className={`-mt-10 mb-3 flex h-20 w-fit min-w-20 max-w-44 items-center justify-center rounded-2xl p-2 shadow-lg ring-4 ring-white ${darkBg ? 'bg-gray-950' : 'bg-white'}`}
+    >
+      <img src={src} alt={`${name} logo`} className="max-h-full max-w-full object-contain" />
+    </div>
+  )
+}
+
+function ShopCountLine({ shops }: { shops: TShop[] }) {
+  const { own, partners } = partitionRoasterShops(shops)
+  if (shops.length === 0) return null
+  const text =
+    own.length > 0 && partners.length > 0
+      ? `${own.length} cafés · served at ${partners.length} more`
+      : `Served at ${shops.length} ${shops.length === 1 ? 'café' : 'cafés'}`
+  return <p className="mt-1 text-sm text-gray-500">{text}</p>
 }
