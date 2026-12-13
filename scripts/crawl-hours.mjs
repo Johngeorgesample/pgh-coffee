@@ -167,6 +167,10 @@ function resolve(shop, candidates) {
 
 // ---- main ------------------------------------------------------------------
 async function fetchShops() {
+  const only = process.argv[2];
+  if (only && !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(only)) {
+    throw new Error(`not a shop uuid: ${only}`);
+  }
   const url =
     `${SUPABASE_URL}/rest/v1/shops` +
     `?select=uuid,name,neighborhood,address,latitude,longitude` +
@@ -174,7 +178,7 @@ async function fetchShops() {
     `&order=neighborhood,name` +
     // Optional uuid arg crawls a single shop, for backfilling one newly added
     // record without re-hitting Google for all ~170.
-    (process.argv[2] ? `&uuid=eq.${process.argv[2]}` : "");
+    (only ? `&uuid=eq.${only}` : "");
   const res = await fetch(url, {
     headers: { apikey: SUPABASE_ANON, Authorization: `Bearer ${SUPABASE_ANON}` },
   });
