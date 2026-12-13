@@ -21,11 +21,8 @@ const navigation = [
   { name: 'Settings', href: '/account/settings', icon: Settings },
 ]
 
-export default function Sidebar() {
-  const pathname = usePathname()
-  const [mobileMenuOpen, setMobileMenuOpen] = useState(false)
-
-  const NavLinks = ({ onClick }: { onClick?: () => void }) => (
+function NavLinks({ pathname, onClick }: { pathname: string; onClick?: () => void }) {
+  return (
     <>
       {navigation.map((item) => {
         const isActive =
@@ -54,6 +51,11 @@ export default function Sidebar() {
       })}
     </>
   )
+}
+
+export default function Sidebar() {
+  const pathname = usePathname()
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false)
 
   return (
     <>
@@ -75,7 +77,7 @@ export default function Sidebar() {
       {mobileMenuOpen && (
         <div className="md:hidden bg-white border-b border-gray-200 px-2 py-2">
           <nav className="space-y-1">
-            <NavLinks onClick={() => setMobileMenuOpen(false)} />
+            <NavLinks pathname={pathname} onClick={() => setMobileMenuOpen(false)} />
           </nav>
         </div>
       )}
@@ -88,7 +90,7 @@ export default function Sidebar() {
           </div>
 
           <nav className="flex-1 space-y-1 px-2">
-            <NavLinks />
+            <NavLinks pathname={pathname} />
           </nav>
         </div>
       </div>
