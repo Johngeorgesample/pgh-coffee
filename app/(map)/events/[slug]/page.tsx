@@ -1,6 +1,7 @@
 import { notFound } from 'next/navigation'
-import { extractUuidPrefix } from '@/app/utils/slug'
-import { getEventByIdPrefix } from '@/app/utils/events'
+import { buildContentSlug } from '@/app/utils/slug'
+import { getEventForSeo } from '@/app/utils/events'
+import { buildEntryMetadata } from '@/app/utils/seo'
 
 type Props = {
   params: Promise<{ slug: string }>
@@ -12,11 +13,19 @@ export async function generateStaticParams() {
   return []
 }
 
-export default async function EventPage({ params }: Props) {
-  const prefix = extractUuidPrefix((await params).slug)
-  const event = prefix ? await getEventByIdPrefix(prefix) : null
+export async function generateMetadata({ params }: Props) {
+  const event = await getEventForSeo((await params).slug)
+  if (!event) return {}
 
-  if (!event) notFound()
+  return buildEntryMetadata({
+    name: event.title,
+    description: event.description?.trim() || undefined,
+    path: `/events/${buildContentSlug(event)}`,
+  })
+}
+
+export default async function EventPage({ params }: Props) {
+  if (!(await getEventForSeo((await params).slug))) notFound()
 
   return null
 }

@@ -7,9 +7,19 @@ export function ServiceWorkerRegister() {
     if (process.env.NODE_ENV !== 'production') return
     if (!('serviceWorker' in navigator)) return
 
-    navigator.serviceWorker.register('/sw.js').catch((error) => {
-      console.error('Service worker registration failed:', error)
-    })
+    const register = () => {
+      navigator.serviceWorker.register('/sw.js').catch((error) => {
+        console.error('Service worker registration failed:', error)
+      })
+    }
+
+    if (document.readyState === 'complete') {
+      register()
+      return
+    }
+
+    window.addEventListener('load', register, { once: true })
+    return () => window.removeEventListener('load', register)
   }, [])
 
   return null

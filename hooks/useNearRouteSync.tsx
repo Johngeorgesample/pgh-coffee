@@ -22,6 +22,7 @@ async function resolveNear(query: string, signal: AbortSignal) {
 
 function showNear(props: TNearProps) {
   usePanelStore.getState().setPanelContent(<NearShops {...props} />, 'near')
+  useShopsStore.getState().setSearchValue('')
   useShopsStore.getState().setNearPoint(props.point)
 }
 

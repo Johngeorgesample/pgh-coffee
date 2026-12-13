@@ -1,10 +1,16 @@
 import type { MetadataRoute } from 'next'
-import { SITE_URL, buildShopUrl, getAllShopsForSeo, getNeighborhoodAreas } from '@/app/utils/seo'
+import { SITE_URL, buildShopUrl, getAllShopsForSeo, getNeighborhoodAreas, getSlugsForSeo, getContentSlugsForSeo } from '@/app/utils/seo'
 import { areaPath } from '@/app/utils/neighborhoodAreas'
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
-  const shops = await getAllShopsForSeo()
-  const areas = await getNeighborhoodAreas()
+  const [shops, areas, roasterSlugs, companySlugs, newsSlugs, eventSlugs] = await Promise.all([
+    getAllShopsForSeo(),
+    getNeighborhoodAreas(),
+    getSlugsForSeo('roaster'),
+    getSlugsForSeo('companies'),
+    getContentSlugsForSeo('updates'),
+    getContentSlugsForSeo('events'),
+  ])
 
   const staticPages: MetadataRoute.Sitemap = [
     { url: SITE_URL },
@@ -23,5 +29,10 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     url: buildShopUrl(shop),
   }))
 
-  return [...staticPages, ...areaPages, ...shopPages]
+  const roasterPages: MetadataRoute.Sitemap = roasterSlugs.map(slug => ({ url: `${SITE_URL}/roasters/${encodeURIComponent(slug)}` }))
+  const companyPages: MetadataRoute.Sitemap = companySlugs.map(slug => ({ url: `${SITE_URL}/companies/${encodeURIComponent(slug)}` }))
+  const newsPages: MetadataRoute.Sitemap = newsSlugs.map(slug => ({ url: `${SITE_URL}/news/${slug}` }))
+  const eventPages: MetadataRoute.Sitemap = eventSlugs.map(slug => ({ url: `${SITE_URL}/events/${slug}` }))
+
+  return [...staticPages, ...areaPages, ...shopPages, ...roasterPages, ...companyPages, ...newsPages, ...eventPages]
 }

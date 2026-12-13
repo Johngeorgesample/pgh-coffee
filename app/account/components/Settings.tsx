@@ -2,11 +2,13 @@
 
 import { useState } from 'react'
 import ShareLink from './ShareLink'
+import { useBrowserOrigin } from './useBrowserOrigin'
 import AccountDetails from '../AccountDetails'
 import { useOwnProfile } from '@/hooks'
 
 export default function Settings() {
   const { profile, setProfile, loading, error: loadError } = useOwnProfile()
+  const origin = useBrowserOrigin()
   const [saving, setSaving] = useState(false)
   const [saveError, setSaveError] = useState<string | null>(null)
 
@@ -36,10 +38,7 @@ export default function Settings() {
 
   if (loading) return <div>Loading...</div>
 
-  const shareUrl =
-    profile?.user_id && typeof window !== 'undefined'
-      ? `${window.location.origin}/u/${profile.user_id}`
-      : null
+  const shareUrl = profile?.user_id && origin ? `${origin}/u/${profile.user_id}` : null
   const error = saveError ?? loadError
 
   return (
@@ -52,7 +51,7 @@ export default function Settings() {
       <div className="bg-white rounded-2xl shadow-lg p-4 sm:p-6 md:p-8">
         <div className="flex items-center justify-between gap-4">
           <div>
-            <p className="text-sm font-medium text-gray-700">Public profile</p>
+            <p id="public-profile-label" className="text-sm font-medium text-gray-700">Public profile</p>
             <p className="text-sm text-gray-500">
               Anyone with the link can see your stats and passport.
             </p>
@@ -62,6 +61,7 @@ export default function Settings() {
             onClick={handleTogglePublic}
             disabled={saving}
             role="switch"
+            aria-labelledby="public-profile-label"
             aria-checked={profile?.is_public ?? false}
             className={`relative inline-flex h-6 w-11 flex-shrink-0 rounded-full transition-colors disabled:opacity-50 ${
               profile?.is_public ? 'bg-yellow-400' : 'bg-gray-200'

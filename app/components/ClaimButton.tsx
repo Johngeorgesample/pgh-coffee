@@ -18,7 +18,7 @@ export default function ClaimButton({ href, label }: ClaimButtonProps) {
     <Link
       href={href}
       onClick={() => plausible('ClaimButtonClick', { props: { type } })}
-      className="inline-flex shrink-0 items-center gap-1.5 rounded-lg border border-stone-300 bg-white px-3.5 py-2 text-sm font-semibold text-stone-700 shadow-sm hover:bg-stone-50 hover:border-stone-400 active:scale-[0.98] transition-all"
+      className="inline-flex shrink-0 items-center gap-1.5 rounded-lg border border-stone-300 bg-white px-3.5 py-2 text-sm font-semibold text-stone-700 shadow-sm hover:bg-stone-50 hover:border-stone-400 active:scale-[0.98] transition-[background-color,border-color,transform,scale]"
     >
       <BadgeCheck className="size-4" />
       {label}

@@ -16,19 +16,45 @@ function MapPlaceholder() {
     <div
       data-testid="map-placeholder"
       aria-hidden="true"
-      className="w-full lg:w-2/3 overflow-hidden bg-[#191a1a] animate-pulse"
+      className="w-full h-[calc(100vh-64px)] lg:w-2/3 overflow-hidden bg-[#191a1a]"
     />
   )
 }
 
 interface MapContainerLazyProps {
   currentShopCoordinates: [number, number]
+  sheetPresented?: boolean
 }
 
-export default function MapContainerLazy(props: MapContainerLazyProps) {
+const INTERACTION_EVENTS = ['pointerdown', 'touchstart', 'keydown'] as const
+
+export default function MapContainerLazy({ currentShopCoordinates, sheetPresented = true }: MapContainerLazyProps) {
   const [ready, setReady] = useState(false)
+  const hasCoordinates = Boolean(currentShopCoordinates?.[0] && currentShopCoordinates?.[1])
 
   useEffect(() => {
+    if (ready) return
+
+    const desktopQuery = typeof window.matchMedia === 'function' ? window.matchMedia('(min-width: 1024px)') : null
+    const isLargeViewport = !desktopQuery || desktopQuery.matches
+
+    // On mobile, the bottom sheet covers the map on initial load. Deferring
+    // Mapbox (~357 KB JS + WebGL init) until the first user interaction, sheet
+    // dismissal, or a resize into the desktop layout keeps the main thread
+    // responsive during initial load.
+    if (!isLargeViewport && sheetPresented && !hasCoordinates) {
+      const activate = () => setReady(true)
+      const activateOnDesktop = (event: MediaQueryListEvent) => event.matches && activate()
+      INTERACTION_EVENTS.forEach(event =>
+        window.addEventListener(event, activate, { once: true, passive: true, capture: true }),
+      )
+      desktopQuery?.addEventListener('change', activateOnDesktop)
+      return () => {
+        INTERACTION_EVENTS.forEach(event => window.removeEventListener(event, activate, { capture: true }))
+        desktopQuery?.removeEventListener('change', activateOnDesktop)
+      }
+    }
+
     const ric = window.requestIdleCallback
     if (typeof ric === 'function') {
       const handle = ric(() => setReady(true), { timeout: 2000 })
@@ -36,9 +62,9 @@ export default function MapContainerLazy(props: MapContainerLazyProps) {
     }
     const timer = window.setTimeout(() => setReady(true), 200)
     return () => window.clearTimeout(timer)
-  }, [])
+  }, [ready, sheetPresented, hasCoordinates])
 
   if (!ready) return <MapPlaceholder />
 
-  return <MapContainer {...props} />
+  return <MapContainer currentShopCoordinates={currentShopCoordinates} />
 }

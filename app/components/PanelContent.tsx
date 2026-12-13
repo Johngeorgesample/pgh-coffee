@@ -49,7 +49,7 @@ export default function PanelContent(props: IProps) {
 
       {!permanentlyClosed && <ShopHours shop={props.shop} />}
 
-      {photos && <PhotoGrid photos={photos} />}
+      {photos && <PhotoGrid photos={photos} shopName={name} />}
 
       {props.ownerEdit ? (
         <AmenitiesSection shop={props.shop} edit={props.ownerEdit} />

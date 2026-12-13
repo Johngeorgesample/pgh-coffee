@@ -21,6 +21,7 @@ vi.mock('@/app/components/ShopList', () => ({
 }))
 vi.mock('@/app/components/EntitySearchResults', () => ({ default: () => null }))
 vi.mock('@/hooks/useMatchedEntities', () => ({ useMatchedEntities: () => mockState.entities }))
+vi.mock('@/hooks/useAnalytics', () => ({ useAnalytics: () => vi.fn() }))
 vi.mock('next/dynamic', () => ({ default: () => () => null }))
 
 describe('ShopSearch', () => {
@@ -28,6 +29,17 @@ describe('ShopSearch', () => {
     mockState = { searchValue: 'zzz', features: [], entities: noEntities, closed: [] }
     render(<ShopSearch />)
     expect(screen.getByText(/Nothing matches/)).toHaveTextContent('zzz')
+  })
+
+  it('suppresses the empty-result notice for address and ZIP searches', () => {
+    mockState = { searchValue: '5230 Centre Ave', features: [], entities: noEntities, closed: [] }
+    const { rerender } = render(<ShopSearch />)
+    expect(screen.queryByText(/Nothing matches/)).toBeNull()
+    expect(screen.getByText(/Shops near/)).toHaveTextContent('5230 Centre Ave')
+
+    mockState = { searchValue: '15299', features: [], entities: noEntities, closed: [] }
+    rerender(<ShopSearch />)
+    expect(screen.queryByText(/Nothing matches/)).toBeNull()
   })
 
   it('stays quiet before the user types', () => {

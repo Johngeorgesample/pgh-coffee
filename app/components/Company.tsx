@@ -12,6 +12,7 @@ import { useRouter } from 'next/navigation'
 import useShopsStore from '@/stores/coffeeShopsStore'
 import { useAnalytics } from '@/hooks'
 import { formatDataToGeoJSON } from '../utils/utils'
+import { areaForNeighborhood } from '@/app/utils/neighborhoodAreas'
 import { TCompany, TShop } from '@/types/shop-types'
 
 const groupByNeighborhood = (features: TShop[]): [string, TShop[]][] => {
@@ -32,7 +33,7 @@ const groupByNeighborhood = (features: TShop[]): [string, TShop[]][] => {
 
 export const Company = ({ slug }: { slug: string }) => {
   const setOverrideShops = useShopsStore(s => s.setOverrideShops)
-  const setSearchValue = useShopsStore(s => s.setSearchValue)
+  const setAreaFilter = useShopsStore(s => s.setAreaFilter)
   const plausible = useAnalytics()
   const router = useRouter()
   const { data: company, loading } = useSeededFetch<TCompany>(`company:${slug}`, `/api/companies/${slug}`)
@@ -48,9 +49,9 @@ export const Company = ({ slug }: { slug: string }) => {
   const handleNeighborhoodClick = (neighborhood: string) => {
     plausible('NeighborhoodClick', { props: { neighborhood, company: company?.slug } })
     // Leave the /companies/{slug} route through the App Router so usePathname
-    // updates; setSearchValue then drives the search panel for the neighborhood.
+    // updates; setAreaFilter then drives the search panel for the neighborhood.
     router.push(`/?neighborhood=${encodeURIComponent(neighborhood)}`)
-    setSearchValue(neighborhood)
+    setAreaFilter(areaForNeighborhood(neighborhood))
   }
 
   if (loading) {

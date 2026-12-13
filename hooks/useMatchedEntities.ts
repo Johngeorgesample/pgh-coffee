@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useJsonResource } from './useJsonResource'
 import { doesShopMatchFilter } from '@/app/utils/utils'
 
 export interface TSearchEntity {
@@ -13,24 +13,16 @@ export interface TSearchEntities {
 
 const EMPTY: TSearchEntities = { roasters: [], companies: [] }
 
-function useSearchEntities() {
-  const [entities, setEntities] = useState(EMPTY)
-
-  useEffect(() => {
-    fetch('/api/search-entities')
-      .then(res => (res.ok ? res.json() : EMPTY))
-      .then(setEntities)
-      .catch(() => setEntities(EMPTY))
-  }, [])
-
-  return entities
-}
-
 export function matchEntities(entities: TSearchEntity[], searchValue: string) {
   return entities.filter(entity => doesShopMatchFilter(entity.name, '', searchValue))
 }
 
 export function useMatchedEntities(searchValue: string) {
-  const { roasters, companies } = useSearchEntities()
-  return { roasters: matchEntities(roasters, searchValue), companies: matchEntities(companies, searchValue) }
+  const { data, loading } = useJsonResource<TSearchEntities>('/api/search-entities')
+  const { roasters, companies } = data ?? EMPTY
+  return {
+    roasters: matchEntities(roasters, searchValue),
+    companies: matchEntities(companies, searchValue),
+    loaded: !loading,
+  }
 }

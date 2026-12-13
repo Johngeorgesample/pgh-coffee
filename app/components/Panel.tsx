@@ -129,6 +129,9 @@ export default function Panel(props: IProps) {
           <div className="absolute overflow-hidden">
             <div className="w-full bottom-0 h-full pointer-events-none fixed lg:w-1/3 lg:h-[calc(100%-4rem)] lg:inset-y-0 lg:top-16 lg:right-0 flex max-w-full">
               <div ref={contentRef} className="bg-neutral-50 overflow-y-auto pointer-events-auto w-screen lg:max-w-4xl">
+                {/* SearchBar floats absolute over the top (~72px mobile / ~52px desktop);
+                    children must either lead with a full-bleed hero (e.g. PanelHeader)
+                    or add top clearance (e.g. mt-20 / mt-24 lg:mt-16). */}
                 <SearchBar />
                 {props.children}
               </div>

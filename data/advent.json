@@ -15,7 +15,7 @@
     "process": "Super natural",
     "founded": 2022,
     "agtron": 82.4,
-    "videoURL": "https://www.youtube.com/watch?v=zZd9elo_o64"
+    "videoURL": "https://www.youtube.com/watch?v=3JNzT3DuhqI"
   },
   {
     "day": 2,
@@ -76,13 +76,17 @@
     "day": 5,
     "roasterSlug": "hilltop-coffee",
     "roasterName": "Hilltop Coffee",
-    "coffee": "Indian Monsoon Malabar",
-    "notes": [],
+    "coffee": "Bali & Sulawesi Blend",
+    "notes": [
+      "Fruit forward",
+      "Sweet",
+      "Floral"
+    ],
     "founded": 2020,
     "agtron": 66.5,
-    "origin": "India",
-    "process": "Monsooned",
-    "videoURL": "https://www.youtube.com/watch?v=qScRJVYBwrs"
+    "origin": "Bali & South Sulawesi, Indonesia",
+    "blurb": "A blend of a coffee from Bali with Karangan’s Inawa Anaerobic Natural, grown in Enrekang, South Sulawesi.",
+    "videoURL": "https://www.youtube.com/watch?v=0DtGg_fuJAs"
   },
   {
     "day": 6,
@@ -106,11 +110,18 @@
     "day": 7,
     "roasterSlug": "macizo",
     "roasterName": "Macizo",
-    "coffee": "To be announced",
-    "notes": [],
+    "coffee": "Natural Grade 1 Mundayo",
+    "notes": [
+      "Black tea",
+      "Floral",
+      "Rose water",
+      "Sugar cane"
+    ],
+    "origin": "Ethiopia",
+    "process": "Natural",
     "founded": 2025,
     "agtron": 90.2,
-    "videoURL": ""
+    "videoURL": "https://www.youtube.com/watch?v=LqsXdsYhW1E"
   },
   {
     "day": 8,
@@ -126,7 +137,7 @@
     "roast": "Full City+",
     "founded": 2023,
     "agtron": 62.9,
-    "videoURL": "https://www.youtube.com/watch?v=21ZcbY53HD4"
+    "videoURL": "https://www.youtube.com/watch?v=QbYAhgIljW0"
   },
   {
     "day": 9,
@@ -178,12 +189,12 @@
     ],
     "origin": "Sabanilla, Costa Rica",
     "producer": "Francisca & Oscar Chacón, Las Lajas Micromill",
-    "varietal": "Caturra, Catuai, Bourbon, Villa Sarchi, Villalobos, Sarchimor, Venecia & Costa Rica 95",
+    "varietal": "Caturra, Catuai, Bourbon, Villa Sarchi, Villalobos, Sarchimor, Venecia, Costa Rica 95",
     "process": "Alma Negra natural",
     "roast": "Light",
     "founded": 2017,
     "agtron": 80.7,
-    "videoURL": "https://www.youtube.com/watch?v=92D-AMEneU0"
+    "videoURL": "https://www.youtube.com/shorts/7Er3sQzQklE?feature=share"
   },
   {
     "day": 12,
@@ -228,7 +239,7 @@
     "process": "Anaerobic natural",
     "founded": 1993,
     "agtron": 80.4,
-    "videoURL": ""
+    "videoURL": "https://www.youtube.com/watch?v=EiUL1CxtRlU"
   },
   {
     "day": 15,
@@ -266,7 +277,7 @@
     "roast": "Light",
     "founded": 2012,
     "agtron": 71.8,
-    "videoURL": ""
+    "videoURL": "https://www.youtube.com/watch?v=bGDEx12afGU"
   },
   {
     "day": 17,
@@ -302,7 +313,7 @@
     "blurb": "At Kerehaklu Estate, producer Pranoy Thipaiah isolates and cultivates native microbial cultures from the farm’s environment. These cultures are introduced during a 36-hour submerged fermentation, guiding the process while preserving the estate’s character. The result is a coffee with layered sweetness, floral complexity, and bright acidity.",
     "founded": 2026,
     "agtron": 84.3,
-    "videoURL": ""
+    "videoURL": "https://www.youtube.com/watch?v=dQ9_zImkAhE"
   },
   {
     "day": 19,
@@ -340,11 +351,11 @@
     "origin": "Brazil & Colombia",
     "roast": "Medium-dark",
     "blurb": "Standing Wave’s house espresso is named after Double Hydraulic, a classic Class III rapid on the Youghiogheny River. It’s a traditional blend of 70% Brazil, a pulped natural Red Catuai from Marachador grown at 1,200 MASL, with notes of vanilla, baked nuts and cinnamon, and 30% Colombia, a washed Typica and Caturra from Huila grown at 1,800 MASL, with notes of chocolate, citrus, baked fruit and cocoa.",
-    "varietal": "Red Catuai, Typica & Caturra",
+    "varietal": "Red Catuai, Typica, Caturra",
     "process": "Pulped natural & washed",
     "founded": 2020,
     "agtron": 72.9,
-    "videoURL": ""
+    "videoURL": "https://www.youtube.com/watch?v=9eNraokm0NA"
   },
   {
     "day": 21,
@@ -374,21 +385,29 @@
     ],
     "origin": "Sierra Nevada, Colombia",
     "producer": "Sol Naciente",
-    "varietal": "Caturra & Colombia",
+    "varietal": "Caturra, Colombia",
     "process": "Washed",
     "founded": 2019,
     "agtron": 72.6,
-    "videoURL": ""
+    "videoURL": "https://www.youtube.com/watch?v=wZjYyRST2mU"
   },
   {
     "day": 23,
     "roasterSlug": "dynamic-coffee-roasters",
     "roasterName": "Dynamic Coffee Roasters",
     "coffee": "Galo Pacamara",
-    "notes": [],
+    "notes": [
+      "Hibiscus",
+      "Fruit punch",
+      "Sugar cane"
+    ],
     "founded": 2022,
     "agtron": 80.8,
-    "videoURL": ""
+    "videoURL": "https://www.youtube.com/watch?v=ywqmKtI63GI",
+    "origin": "Gualea Las Tolas, Pichincha, Ecuador",
+    "producer": "Galo Morales, Finca Cruz Loma",
+    "varietal": "Pacamara",
+    "process": "Honey"
   },
   {
     "day": 24,
@@ -405,7 +424,7 @@
     "blurb": "A blend of Las Lajas, light and berry-sweet, with Quetzal, a medium Guatemalan with toffee and dark chocolate.",
     "founded": 2017,
     "agtron": 73.6,
-    "varietal": "Caturra, Catuai, Bourbon, Villa Sarchi, Villalobos, Sarchimor, Venecia, Costa Rica 95, Catimor, Maragogype & Pache",
+    "varietal": "Caturra, Catuai, Bourbon, Villa Sarchi, Villalobos, Sarchimor, Venecia, Costa Rica 95, Catimor, Maragogype, Pache",
     "videoURL": "https://www.youtube.com/watch?v=81pxNYwxPPw"
   },
   {
@@ -423,6 +442,6 @@
     "process": "Washed",
     "founded": 2022,
     "agtron": 85.5,
-    "videoURL": ""
+    "videoURL": "https://www.youtube.com/watch?v=9SiEhnzcXuE"
   }
 ]

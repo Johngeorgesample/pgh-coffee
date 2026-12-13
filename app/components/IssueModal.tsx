@@ -21,7 +21,7 @@ export default function IssueModal({ isOpen, onClose, onSuccess, shop }: Props) 
       <div className="fixed inset-0 flex items-center justify-center p-4">
         <DialogPanel
           transition
-          className="relative max-w-md w-full bg-white rounded-xl p-6 shadow-xl transition-all motion-safe:data-closed:translate-y-4 data-closed:opacity-0 data-enter:duration-300 data-leave:duration-200 data-enter:ease-out data-leave:ease-in sm:motion-safe:data-closed:translate-y-0 sm:motion-safe:data-closed:scale-95"
+          className="relative max-w-md w-full bg-white rounded-xl p-6 shadow-xl transition-[opacity,transform,translate,scale] motion-safe:data-closed:translate-y-4 data-closed:opacity-0 data-enter:duration-300 data-leave:duration-200 data-enter:ease-out data-leave:ease-in sm:motion-safe:data-closed:translate-y-0 sm:motion-safe:data-closed:scale-95"
         >
           <button
             type="button"
@@ -34,7 +34,7 @@ export default function IssueModal({ isOpen, onClose, onSuccess, shop }: Props) 
             </svg>
           </button>
           <DialogTitle className="text-lg font-semibold text-stone-900 mb-2">Report an issue</DialogTitle>
-          <p className="text-sm text-stone-600 mb-4">Tell us what&apos;s out of date and we&apos;ll take a look.</p>
+          <p className="text-sm text-stone-600 mb-4">Tell us what&apos;s out of date and I&apos;ll take a look.</p>
           <IssueForm shop={shop} onSuccess={onSuccess} />
         </DialogPanel>
       </div>

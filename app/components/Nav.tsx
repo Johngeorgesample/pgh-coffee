@@ -1,15 +1,18 @@
 'use client'
 
 import React, { useState } from 'react'
+import dynamic from 'next/dynamic'
 import Link from 'next/link'
 import { PlusIcon, Menu } from 'lucide-react'
 import { useAuth } from '@/app/components/AuthProvider'
 import usePanelStore from '@/stores/panelStore'
 import { ExploreContent } from './ExploreContent'
-import MobileNavDrawer from './MobileNavDrawer'
+
+const MobileNavDrawer = dynamic(() => import('./MobileNavDrawer'), { ssr: false })
 
 export default function Nav() {
   const [drawerOpen, setDrawerOpen] = useState(false)
+  const [drawerMounted, setDrawerMounted] = useState(false)
   const { user, loading } = useAuth()
   const reset = usePanelStore(s => s.reset)
 
@@ -51,16 +54,21 @@ export default function Nav() {
       <button
         type="button"
         className="sm:hidden p-2 -mr-2 rounded-lg active:bg-black/5"
-        onClick={() => setDrawerOpen(true)}
+        onClick={() => {
+          setDrawerMounted(true)
+          setDrawerOpen(true)
+        }}
         aria-label="Open menu"
       >
         <Menu className="size-6" />
       </button>
 
-      <MobileNavDrawer
-        presented={drawerOpen}
-        onPresentedChange={setDrawerOpen}
-      />
+      {drawerMounted && (
+        <MobileNavDrawer
+          presented={drawerOpen}
+          onPresentedChange={setDrawerOpen}
+        />
+      )}
     </nav>
   )
 }

@@ -6,7 +6,7 @@ import useExploreStore from '@/stores/exploreStore'
 
 const FeaturedShopSkeleton = () => (
   <div className="sm:col-span-2">
-    <h3 className="flex-1 text-xs font-semibold uppercase tracking-wider text-stone-500">Featured shop</h3>
+    <h2 className="flex-1 text-xs font-semibold uppercase tracking-wider text-stone-500">Featured shop</h2>
     <div className="list-none mt-3">
       <div className="h-46 relative mb-4 rounded-sm overflow-hidden shadow-md bg-stone-200 animate-pulse">
         <div className="absolute inset-0 bg-[linear-gradient(0deg,rgba(0,0,0,0.3),transparent_100%)]" />
@@ -39,10 +39,10 @@ export default function FeaturedShop() {
 
   return (
     <div className={`sm:col-span-2 ${fadeIn ? 'animate-amenity-chip-fade' : ''}`}>
-      <h3 className="flex-1 text-xs font-semibold uppercase tracking-wider text-stone-500">Featured shop</h3>
-      <div className="list-none mt-3">
+      <h2 className="flex-1 text-xs font-semibold uppercase tracking-wider text-stone-500">Featured shop</h2>
+      <ul className="list-none mt-3">
         <ShopCard featured shop={featuredShop} />
-      </div>
+      </ul>
     </div>
   )
 }

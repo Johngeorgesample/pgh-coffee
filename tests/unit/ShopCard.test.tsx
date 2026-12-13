@@ -1,6 +1,7 @@
 import { describe, expect, beforeEach, vi } from 'vitest'
 import { render, screen, fireEvent } from '@testing-library/react'
-import ShopCard, { roundDistance, generateDistanceText } from '@/app/components/ShopCard'
+import ShopCard from '@/app/components/ShopCard'
+import { roundDistance, generateDistanceText } from '@/app/utils/distance'
 import type { TShop } from '@/types/shop-types'
 
 const handleShopSelectMock = vi.fn()
@@ -99,9 +100,11 @@ describe('ShopCard', () => {
     expect(screen.queryByText(/away/)).toBeNull()
   })
 
-  it('sets background image when photo is provided', () => {
+  it('sets background image with alt text when photo is provided', () => {
     render(<ShopCard {...defaultProps} />)
-    expect(screen.getByRole('img')).toBeTruthy()
+    const img = screen.getByRole('img')
+    expect(img).toBeTruthy()
+    expect(img).toHaveAttribute('alt', 'Test Shop')
   })
 
   it('does not set background image when photo is missing', () => {
@@ -110,14 +113,12 @@ describe('ShopCard', () => {
       properties: { ...mockShop.properties, photo: undefined },
     }
     render(<ShopCard {...defaultProps} shop={shopWithoutPhoto} />)
-    const bgElement = screen.getByRole('button').querySelector('.bg-yellow-200 bg-cover') as HTMLElement
-    expect(bgElement?.style.backgroundImage).toBe(undefined)
+    expect(screen.queryByRole('img')).toBeNull()
   })
 
-  it('calls handleShopSelect when Enter key is pressed', () => {
+  it('calls handleShopSelect when clicked', () => {
     render(<ShopCard {...defaultProps} />)
-    const keyEvent = { key: 'Enter' }
-    fireEvent.keyDown(screen.getByRole('button'), keyEvent)
+    fireEvent.click(screen.getByRole('button'))
     expect(handleShopSelectMock).toHaveBeenCalledWith(mockShop)
   })
 
@@ -132,10 +133,12 @@ describe('ShopCard', () => {
     expect(screen.queryByText('Verified')).toBeNull()
   })
 
-  it('has correct accessibility attributes', () => {
+  it('renders a native button inside a list item for valid accessibility', () => {
     render(<ShopCard {...defaultProps} />)
-    const card = screen.getByRole('button')
-    expect(card.getAttribute('tabIndex')).toBe('0')
-    expect(card.getAttribute('role')).toBe('button')
+    const button = screen.getByRole('button')
+    expect(button.tagName).toBe('BUTTON')
+    expect(button.getAttribute('type')).toBe('button')
+    expect(button.parentElement?.tagName).toBe('LI')
+    expect(button.parentElement?.getAttribute('role')).toBeNull()
   })
 })

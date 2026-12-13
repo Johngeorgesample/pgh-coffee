@@ -66,7 +66,7 @@ export const EventsCTA = () => {
   return (
     <>
       <div className="flex items-center justify-between">
-        <h3 className="flex-1 text-xs font-semibold uppercase tracking-wider text-stone-500">Upcoming events</h3>
+        <h2 className="flex-1 text-xs font-semibold uppercase tracking-wider text-stone-500">Upcoming events</h2>
         <button
           type="button"
           className="flex gap-0.5 items-center text-sm font-medium transition-colors hover:opacity-80"

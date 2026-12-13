@@ -13,8 +13,10 @@ const isTastedList = (value: unknown) =>
 
 const isRating = (value: unknown) => Number.isInteger(value) && (value as number) >= 1 && (value as number) <= 5
 
+const isOptionalBoolean = (value: unknown) => value === undefined || value === null || typeof value === 'boolean'
+
 const isCup = (cup: Record<string, unknown>) =>
-  isRating(cup.rating) && isTastedList(cup.tasted) && isText(cup.method, MAX_METHOD) && isText(cup.body, MAX_BODY)
+  isRating(cup.rating) && isTastedList(cup.tasted) && isText(cup.method, MAX_METHOD) && isText(cup.body, MAX_BODY) && isOptionalBoolean(cup.heard_of_roaster)
 
 const toRow = (userID: string, coffeeId: string, cup: Record<string, unknown>) => ({
   user_id: userID,
@@ -23,6 +25,7 @@ const toRow = (userID: string, coffeeId: string, cup: Record<string, unknown>) =
   tasted: cup.tasted,
   method: cup.method || null,
   body: cup.body || null,
+  ...(cup.heard_of_roaster !== undefined && { heard_of_roaster: cup.heard_of_roaster }),
   updated_at: new Date().toISOString(),
 })
 

@@ -1,7 +1,7 @@
 import Image from 'next/image'
 import DayHead from '@/app/components/advent/DayHead'
 import RoastMeter from '@/app/components/advent/RoastMeter'
-import SpecList, { specs } from '@/app/components/advent/day/SpecList'
+import SpecList from '@/app/components/advent/day/SpecList'
 import { AdventDay } from '@/data/advent'
 import { Order } from '@/data/advent-orders'
 import top from '@/public/advent/top.webp'
@@ -39,7 +39,7 @@ const Sheet = ({ entry, order, step }: { entry: AdventDay; order: Order; step: n
           </h1>
         </div>
         {entry.agtron && <RoastMeter agtron={entry.agtron} roast={entry.roast} />}
-        {specs(entry).length > 0 && <SpecList entry={entry} />}
+        <SpecList entry={entry} />
       </div>
     </div>
   </aside>

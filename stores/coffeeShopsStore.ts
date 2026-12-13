@@ -2,9 +2,10 @@ import { useEffect, useMemo, useState } from 'react'
 import { create } from 'zustand'
 import { devtools } from 'zustand/middleware'
 import { TFeatureCollection, TShop } from '@/types/shop-types'
-import { doesShopMatchFilter } from '@/app/utils/utils'
+import { doesShopMatchFilter, extractZipCode, isZipQuery } from '@/app/utils/utils'
 import { areaForNeighborhood } from '@/app/utils/neighborhoodAreas'
 import { isOpenNow, pittsburghNow, type HoursRow } from '@/app/utils/hours'
+import { nearestShops } from '@/app/utils/shopsByDistance'
 
 interface CoffeeShopsState {
   allShops: TFeatureCollection
@@ -44,6 +45,7 @@ interface CoffeeShopsState {
   setOpenNow: (on: boolean) => void
 }
 
+let shopsRequest: Promise<void> | null = null
 let visitsRequest: Promise<void> | null = null
 
 const useCoffeeShopsStore = create<CoffeeShopsState>()(
@@ -54,19 +56,24 @@ const useCoffeeShopsStore = create<CoffeeShopsState>()(
         features: [],
       },
 
-      fetchCoffeeShops: async () => {
+      fetchCoffeeShops: () => {
         const { allShops } = useCoffeeShopsStore.getState()
         if (allShops.features.length > 0) {
-          return
+          return Promise.resolve()
         }
-        try {
-          const response = await fetch('/api/shops/geojson')
-          if (!response.ok) throw new Error(`Failed to fetch shops: ${response.status}`)
-          const data: TFeatureCollection = await response.json()
-          set({ allShops: data })
-        } catch (error) {
-          console.error('Error fetching coffee shops:', error)
-        }
+        shopsRequest ??= (async () => {
+          try {
+            const response = await fetch('/api/shops/geojson')
+            if (!response.ok) throw new Error(`Failed to fetch shops: ${response.status}`)
+            const data: TFeatureCollection = await response.json()
+            set({ allShops: data })
+          } catch (error) {
+            console.error('Error fetching coffee shops:', error)
+          } finally {
+            shopsRequest = null
+          }
+        })()
+        return shopsRequest
       },
 
       currentShop: {} as TShop,
@@ -170,11 +177,23 @@ export function useDisplayedShops(): TFeatureCollection {
   return useMemo(() => {
     if (overrideShops) return overrideShops
 
+    const trimmedZip = isZipQuery(searchValue) ? searchValue.trim() : null
+
     const filtered = allShops.features.filter(shop => {
       if (areaFilter) {
         if (areaForNeighborhood(shop.properties.neighborhood) !== areaFilter) return false
-      } else if (!doesShopMatchFilter(shop.properties.name, shop.properties.neighborhood, searchValue)) {
-        return false
+      } else if (trimmedZip) {
+        if (extractZipCode(shop.properties.address) !== trimmedZip) return false
+      } else {
+        const extraSearchText = [
+          shop.properties.company?.name,
+          shop.properties.roaster?.inHouse ? shop.properties.roaster.name : undefined,
+        ]
+          .filter(Boolean)
+          .join(' ')
+        if (!doesShopMatchFilter(shop.properties.name, shop.properties.neighborhood, searchValue, extraSearchText)) {
+          return false
+        }
       }
       if (
         activeAmenityFilters.length > 0 &&
@@ -225,6 +244,23 @@ export function useIsClosed() {
     const now = pittsburghNow()
     return (uuid: string) => openNow && !!shopHours?.[uuid] && !isOpenNow(shopHours[uuid], now)
   }, [openNow, shopHours, minute])
+}
+
+export function useNearestShops() {
+  const allShops = useCoffeeShopsStore(s => s.allShops)
+  const nearPoint = useCoffeeShopsStore(s => s.nearPoint)
+  const activeAmenityFilters = useCoffeeShopsStore(s => s.activeAmenityFilters)
+  const isClosed = useIsClosed()
+
+  return useMemo(() => {
+    if (!nearPoint) return []
+    const candidates = allShops.features.filter(
+      shop =>
+        !isClosed(shop.properties.uuid) &&
+        activeAmenityFilters.every(amenity => shop.properties.amenities?.includes(amenity)),
+    )
+    return nearestShops(candidates, nearPoint)
+  }, [allShops, nearPoint, activeAmenityFilters, isClosed])
 }
 
 function useMinuteTick(enabled: boolean) {

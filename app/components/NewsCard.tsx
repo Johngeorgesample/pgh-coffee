@@ -1,7 +1,9 @@
 'use client'
+import Image from 'next/image'
 import { useRouter } from 'next/navigation'
 import { ChevronRightIcon } from '@heroicons/react/24/outline'
 import { formatDBShopAsFeature, parseYMDLocal } from '../utils/utils'
+import { isOptimizableImageUrl } from '@/app/utils/imageUrl'
 import { useShopSelection, useAnalytics } from '@/hooks'
 import usePanelStore from '@/stores/panelStore'
 import { buildContentSlug } from '@/app/utils/slug'
@@ -15,11 +17,14 @@ type NewsCardProps = {
   showShop?: boolean
 }
 
+const MONTH_DAY_FORMATTER = new Intl.DateTimeFormat('en-US', { month: 'short', day: 'numeric' })
+const MONTH_DAY_YEAR_FORMATTER = new Intl.DateTimeFormat('en-US', { month: 'short', day: 'numeric', year: 'numeric' })
+
 const postedOn = (ymd?: string | null) => {
   if (!ymd) return null
   const date = parseYMDLocal(ymd)
-  const year = date.getFullYear() === new Date().getFullYear() ? undefined : 'numeric'
-  return new Intl.DateTimeFormat('en-US', { month: 'short', day: 'numeric', year }).format(date)
+  const formatter = date.getFullYear() === new Date().getFullYear() ? MONTH_DAY_FORMATTER : MONTH_DAY_YEAR_FORMATTER
+  return formatter.format(date)
 }
 
 const useOpenNews = (item: NewsItem) => {
@@ -55,7 +60,12 @@ const ShopRow = ({ shop }: { shop: DbShop }) => {
       className="mt-3 flex w-full items-center gap-3 rounded-lg border border-gray-200 p-2 text-left transition-colors hover:bg-gray-50"
     >
       <span className="size-9 shrink-0 overflow-hidden rounded-full bg-yellow-300">
-        {shop.photo && <img src={shop.photo} alt="" className="size-full object-cover" />}
+        {shop.photo &&
+          (isOptimizableImageUrl(shop.photo) ? (
+            <Image src={shop.photo} alt="" width={36} height={36} sizes="36px" className="size-full object-cover" />
+          ) : (
+            <img src={shop.photo} alt="" loading="lazy" decoding="async" className="size-full object-cover" />
+          ))}
       </span>
       <span className="min-w-0 flex-1 leading-tight">
         <span className="block truncate text-sm font-semibold text-gray-900">{shop.name}</span>

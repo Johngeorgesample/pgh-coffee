@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useState } from 'react'
+import { useJsonResource } from '@/hooks/useJsonResource'
 import Link from 'next/link'
 import { ArrowRight } from 'lucide-react'
 import ShopCard from '@/app/components/ShopCard'
@@ -25,23 +25,8 @@ export default function ShopListPreview({
   viewAllHref: string
   emptyText: React.ReactNode
 }) {
-  const [entries, setEntries] = useState<Entry[]>([])
-  const [loading, setLoading] = useState(true)
-  const [error, setError] = useState(false)
-
-  useEffect(() => {
-    fetch(endpoint)
-      .then((res) => {
-        if (!res.ok) throw new Error(`Failed to fetch ${endpoint}: ${res.status}`)
-        return res.json()
-      })
-      .then((data) => setEntries(Array.isArray(data) ? data : []))
-      .catch((err) => {
-        console.error(`Failed to fetch ${endpoint}:`, err)
-        setError(true)
-      })
-      .finally(() => setLoading(false))
-  }, [endpoint])
+  const { data, loading, error } = useJsonResource<Entry[]>(endpoint)
+  const entries = Array.isArray(data) ? data : []
 
   if (error) return null
 
