@@ -20,8 +20,8 @@ describe('crawl-hours renderSql', () => {
       },
     ])
 
-    expect(sql).toContain("('abc-123', 1, '08:00', '17:00', false)")
-    expect(sql).toContain("('abc-123', 2, '20:00', '02:00', true)")
+    expect(sql).toContain("('abc-123'::uuid, 1, '08:00'::time, '17:00'::time, false)")
+    expect(sql).toContain("('abc-123'::uuid, 2, '20:00'::time, '02:00'::time, true)")
     expect(sql).not.toContain('undefined')
   })
 })
