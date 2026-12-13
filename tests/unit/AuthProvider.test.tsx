@@ -1,7 +1,8 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { render, screen, waitFor, act } from '@testing-library/react'
 import type { SupabaseClient, User } from '@supabase/supabase-js'
-import { AuthProvider, useAuth, hasSupabaseAuthCookie } from '@/app/components/AuthProvider'
+import { AuthProvider, useAuth } from '@/app/components/AuthProvider'
+import { hasSupabaseAuthCookie } from '@/lib/supabase/authCookie'
 import { notifyBrowserClientCreated } from '@/lib/supabase/authBridge'
 
 const createClientMock = vi.fn()

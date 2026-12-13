@@ -122,11 +122,12 @@ export default function HomeClient() {
     }
   }, [panelMode, largeViewport])
 
-  useEffect(() => {
-    if (!largeViewport && !presented && currentShop && Object.keys(currentShop).length > 0) {
+  const handlePresentedChange = (nextPresented: boolean) => {
+    setPresented(nextPresented)
+    if (!nextPresented && !largeViewport && currentShop?.properties?.uuid) {
       handleClose()
     }
-  }, [presented, largeViewport])
+  }
 
   // A 404 renders inside this layout, so the map and panel step aside for it.
   if (hidden) return null
@@ -141,7 +142,7 @@ export default function HomeClient() {
         currentShopCoordinates={[currentShop?.geometry?.coordinates[0], currentShop?.geometry?.coordinates[1]]}
         sheetPresented={presented}
       />
-      <Panel shop={currentShop} presented={presented} onPresentedChange={setPresented}>
+      <Panel shop={currentShop} presented={presented} onPresentedChange={handlePresentedChange}>
         {effectivePanelContent}
       </Panel>
     </div>

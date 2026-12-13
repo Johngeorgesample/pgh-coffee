@@ -36,6 +36,13 @@ function tzOffsetString(d = new Date(), tz = TZ) {
   return `${sign}${hh}:${mm}`
 }
 
+const UTC_YMD_FORMATTER = new Intl.DateTimeFormat('en-CA', {
+  timeZone: 'UTC',
+  year: 'numeric',
+  month: '2-digit',
+  day: '2-digit',
+})
+
 // Seconds until next midnight in tz
 function secondsUntilNextMidnightTz(now = new Date(), tz = TZ) {
   const today = ymdInTz(now, tz)
@@ -45,12 +52,7 @@ function secondsUntilNextMidnightTz(now = new Date(), tz = TZ) {
   if (now.getTime() >= nextMidnight.getTime()) {
     const [y, m, d] = today.split('-').map(Number)
     const dt = new Date(Date.UTC(y, m - 1, d + 1, 0, 0, 0))
-    const nextYMD = new Intl.DateTimeFormat('en-CA', {
-      timeZone: 'UTC',
-      year: 'numeric',
-      month: '2-digit',
-      day: '2-digit',
-    }).format(dt)
+    const nextYMD = UTC_YMD_FORMATTER.format(dt)
     nextMidnight = new Date(`${nextYMD}T00:00:00${offset}`)
   }
   return Math.max(1, Math.round((nextMidnight.getTime() - now.getTime()) / 1000))

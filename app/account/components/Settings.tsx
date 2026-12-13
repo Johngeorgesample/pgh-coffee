@@ -2,11 +2,13 @@
 
 import { useState } from 'react'
 import ShareLink from './ShareLink'
+import { useBrowserOrigin } from './useBrowserOrigin'
 import AccountDetails from '../AccountDetails'
 import { useOwnProfile } from '@/hooks'
 
 export default function Settings() {
   const { profile, setProfile, loading, error: loadError } = useOwnProfile()
+  const origin = useBrowserOrigin()
   const [saving, setSaving] = useState(false)
   const [saveError, setSaveError] = useState<string | null>(null)
 
@@ -36,10 +38,7 @@ export default function Settings() {
 
   if (loading) return <div>Loading...</div>
 
-  const shareUrl =
-    profile?.user_id && typeof window !== 'undefined'
-      ? `${window.location.origin}/u/${profile.user_id}`
-      : null
+  const shareUrl = profile?.user_id && origin ? `${origin}/u/${profile.user_id}` : null
   const error = saveError ?? loadError
 
   return (

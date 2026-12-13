@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useRef, useState } from 'react'
+import { useRef, useState } from 'react'
 import { useAnalytics } from '@/hooks'
 import { Photo } from '@/types/shop-types'
 
@@ -10,12 +10,17 @@ const DRAG_THRESHOLD = 5 // px before a mouse drag counts as a scroll (not a cli
 
 interface PhotoGridProps {
   photos: Photo[]
+  shopName?: string
 }
 
 const getPhotoUrl = (photo: Photo | string) =>
   typeof photo === 'string' ? photo : `${BUCKET_URL}/${photo.path}`
 
-export default function PhotoGrid({ photos }: PhotoGridProps) {
+export default function PhotoGrid({ photos, shopName }: PhotoGridProps) {
+  return <PhotoGallery key={JSON.stringify(photos.map(getPhotoUrl))} photos={photos} shopName={shopName} />
+}
+
+function PhotoGallery({ photos, shopName }: PhotoGridProps) {
   const plausible = useAnalytics()
   const [expandedIndex, setExpandedIndex] = useState<number | null>(null)
 
@@ -24,10 +29,6 @@ export default function PhotoGrid({ photos }: PhotoGridProps) {
   // intercept mouse pointers. `dragged` suppresses the expand-click that would
   // otherwise fire at the end of a drag.
   const drag = useRef({ active: false, startX: 0, startScroll: 0, dragged: false })
-
-  useEffect(() => {
-    setExpandedIndex(null)
-  }, [photos])
 
   const onPointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
     if (e.pointerType !== 'mouse' || !scrollRef.current) return
@@ -69,6 +70,15 @@ export default function PhotoGrid({ photos }: PhotoGridProps) {
 
   if (!photos.length) return null
 
+  const label = shopName?.trim() || 'Coffee shop'
+  const occurrences = new Map<string, number>()
+  const photosWithKeys = photos.map(photo => {
+    const url = getPhotoUrl(photo)
+    const occurrence = (occurrences.get(url) ?? 0) + 1
+    occurrences.set(url, occurrence)
+    return { url, key: `${url}#${occurrence}` }
+  })
+
   return (
     <section className="px-4 sm:px-6 py-5 border-b border-stone-200">
       <p className="mb-2 text-sm font-semibold uppercase tracking-wide text-gray-500">Photos</p>
@@ -81,9 +91,9 @@ export default function PhotoGrid({ photos }: PhotoGridProps) {
         onPointerUp={onPointerUp}
         className="flex items-start gap-2 overflow-x-auto p-1 cursor-grab select-none active:cursor-grabbing [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden"
       >
-        {photos.map((photo, index) => (
+        {photosWithKeys.map(({ url, key }, index) => (
           <button
-            key={index}
+            key={key}
             onClick={() => handleImageClick(index)}
             className={`shrink-0 overflow-hidden rounded-lg transition-all duration-300 hover:opacity-90 focus:outline-none focus:ring-2 focus:ring-amber-500 ${
               expandedIndex === index ? 'h-52 w-72 ring-2 ring-amber-500' : 'h-28 w-36'
@@ -92,8 +102,8 @@ export default function PhotoGrid({ photos }: PhotoGridProps) {
             aria-pressed={expandedIndex === index}
           >
             <img
-              src={getPhotoUrl(photo)}
-              alt={`Coffee shop photo ${index + 1}`}
+              src={url}
+              alt={`${label} (${index + 1} of ${photos.length})`}
               draggable={false}
               className="h-full w-full object-cover"
             />

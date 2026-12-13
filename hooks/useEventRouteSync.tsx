@@ -22,11 +22,16 @@ export const useEventRouteSync = () => {
 
   useEffect(() => {
     if (onEventRoute && slug) {
-      fetch(`/api/events/by-slug/${encodeURIComponent(slug)}`)
+      const controller = new AbortController()
+      fetch(`/api/events/by-slug/${encodeURIComponent(slug)}`, { signal: controller.signal })
         .then(res => (res.ok ? res.json() : Promise.reject(new Error('Event not found'))))
-        .then(event => setPanelContent(<EventDetails event={event} />, 'event'))
-        .catch(console.error)
-      return
+        .then(event => {
+          if (!controller.signal.aborted) setPanelContent(<EventDetails event={event} />, 'event')
+        })
+        .catch(error => {
+          if (!controller.signal.aborted) console.error(error)
+        })
+      return () => controller.abort()
     }
 
     if (hasEventsList) {
@@ -35,6 +40,5 @@ export const useEventRouteSync = () => {
     }
 
     clearOwnPanel('event', 'events')
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [slug, onEventRoute, hasEventsList])
+  }, [slug, onEventRoute, hasEventsList, setPanelContent])
 }

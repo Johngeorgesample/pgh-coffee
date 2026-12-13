@@ -1,11 +1,13 @@
-import { ReactNode } from 'react'
+'use client'
+
+import { ReactNode, useEffect, useRef } from 'react'
 
 export type Align = 'left' | 'center' | 'right'
 
 const POPOVER_ALIGN: Record<Align, string> = {
-  left: 'left-0 origin-bottom-left',
-  center: 'left-1/2 -translate-x-1/2 origin-bottom',
-  right: 'right-0 origin-bottom-right',
+  left: 'left-0 right-auto origin-bottom-left',
+  center: 'left-1/2 right-auto -translate-x-1/2 origin-bottom',
+  right: 'left-auto right-0 origin-bottom-right',
 }
 
 const BUTTON =
@@ -15,10 +17,10 @@ type TActionsProps = { accept: string; onCancel: () => void; onAccept: () => voi
 
 const Actions = ({ accept, onCancel, onAccept }: TActionsProps) => (
   <div className="mt-2 grid grid-cols-2 gap-1.5 max-[374px]:grid-cols-1">
-    <button onClick={onCancel} className={`bg-white ${BUTTON}`}>
+    <button type="button" onClick={onCancel} className={`bg-white ${BUTTON}`}>
       Nevermind
     </button>
-    <button autoFocus onClick={onAccept} className={`bg-yellow-300 ${BUTTON}`}>
+    <button type="button" onClick={onAccept} className={`bg-yellow-300 ${BUTTON}`}>
       {accept}
     </button>
   </div>
@@ -43,12 +45,47 @@ export const Warn = ({ onCancel, onAccept }: { onCancel: () => void; onAccept: (
   </>
 )
 
-export default function LidPopover({ align, children }: { align: Align; children: ReactNode }) {
+export default function LidPopover({
+  align,
+  label,
+  onEscape,
+  children,
+}: {
+  align: Align
+  label: string
+  onEscape?: () => void
+  children: ReactNode
+}) {
+  const ref = useRef<HTMLDialogElement>(null)
+  const onEscapeRef = useRef(onEscape)
+
+  useEffect(() => {
+    onEscapeRef.current = onEscape
+  }, [onEscape])
+
+  useEffect(() => {
+    const el = ref.current
+    if (!el) return
+    el.focus()
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape' && onEscapeRef.current) {
+        e.stopPropagation()
+        onEscapeRef.current()
+      }
+    }
+    el.addEventListener('keydown', onKeyDown)
+    return () => el.removeEventListener('keydown', onKeyDown)
+  }, [])
+
   return (
-    <div
-      className={`absolute bottom-full z-20 mb-3 w-52 animate-arm max-[374px]:w-44 rounded-xl border-2 border-gray-950 bg-white p-3 shadow-[3px_3px_0_#030712] motion-reduce:animate-none ${POPOVER_ALIGN[align]}`}
+    <dialog
+      ref={ref}
+      open
+      aria-label={label}
+      tabIndex={-1}
+      className={`m-0 absolute bottom-full z-20 mb-3 w-52 animate-arm max-[374px]:w-44 rounded-xl border-2 border-gray-950 bg-white p-3 shadow-[3px_3px_0_#030712] focus:outline-none motion-reduce:animate-none ${POPOVER_ALIGN[align]}`}
     >
       {children}
-    </div>
+    </dialog>
   )
 }

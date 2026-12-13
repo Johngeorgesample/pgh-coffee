@@ -1,7 +1,7 @@
 import { ArrowRight } from 'lucide-react'
 import TrackedLink from '@/app/components/advent/TrackedLink'
 import Banner from '@/app/components/advent/today-card/Banner'
-import Specs, { specs } from '@/app/components/advent/today-card/Specs'
+import Specs from '@/app/components/advent/today-card/Specs'
 import { AdventDay } from '@/data/advent'
 
 export default function TodayCard({ entry, step, href }: { entry: AdventDay; step: number; href: string }) {
@@ -24,7 +24,7 @@ export default function TodayCard({ entry, step, href }: { entry: AdventDay; ste
                 </TrackedLink>
               </h3>
             </div>
-            {specs(entry).length > 0 && <Specs entry={entry} />}
+            <Specs entry={entry} />
             <span
               aria-hidden
               className="flex items-center justify-between text-xs font-bold uppercase tracking-[0.2em] text-gray-950 md:col-span-2 [@media(hover:hover)_and_(pointer:fine)]:hidden"

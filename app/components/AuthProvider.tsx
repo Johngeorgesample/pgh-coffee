@@ -1,8 +1,9 @@
 'use client'
 
-import { createContext, useContext, useEffect, useState } from 'react'
+import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react'
 import type { User, SupabaseClient } from '@supabase/supabase-js'
 import { onBrowserClientCreated } from '@/lib/supabase/authBridge'
+import { hasSupabaseAuthCookie } from '@/lib/supabase/authCookie'
 
 type AuthContextType = {
   user: User | null
@@ -15,12 +16,6 @@ const AuthContext = createContext<AuthContextType>({
   loading: true,
   signOut: async () => {},
 })
-
-const SUPABASE_AUTH_COOKIE = /(?:^|;\s*)sb-[^=]*-auth-token/
-
-export function hasSupabaseAuthCookie(cookie = typeof document !== 'undefined' ? document.cookie : '') {
-  return SUPABASE_AUTH_COOKIE.test(cookie)
-}
 
 export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [user, setUser] = useState<User | null>(null)
@@ -83,13 +78,15 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     return () => subscription.unsubscribe()
   }, [supabase])
 
-  const signOut = async () => {
+  const signOut = useCallback(async () => {
     if (supabase) {
       await supabase.auth.signOut()
     }
-  }
+  }, [supabase])
 
-  return <AuthContext.Provider value={{ user, loading, signOut }}>{children}</AuthContext.Provider>
+  const value = useMemo(() => ({ user, loading, signOut }), [user, loading, signOut])
+
+  return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>
 }
 
 export const useAuth = () => useContext(AuthContext)

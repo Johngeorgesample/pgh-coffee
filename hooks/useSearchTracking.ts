@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useRef } from 'react'
 import { useAnalytics } from '@/hooks/useAnalytics'
 
 export const SEARCH_LOG_DEBOUNCE_MS = 800
@@ -33,12 +33,14 @@ export function useSearchTracking({
 }) {
   const track = useAnalytics()
   const trackRef = useRef(track)
-  trackRef.current = track
+  useLayoutEffect(() => {
+    trackRef.current = track
+  }, [track])
 
   const pendingRef = useRef<PendingSearch | null>(null)
   const lastLoggedRef = useRef<string | null>(null)
 
-  const flush = () => {
+  const flush = useCallback(() => {
     const pending = pendingRef.current
     pendingRef.current = null
     if (!pending || pending.query === lastLoggedRef.current) return
@@ -51,7 +53,7 @@ export function useSearchTracking({
         hasResults: pending.shopCount + pending.entityCount > 0,
       },
     })
-  }
+  }, [])
 
   useEffect(() => {
     if (disabled) {
@@ -80,7 +82,7 @@ export function useSearchTracking({
     pendingRef.current = { query, shopCount, entityCount }
     const timer = setTimeout(flush, SEARCH_LOG_DEBOUNCE_MS)
     return () => clearTimeout(timer)
-  }, [searchValue, shopCount, entityCount, disabled])
+  }, [searchValue, shopCount, entityCount, disabled, flush])
 
-  useEffect(() => flush, [])
+  useEffect(() => flush, [flush])
 }

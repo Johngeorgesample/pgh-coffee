@@ -8,7 +8,7 @@ import { formatDBShopAsFeature } from '@/app/utils/utils'
 import { NewsItem } from '@/types/news-types'
 import { TagBadge } from './TagBadge'
 import CopyLinkToast from './CopyLinkToast'
-import { buildStaticMapUrl } from './ShopLocation'
+import { buildStaticMapUrl } from '@/app/utils/maps'
 
 const parseDate = (dateStr: string) => new Date(dateStr + 'T00:00:00')
 
@@ -17,12 +17,13 @@ const formatNewsDate = (dateStr: string) =>
 
 const startOfToday = () => new Date(new Date().setHours(0, 0, 0, 0))
 
+const RELATIVE_TIME_FORMATTER = new Intl.RelativeTimeFormat('en', { numeric: 'auto' })
+
 const formatRelativeDate = (dateStr: string) => {
   const days = Math.round((parseDate(dateStr).getTime() - startOfToday().getTime()) / 86_400_000)
-  const rtf = new Intl.RelativeTimeFormat('en', { numeric: 'auto' })
-  if (Math.abs(days) < 30) return rtf.format(days, 'day')
-  if (Math.abs(days) < 365) return rtf.format(Math.round(days / 30), 'month')
-  return rtf.format(Math.round(days / 365), 'year')
+  if (Math.abs(days) < 30) return RELATIVE_TIME_FORMATTER.format(days, 'day')
+  if (Math.abs(days) < 365) return RELATIVE_TIME_FORMATTER.format(Math.round(days / 30), 'month')
+  return RELATIVE_TIME_FORMATTER.format(Math.round(days / 365), 'year')
 }
 
 const hostname = (url: string) => {
@@ -36,7 +37,7 @@ const hostname = (url: string) => {
 const shopMapUrl = (shop: NewsItem['shop']) =>
   shop?.longitude != null && shop?.latitude != null ? buildStaticMapUrl(shop.longitude, shop.latitude) : null
 
-export const newsHeroImage = (news: NewsItem) => news.image_url || news.shop?.photo || shopMapUrl(news.shop)
+const newsHeroImage = (news: NewsItem) => news.image_url || news.shop?.photo || shopMapUrl(news.shop)
 
 const NewsHero = ({ src }: { src: string }) => (
   <div className="relative h-[26rem] bg-cover bg-center" style={{ backgroundImage: `url('${src}')` }}>
@@ -169,7 +170,7 @@ export const NewsDetails = ({ news }: { news: NewsItem }) => {
         {news.shop && (
           <button
             onClick={handleShopClick}
-            className="flex-1 rounded-full bg-yellow-300 py-4 font-bold text-slate-900 shadow-sm transition-all hover:bg-yellow-200 hover:shadow-md active:scale-[0.98]"
+            className="flex-1 rounded-full bg-yellow-300 py-4 font-bold text-slate-900 shadow-sm transition-[background-color,box-shadow,transform,scale] hover:bg-yellow-200 hover:shadow-md active:scale-[0.98]"
           >
             Visit {news.shop.name}
           </button>
@@ -177,7 +178,7 @@ export const NewsDetails = ({ news }: { news: NewsItem }) => {
         <button
           onClick={copyCurrentUrl}
           aria-label="Share"
-          className="rounded-full border border-stone-200 bg-white px-5 py-4 text-slate-900 shadow-sm transition-all hover:bg-stone-50 hover:shadow-md active:scale-[0.98]"
+          className="rounded-full border border-stone-200 bg-white px-5 py-4 text-slate-900 shadow-sm transition-[background-color,box-shadow,transform,scale] hover:bg-stone-50 hover:shadow-md active:scale-[0.98]"
         >
           <Share2 className="h-5 w-5" />
         </button>

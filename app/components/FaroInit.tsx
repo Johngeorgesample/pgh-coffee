@@ -5,13 +5,22 @@ import { setFaro } from '@/lib/faro'
 
 const FARO_IDLE_TIMEOUT_MS = 4000
 
+function scheduleFaro(load: () => void) {
+  if (typeof window.requestIdleCallback === 'function') {
+    const handle = window.requestIdleCallback(load, { timeout: FARO_IDLE_TIMEOUT_MS })
+    return () => window.cancelIdleCallback(handle)
+  }
+
+  const handle = window.setTimeout(load, FARO_IDLE_TIMEOUT_MS)
+  return () => window.clearTimeout(handle)
+}
+
 export function FaroInit() {
   useEffect(() => {
     if (process.env.NODE_ENV !== 'production') return
 
     let cancelled = false
-    let idleHandle: number | undefined
-    let timerHandle: number | undefined
+    let cancelScheduledLoad: (() => void) | undefined
 
     const loadFaro = () => {
       if (cancelled) return
@@ -34,11 +43,7 @@ export function FaroInit() {
     }
 
     const schedule = () => {
-      if (typeof window.requestIdleCallback === 'function') {
-        idleHandle = window.requestIdleCallback(loadFaro, { timeout: FARO_IDLE_TIMEOUT_MS })
-      } else {
-        timerHandle = window.setTimeout(loadFaro, FARO_IDLE_TIMEOUT_MS)
-      }
+      cancelScheduledLoad = scheduleFaro(loadFaro)
     }
 
     if (document.readyState === 'complete') {
@@ -50,8 +55,7 @@ export function FaroInit() {
     return () => {
       cancelled = true
       window.removeEventListener('load', schedule)
-      if (idleHandle !== undefined) window.cancelIdleCallback?.(idleHandle)
-      if (timerHandle !== undefined) window.clearTimeout(timerHandle)
+      cancelScheduledLoad?.()
     }
   }, [])
 

@@ -61,4 +61,18 @@ describe('NearbyShopRow distance label', () => {
       unmount()
     }
   })
+
+  test('renders an interactive button inside the list item', () => {
+    render(
+      <ul>
+        <NearbyShopRow shop={makeShop()} />
+      </ul>,
+    )
+    const item = screen.getByRole('listitem')
+    const button = screen.getByRole('button', { name: /Test Shop/ })
+    expect(item.tagName).toBe('LI')
+    expect(item).not.toHaveAttribute('role')
+    expect(button.tagName).toBe('BUTTON')
+    expect(item).toContainElement(button)
+  })
 })

@@ -2,10 +2,12 @@
 
 import Link from 'next/link'
 import ShareLink from './ShareLink'
+import { useBrowserOrigin } from './useBrowserOrigin'
 import { useOwnProfile } from '@/hooks'
 
 export default function ShareProfileCard() {
   const { profile, loading } = useOwnProfile()
+  const origin = useBrowserOrigin()
 
   if (loading || !profile) return null
 
@@ -20,7 +22,7 @@ export default function ShareProfileCard() {
         </p>
       </div>
       {profile.is_public ? (
-        <ShareLink url={`${window.location.origin}/u/${profile.user_id}`} />
+        origin && <ShareLink url={`${origin}/u/${profile.user_id}`} />
       ) : (
         <Link
           href="/account/settings"

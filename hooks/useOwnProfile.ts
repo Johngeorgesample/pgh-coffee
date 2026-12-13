@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useJsonResource } from './useJsonResource'
 
 export interface Profile {
   user_id: string
@@ -10,23 +10,6 @@ export interface Profile {
 // Loads the signed-in user's own profile from /api/profiles. `profile` is null
 // while loading, on error, or when the user has no profile row yet.
 export function useOwnProfile() {
-  const [profile, setProfile] = useState<Profile | null>(null)
-  const [loading, setLoading] = useState(true)
-  const [error, setError] = useState<string | null>(null)
-
-  useEffect(() => {
-    fetch('/api/profiles')
-      .then((res) => {
-        if (!res.ok) throw new Error(`Failed to load profile: ${res.status}`)
-        return res.json()
-      })
-      .then((data: Profile | null) => setProfile(data))
-      .catch((err) => {
-        console.error('Failed to load profile:', err)
-        setError('Could not load your profile.')
-      })
-      .finally(() => setLoading(false))
-  }, [])
-
-  return { profile, setProfile, loading, error }
+  const { data: profile, setData: setProfile, loading, error } = useJsonResource<Profile | null>('/api/profiles')
+  return { profile, setProfile, loading, error: error ? 'Could not load your profile.' : null }
 }

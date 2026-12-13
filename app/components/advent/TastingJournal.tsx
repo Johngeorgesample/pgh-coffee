@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { Check } from 'lucide-react'
 import { useAuth } from '@/app/components/AuthProvider'
 import { adventCoffeeId, JOURNAL_LIMITS } from '@/data/advent'
@@ -86,20 +86,28 @@ export default function TastingJournal({ day, step, notes, returnTo }: { day: nu
   const track = useAnalytics()
   const triedPending = useRef(false)
 
-  const write = (patch: Partial<Entry>) =>
+  const write = useCallback((patch: Partial<Entry>) => {
     setEntry(prev => {
       const next = { ...prev, ...patch }
       storageSet(storageKey(day), JSON.stringify(next))
       return next
     })
+  }, [day])
+  const userId = user?.id
 
   // The draft is kept for signed-out visitors too, so the sign-up round trip
   // the CTA sends them on doesn't throw away the cup they just scored.
   useEffect(() => {
     const local = readEntry(day)
     setEntry(local)
-    if (user && !local.pending) findSaved(day).then(saved => saved && write(fromSaved(saved)))
-  }, [day, user?.id])
+    if (!userId || local.pending) return
+
+    let active = true
+    findSaved(day).then(saved => {
+      if (active && saved) write(fromSaved(saved))
+    })
+    return () => { active = false }
+  }, [day, userId, write])
 
   const set = (patch: Partial<Entry>) => {
     setJustSaved(false)
