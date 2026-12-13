@@ -17,11 +17,14 @@ type NewsCardProps = {
   showShop?: boolean
 }
 
+const MONTH_DAY_FORMATTER = new Intl.DateTimeFormat('en-US', { month: 'short', day: 'numeric' })
+const MONTH_DAY_YEAR_FORMATTER = new Intl.DateTimeFormat('en-US', { month: 'short', day: 'numeric', year: 'numeric' })
+
 const postedOn = (ymd?: string | null) => {
   if (!ymd) return null
   const date = parseYMDLocal(ymd)
-  const year = date.getFullYear() === new Date().getFullYear() ? undefined : 'numeric'
-  return new Intl.DateTimeFormat('en-US', { month: 'short', day: 'numeric', year }).format(date)
+  const formatter = date.getFullYear() === new Date().getFullYear() ? MONTH_DAY_FORMATTER : MONTH_DAY_YEAR_FORMATTER
+  return formatter.format(date)
 }
 
 const useOpenNews = (item: NewsItem) => {

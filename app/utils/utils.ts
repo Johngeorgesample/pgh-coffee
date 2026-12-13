@@ -51,10 +51,9 @@ export const parseYMDLocal = (ymd: string) => {
   return new Date(y, m - 1, d)
 }
 
-export const fmtYMD = (ymd?: string) =>
-  ymd
-    ? new Intl.DateTimeFormat(undefined, { dateStyle: 'short' }).format(parseYMDLocal(ymd))
-    : ''
+const SHORT_DATE_FORMATTER = new Intl.DateTimeFormat(undefined, { dateStyle: 'short' })
+
+export const fmtYMD = (ymd?: string) => (ymd ? SHORT_DATE_FORMATTER.format(parseYMDLocal(ymd)) : '')
 
 /**
  * Checks if a date is in the past.

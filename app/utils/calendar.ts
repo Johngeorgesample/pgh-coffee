@@ -17,8 +17,13 @@ const nextDay = (ymd: string) => {
 
 const toUTCStamp = (date: Date) => date.toISOString().replace(/[-:]/g, '').split('.')[0] + 'Z'
 
+const EASTERN_OFFSET_FORMATTER = new Intl.DateTimeFormat('en-US', {
+  timeZone: 'America/New_York',
+  timeZoneName: 'longOffset',
+})
+
 const easternOffset = (ymd: string) =>
-  new Intl.DateTimeFormat('en-US', { timeZone: 'America/New_York', timeZoneName: 'longOffset' })
+  EASTERN_OFFSET_FORMATTER
     .formatToParts(new Date(`${ymd}T12:00:00Z`))
     .find(part => part.type === 'timeZoneName')!.value.slice(3)
 
