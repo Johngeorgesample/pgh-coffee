@@ -10,6 +10,7 @@
     "start": "next start",
     "prelint": "node scripts/preflight.mjs",
     "lint": "oxlint",
+    "pretypecheck": "node scripts/preflight.mjs",
     "typecheck": "tsc --noEmit",
     "pretest": "node scripts/preflight.mjs",
     "test": "vitest",
