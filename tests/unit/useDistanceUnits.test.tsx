@@ -2,15 +2,20 @@ import { act, render, screen } from '@testing-library/react'
 import { renderToString } from 'react-dom/server'
 import { beforeEach, describe, expect, it } from 'vitest'
 import { useDistanceUnits } from '@/hooks/useDistanceUnits'
-import { DEFAULT_UNITS, DISTANCE_UNITS, DISTANCE_UNITS_STORAGE_KEY } from '@/types/unit-types'
+import { DEFAULT_UNITS, DISTANCE_UNITS, DISTANCE_UNITS_STORAGE_KEY, TUnits } from '@/types/unit-types'
+
+let renderedUnits: TUnits[] = []
 
 function UnitsProbe() {
-  return <span>{useDistanceUnits()}</span>
+  const units = useDistanceUnits()
+  renderedUnits.push(units)
+  return <span>{units}</span>
 }
 
 describe('useDistanceUnits', () => {
   beforeEach(() => {
     window.localStorage.clear()
+    renderedUnits = []
   })
 
   it('uses the default unit on server render', () => {
@@ -21,6 +26,7 @@ describe('useDistanceUnits', () => {
   it('reads stored units synchronously on the client and responds to storage events', () => {
     window.localStorage.setItem(DISTANCE_UNITS_STORAGE_KEY, DISTANCE_UNITS.Meters)
     render(<UnitsProbe />)
+    expect(renderedUnits[0]).toBe(DISTANCE_UNITS.Meters)
     expect(screen.getByText(DISTANCE_UNITS.Meters)).toBeInTheDocument()
 
     window.localStorage.setItem(DISTANCE_UNITS_STORAGE_KEY, DISTANCE_UNITS.Miles)
