@@ -36,6 +36,8 @@ export interface DbShop {
   description?: string | null
   is_verified?: boolean
   permanently_closed?: boolean
+  owner_note?: string | null
+  owner_note_updated_at?: string | null
 }
 
 // The roaster a shop serves, plus whether it's the shop's own in-house roaster.
@@ -66,6 +68,8 @@ export interface TShop {
     description?: string | null
     verified?: boolean
     permanentlyClosed?: boolean
+    ownerNote?: string
+    ownerNoteUpdatedAt?: string
     selected?: boolean
   }
   geometry: {

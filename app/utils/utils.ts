@@ -31,6 +31,8 @@ const toFeature = (shop: DbShop): TShop => ({
     description: shop.description ?? undefined,
     verified: Boolean(withCompanyVerification(shop).is_verified),
     permanentlyClosed: shop.permanently_closed ?? undefined,
+    ownerNote: shop.owner_note ?? undefined,
+    ownerNoteUpdatedAt: shop.owner_note_updated_at ?? undefined,
   },
   geometry: {
     type: 'Point',

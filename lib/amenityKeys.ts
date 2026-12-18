@@ -20,6 +20,7 @@ export const AMENITY_KEYS = [
   'card_only',
   'restroom',
   'no_restroom',
+  'drive_thru',
 ] as const
 
 export type AmenityKey = (typeof AMENITY_KEYS)[number]
