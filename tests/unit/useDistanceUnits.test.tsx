@@ -1,7 +1,7 @@
 import { act, render, screen } from '@testing-library/react'
 import { renderToString } from 'react-dom/server'
 import { beforeEach, describe, expect, it } from 'vitest'
-import { useDistanceUnits } from '@/hooks/useDistanceUnits'
+import { setDistanceUnits, useDistanceUnits } from '@/hooks/useDistanceUnits'
 import { DEFAULT_UNITS, DISTANCE_UNITS, DISTANCE_UNITS_STORAGE_KEY, TUnits } from '@/types/unit-types'
 
 let renderedUnits: TUnits[] = []
@@ -34,5 +34,17 @@ describe('useDistanceUnits', () => {
       window.dispatchEvent(new StorageEvent('storage', { key: DISTANCE_UNITS_STORAGE_KEY }))
     })
     expect(screen.getByText(DISTANCE_UNITS.Miles)).toBeInTheDocument()
+  })
+
+  it('persists and notifies same-tab subscribers via setDistanceUnits', () => {
+    render(<UnitsProbe />)
+    expect(screen.getByText(DEFAULT_UNITS)).toBeInTheDocument()
+
+    act(() => {
+      setDistanceUnits(DISTANCE_UNITS.Meters)
+    })
+
+    expect(window.localStorage.getItem(DISTANCE_UNITS_STORAGE_KEY)).toBe(DISTANCE_UNITS.Meters)
+    expect(screen.getByText(DISTANCE_UNITS.Meters)).toBeInTheDocument()
   })
 })

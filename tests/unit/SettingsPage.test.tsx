@@ -1,5 +1,6 @@
 import { describe, it, expect, beforeEach } from 'vitest'
-import { render, screen, waitFor } from '@testing-library/react'
+import { fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { renderToString } from 'react-dom/server'
 import Settings from '@/app/settings/page'
 
 describe('Settings page', () => {
@@ -52,5 +53,22 @@ describe('Settings page', () => {
       expect(screen.getByText('Miles')).toBeInTheDocument()
     })
     expect(screen.queryByText('kilometers')).toBeNull()
+  })
+
+  it('renders the default unit during server render and updates storage when saved', async () => {
+    window.localStorage.setItem('distanceUnits', 'Meters')
+    expect(renderToString(<Settings />)).toContain('Miles')
+
+    render(<Settings />)
+    expect(screen.getByText('Meters')).toBeInTheDocument()
+
+    fireEvent.click(screen.getByRole('button', { name: 'Update distance units' }))
+    fireEvent.click(await screen.findByLabelText('Miles'))
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }))
+
+    await waitFor(() => {
+      expect(screen.getByText('Miles')).toBeInTheDocument()
+    })
+    expect(window.localStorage.getItem('distanceUnits')).toBe('Miles')
   })
 })
