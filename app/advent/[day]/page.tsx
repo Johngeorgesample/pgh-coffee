@@ -21,8 +21,7 @@ const resolveDay = async (params: Props['params']) => {
 const resolveOrder = async (searchParams: Props['searchParams']) => findOrder((await searchParams).order)
 
 export async function generateMetadata({ params, searchParams }: Props) {
-  const entry = await resolveDay(params)
-  const order = await resolveOrder(searchParams)
+  const [entry, order] = await Promise.all([resolveDay(params), resolveOrder(searchParams)])
   const step = stepOf(order, entry.day)
   const title = `Day ${step} | Pittsburgh coffee advent calendar`
   const description = `Day ${step} of the Pittsburgh coffee advent calendar: one jar from a Pittsburgh roaster. Open it to see what's inside.`
@@ -41,8 +40,7 @@ export async function generateMetadata({ params, searchParams }: Props) {
 }
 
 export default async function AdventDayPage({ params, searchParams }: Props) {
-  const entry = await resolveDay(params)
-  const order = await resolveOrder(searchParams)
+  const [entry, order] = await Promise.all([resolveDay(params), resolveOrder(searchParams)])
   const step = stepOf(order, entry.day)
   const roaster = entry.roasterSlug ? await getRoasterBySlug(entry.roasterSlug) : null
 

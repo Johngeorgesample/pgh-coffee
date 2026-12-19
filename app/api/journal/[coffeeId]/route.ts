@@ -47,8 +47,7 @@ async function saveCup(supabase: Awaited<ReturnType<typeof createClient>>, userI
 }
 
 async function handlePUT(request: Request, props: { params: Promise<{ coffeeId: string }> }) {
-  const { coffeeId } = await props.params
-  const supabase = await createClient()
+  const [{ coffeeId }, supabase] = await Promise.all([props.params, createClient()])
   const { data: { user } } = await supabase.auth.getUser()
   if (!user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
   if (!findAdventDayByCoffeeId(coffeeId)) return badRequest('Unknown coffee')
