@@ -1,9 +1,10 @@
 'use client'
 
-import { useState, useEffect } from 'react'
+import { useState } from 'react'
 import dynamic from 'next/dynamic'
 import { Heart } from 'lucide-react'
 import { useAnalytics } from '@/hooks'
+import { useJsonResource } from '@/hooks/useJsonResource'
 import FavoriteToast from './FavoriteToast'
 import { useAuth } from './AuthProvider'
 
@@ -14,41 +15,24 @@ interface FavoriteButtonProps {
   shopName: string
 }
 
+type FavoriteRecord = { shop?: { uuid?: string } | null }
+
 export default function FavoriteButton({ shopUUID, shopName }: FavoriteButtonProps) {
   const { user, loading: authLoading } = useAuth()
   const plausible = useAnalytics()
-  const [isFavorited, setIsFavorited] = useState(false)
-  const [isLoading, setIsLoading] = useState(true)
+  const favoritesUrl = !authLoading && user ? '/api/favorites' : null
+  const {
+    data: favorites,
+    loading: favoritesLoading,
+    setData: setFavorites,
+  } = useJsonResource<FavoriteRecord[]>(favoritesUrl, { key: user?.id })
+  const [isSaving, setIsSaving] = useState(false)
   const [showToast, setShowToast] = useState(false)
   const [showLoginModal, setShowLoginModal] = useState(false)
   const [justAdded, setJustAdded] = useState(false)
 
-  useEffect(() => {
-    const checkFavoriteStatus = async () => {
-      if (!user) {
-        setIsFavorited(false)
-        setIsLoading(false)
-        return
-      }
-
-      try {
-        const response = await fetch('/api/favorites')
-        if (response.ok) {
-          const favorites = await response.json()
-          const isFav = favorites.some((fav: { shop: { uuid: string } }) => fav.shop?.uuid === shopUUID)
-          setIsFavorited(isFav)
-        }
-      } catch (error) {
-        console.error('Error checking favorite status:', error)
-      } finally {
-        setIsLoading(false)
-      }
-    }
-
-    if (!authLoading) {
-      checkFavoriteStatus()
-    }
-  }, [shopUUID, user, authLoading])
+  const isFavorited = Array.isArray(favorites) && favorites.some(fav => fav.shop?.uuid === shopUUID)
+  const isLoading = authLoading || favoritesLoading || isSaving
 
   const handleToggle = async () => {
     if (!user) {
@@ -56,22 +40,29 @@ export default function FavoriteButton({ shopUUID, shopName }: FavoriteButtonPro
       return
     }
 
-    setIsLoading(true)
+    setIsSaving(true)
     const wasAlreadyFavorited = isFavorited
+    const targetShopUUID = shopUUID
+    const targetShopName = shopName
 
     try {
-      const method = isFavorited ? 'DELETE' : 'POST'
+      const method = wasAlreadyFavorited ? 'DELETE' : 'POST'
       const response = await fetch('/api/favorites', {
         method,
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ shopUUID }),
+        body: JSON.stringify({ shopUUID: targetShopUUID }),
       })
 
       if (response.ok) {
-        const newState = !isFavorited
-        setIsFavorited(newState)
+        const newState = !wasAlreadyFavorited
+        setFavorites(prev => {
+          const list = Array.isArray(prev) ? prev : []
+          return newState
+            ? [...list.filter(fav => fav.shop?.uuid !== targetShopUUID), { shop: { uuid: targetShopUUID } }]
+            : list.filter(fav => fav.shop?.uuid !== targetShopUUID)
+        })
         plausible('favorite', {
-          props: { shopName, shopUUID, status: newState },
+          props: { shopName: targetShopName, shopUUID: targetShopUUID, status: newState },
         })
         if (!wasAlreadyFavorited) {
           setShowToast(true)
@@ -81,7 +72,7 @@ export default function FavoriteButton({ shopUUID, shopName }: FavoriteButtonPro
     } catch (error) {
       console.error('Error toggling favorite:', error)
     } finally {
-      setIsLoading(false)
+      setIsSaving(false)
     }
   }
 

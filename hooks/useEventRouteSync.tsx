@@ -1,9 +1,11 @@
 import { useEffect } from 'react'
 import { useParams, usePathname, useSearchParams } from 'next/navigation'
 import usePanelStore from '@/stores/panelStore'
+import type { EventCardData } from '@/app/components/EventCard'
 import { EventDetails } from '@/app/components/EventDetails'
 import { Events } from '@/app/components/Events'
 import { clearOwnPanel } from './clearOwnPanel'
+import { useJsonResource } from './useJsonResource'
 
 /**
  * Syncs the panel from the events routes: `/events/{slug}` opens a single event,
@@ -19,19 +21,14 @@ export const useEventRouteSync = () => {
 
   const onEventRoute = pathname.startsWith('/events/')
   const hasEventsList = searchParams.has('events')
+  const eventUrl = onEventRoute && slug ? `/api/events/by-slug/${encodeURIComponent(slug)}` : null
+  const { data: event, error } = useJsonResource<EventCardData>(eventUrl)
 
   useEffect(() => {
-    if (onEventRoute && slug) {
-      const controller = new AbortController()
-      fetch(`/api/events/by-slug/${encodeURIComponent(slug)}`, { signal: controller.signal })
-        .then(res => (res.ok ? res.json() : Promise.reject(new Error('Event not found'))))
-        .then(event => {
-          if (!controller.signal.aborted) setPanelContent(<EventDetails event={event} />, 'event')
-        })
-        .catch(error => {
-          if (!controller.signal.aborted) console.error(error)
-        })
-      return () => controller.abort()
+    if (eventUrl) {
+      if (event) setPanelContent(<EventDetails event={event} />, 'event')
+      else if (error) console.error(error)
+      return
     }
 
     if (hasEventsList) {
@@ -40,5 +37,5 @@ export const useEventRouteSync = () => {
     }
 
     clearOwnPanel('event', 'events')
-  }, [slug, onEventRoute, hasEventsList, setPanelContent])
+  }, [eventUrl, event, error, hasEventsList, setPanelContent])
 }

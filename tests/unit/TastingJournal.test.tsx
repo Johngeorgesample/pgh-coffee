@@ -1,5 +1,6 @@
+import { StrictMode } from 'react'
 import { describe, it, expect, beforeEach, vi } from 'vitest'
-import { render, screen, cleanup, fireEvent, waitFor } from '@testing-library/react'
+import { act, render, screen, cleanup, fireEvent, waitFor } from '@testing-library/react'
 import TastingJournal from '@/app/components/advent/TastingJournal'
 
 global.fetch = vi.fn().mockResolvedValue({ ok: true })
@@ -163,5 +164,69 @@ describe('TastingJournal', () => {
     expect(JSON.parse(localStorage.getItem('journal:advent-2026-1')!)).toMatchObject({ heard: false })
     fireEvent.click(screen.getByLabelText('No'))
     expect(JSON.parse(localStorage.getItem('journal:advent-2026-1')!)).toMatchObject({ heard: null })
+  })
+
+  it('aborts an in-flight saved-cup lookup on unmount and ignores late responses', async () => {
+    let resolveFetch!: (res: Response) => void
+    vi.mocked(fetch).mockImplementationOnce(() => new Promise(resolve => { resolveFetch = resolve }))
+    auth.user = { id: 'u1' }
+
+    const { unmount } = renderJournal()
+    const [url, init] = vi.mocked(fetch).mock.calls.at(-1)!
+    expect(url).toBe('/api/journal')
+    expect(init?.signal).toBeInstanceOf(AbortSignal)
+
+    unmount()
+    expect(init?.signal?.aborted).toBe(true)
+
+    await act(async () => {
+      resolveFetch(Response.json([{ coffee_id: 'advent-2026-1', rating: 5, tasted: ['Cocoa'], method: 'Espresso', body: null, heard_of_roaster: null }]))
+    })
+    expect(localStorage.getItem('journal:advent-2026-1')).toBeNull()
+  })
+
+  it('does not overwrite local edits with a slower saved-cup response', async () => {
+    let resolveFetch!: (res: Response) => void
+    vi.mocked(fetch).mockImplementationOnce(() => new Promise(resolve => { resolveFetch = resolve }))
+    auth.user = { id: 'u1' }
+
+    renderJournal()
+    fireEvent.click(screen.getByRole('button', { name: '5 out of 5' }))
+
+    await act(async () => {
+      resolveFetch(Response.json([{ coffee_id: 'advent-2026-1', rating: 2, tasted: [], method: null, body: null, heard_of_roaster: null }]))
+    })
+
+    expect(screen.getByRole('button', { name: '5 out of 5' })).toHaveAttribute('aria-pressed', 'true')
+    expect(JSON.parse(localStorage.getItem('journal:advent-2026-1')!)).toMatchObject({ rating: 5, logged: false })
+  })
+
+  it('completes a pending save once under StrictMode and clears pending storage if unmounted mid-save', async () => {
+    localStorage.setItem(
+      'journal:advent-2026-1',
+      JSON.stringify({ rating: 4, tasted: ['Cocoa'], method: 'Espresso', body: '', heard: null, logged: false, pending: true }),
+    )
+    auth.user = { id: 'u1' }
+
+    let resolvePut!: (res: Response) => void
+    vi.mocked(fetch).mockImplementationOnce(() => new Promise(resolve => { resolvePut = resolve }))
+
+    const { unmount } = render(
+      <StrictMode>
+        <TastingJournal day={1} step={1} notes={['Red apple', 'Cocoa']} returnTo="/advent/1" />
+      </StrictMode>,
+    )
+
+    await waitFor(() =>
+      expect(fetch).toHaveBeenCalledWith('/api/journal/advent-2026-1', expect.objectContaining({ method: 'PUT' })),
+    )
+    expect(plausible.mock.calls.filter(([event]) => event === 'AdventSaveAuthCompleted')).toHaveLength(1)
+
+    unmount()
+    await act(async () => {
+      resolvePut({ ok: true } as Response)
+    })
+
+    expect(JSON.parse(localStorage.getItem('journal:advent-2026-1')!)).toMatchObject({ rating: 4, logged: true, pending: false })
   })
 })

@@ -20,3 +20,20 @@ it.each([
   expect(await screen.findByRole('alert')).toHaveTextContent(`Couldn’t load ${name}`)
   expect(json).not.toHaveBeenCalled()
 })
+
+it('requests events with no-store cache mode and aborts feed requests on unmount', () => {
+  const fetchMock = vi.fn<typeof fetch>().mockReturnValue(new Promise(() => {}))
+  vi.stubGlobal('fetch', fetchMock)
+
+  const eventsView = render(<Events />)
+  expect(fetchMock).toHaveBeenCalledWith('/api/events', expect.objectContaining({ cache: 'no-store', signal: expect.any(AbortSignal) }))
+  const eventsSignal = fetchMock.mock.calls[0][1]?.signal
+  eventsView.unmount()
+  expect(eventsSignal?.aborted).toBe(true)
+
+  const newsView = render(<News />)
+  expect(fetchMock).toHaveBeenCalledWith('/api/updates', expect.objectContaining({ signal: expect.any(AbortSignal) }))
+  const newsSignal = fetchMock.mock.calls[1][1]?.signal
+  newsView.unmount()
+  expect(newsSignal?.aborted).toBe(true)
+})
