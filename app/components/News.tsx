@@ -1,31 +1,14 @@
 'use client'
 
-import { useEffect, useState } from 'react'
+import { useJsonResource } from '@/hooks/useJsonResource'
 import { parseYMDLocal } from '@/app/utils/utils'
 import { NewsCard } from '@/app/components/NewsCard'
 import { NewsItem } from '@/types/news-types'
 
-const fetchUpdates = async (signal: AbortSignal) => {
-  const response = await fetch('/api/updates', { signal })
-  if (!response.ok) throw new Error(`Unable to load news (${response.status})`)
-  return (await response.json()) as NewsItem[]
-}
-
 export const News = () => {
-  const [updates, setUpdates] = useState<NewsItem[]>([])
-  const [failed, setFailed] = useState(false)
-
-  useEffect(() => {
-    const controller = new AbortController()
-    fetchUpdates(controller.signal)
-      .then(data => {
-        if (!controller.signal.aborted) setUpdates(data)
-      })
-      .catch(() => {
-        if (!controller.signal.aborted) setFailed(true)
-      })
-    return () => controller.abort()
-  }, [])
+  const { data, error } = useJsonResource<NewsItem[]>('/api/updates')
+  const updates = Array.isArray(data) ? data : []
+  const failed = error !== null
 
   // Show newest first and put undated items last.
   const items = [...updates].sort((a, b) => {

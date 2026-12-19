@@ -6,6 +6,7 @@ import { useAuth } from '@/app/components/AuthProvider'
 import { adventCoffeeId, JOURNAL_LIMITS } from '@/data/advent'
 import { storageGet, storageSet } from '@/app/utils/storage'
 import { useAnalytics } from '@/hooks'
+import { useJsonResource } from '@/hooks/useJsonResource'
 import SaveCupDialog from './SaveCupDialog'
 import Field from './tasting-journal/Field'
 import HeardOfRoaster from './tasting-journal/HeardOfRoaster'
@@ -24,12 +25,6 @@ const EMPTY: Entry = { rating: 0, tasted: [], method: '', body: '', heard: null,
 export type SavedCup = { coffee_id: string; rating: number; tasted: string[]; method: string | null; body: string | null; heard_of_roaster: boolean | null }
 
 const fromSaved = (cup: SavedCup) => ({ rating: cup.rating, tasted: cup.tasted, method: cup.method ?? '', body: cup.body ?? '', heard: cup.heard_of_roaster ?? null, logged: true, pending: false })
-
-const findSaved = (day: number) =>
-  fetch('/api/journal')
-    .then(res => (res.ok ? res.json() : []))
-    .then((cups: SavedCup[]) => cups.find(cup => cup.coffee_id === adventCoffeeId(day)))
-    .catch(() => undefined)
 
 const putCup = ({ rating, tasted, method, body, heard }: Entry, day: number) =>
   fetch(`/api/journal/${adventCoffeeId(day)}`, {
@@ -78,13 +73,24 @@ const saveClass = `disabled:cursor-not-allowed disabled:opacity-50 disabled:shad
 export default function TastingJournal({ day, step, notes, returnTo }: { day: number; step: number; notes: string[]; returnTo: string }) {
   const { user } = useAuth()
   const [entry, setEntry] = useState(EMPTY)
+  const [savedLoadTarget, setSavedLoadTarget] = useState<{ day: number; userId: string } | null>(null)
   const [justSaved, setJustSaved] = useState(false)
   const [justTicked, setJustTicked] = useState<string | null>(null)
   const [asking, setAsking] = useState(false)
   const confirmationSent = useRef(false)
   const [failed, setFailed] = useState(false)
   const track = useAnalytics()
-  const triedPending = useRef(false)
+  const triedPendingDay = useRef<number | null>(null)
+  const editedDay = useRef<number | null>(null)
+  const activeDayRef = useRef<number | null>(day)
+  const userId = user?.id
+
+  useEffect(() => {
+    activeDayRef.current = day
+    return () => {
+      activeDayRef.current = null
+    }
+  }, [day])
 
   const write = useCallback((patch: Partial<Entry>) => {
     setEntry(prev => {
@@ -93,39 +99,50 @@ export default function TastingJournal({ day, step, notes, returnTo }: { day: nu
       return next
     })
   }, [day])
-  const userId = user?.id
 
   // The draft is kept for signed-out visitors too, so the sign-up round trip
   // the CTA sends them on doesn't throw away the cup they just scored.
   useEffect(() => {
     const local = readEntry(day)
+    editedDay.current = null
     setEntry(local)
-    if (!userId || local.pending) return
+    setSavedLoadTarget(userId && !local.pending ? { day, userId } : null)
+  }, [day, userId])
 
-    let active = true
-    findSaved(day).then(saved => {
-      if (active && saved) write(fromSaved(saved))
-    })
-    return () => { active = false }
-  }, [day, userId, write])
+  const shouldLoadSaved = savedLoadTarget?.day === day && savedLoadTarget?.userId === userId
+  const { data: savedCups } = useJsonResource<SavedCup[]>(shouldLoadSaved ? '/api/journal' : null, { key: userId })
+
+  useEffect(() => {
+    if (!shouldLoadSaved || !Array.isArray(savedCups) || editedDay.current === day) return
+    const saved = savedCups.find(cup => cup.coffee_id === adventCoffeeId(day))
+    if (saved) write(fromSaved(saved))
+  }, [shouldLoadSaved, savedCups, day, write])
 
   const set = (patch: Partial<Entry>) => {
+    editedDay.current = day
     setJustSaved(false)
     setFailed(false)
     write({ ...patch, logged: false })
   }
 
-  const save = async (via: string) => {
-    const ok = await putCup(entry, day)
+  const saveCup = useCallback(async (snapshot: Entry, targetDay: number, via: string) => {
+    const ok = await putCup(snapshot, targetDay)
+    if (activeDayRef.current !== targetDay) {
+      if (ok) {
+        storageSet(storageKey(targetDay), JSON.stringify({ ...snapshot, logged: true, pending: false }))
+        track('AdventCupSaved', { props: cupProps(targetDay, snapshot, via) })
+      }
+      return
+    }
     setFailed(!ok)
     if (!ok) return
-    track('AdventCupSaved', { props: cupProps(day, entry, via) })
+    track('AdventCupSaved', { props: cupProps(targetDay, snapshot, via) })
     setJustSaved(true)
     write({ logged: true, pending: false })
-  }
+  }, [track, write])
 
   const saveFromButton = () => {
-    if (!entry.logged) save('button')
+    if (!entry.logged) void saveCup(entry, day, 'button')
   }
 
   const askToSave = () => {
@@ -134,16 +151,12 @@ export default function TastingJournal({ day, step, notes, returnTo }: { day: nu
     setAsking(true)
   }
 
-  const savePending = () => {
-    track('AdventSaveAuthCompleted', { props: { jar: day } })
-    save('auth')
-  }
-
   useEffect(() => {
-    if (!user || !entry.pending || triedPending.current) return
-    triedPending.current = true
-    savePending()
-  })
+    if (!userId || !entry.pending || triedPendingDay.current === day) return
+    triedPendingDay.current = day
+    track('AdventSaveAuthCompleted', { props: { jar: day } })
+    void saveCup(entry, day, 'auth')
+  }, [userId, entry, day, track, saveCup])
 
   const toggleTasted = (note: string) => {
     setJustTicked(note)

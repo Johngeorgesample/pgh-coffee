@@ -80,7 +80,7 @@ describe('FavoriteButton', () => {
 
       await waitFor(() => {
         // Should not call GET /api/favorites when user is not authenticated
-        expect(mockFetch).not.toHaveBeenCalledWith('/api/favorites')
+        expect(mockFetch).not.toHaveBeenCalled()
       })
     })
   })
@@ -102,7 +102,7 @@ describe('FavoriteButton', () => {
       render(<FavoriteButton {...defaultProps} />)
 
       await waitFor(() => {
-        expect(mockFetch).toHaveBeenCalledWith('/api/favorites')
+        expect(mockFetch).toHaveBeenCalledWith('/api/favorites', expect.objectContaining({ signal: expect.any(AbortSignal) }))
       })
     })
 
@@ -269,6 +269,40 @@ describe('FavoriteButton', () => {
           body: JSON.stringify({ shopUUID: 'test-uuid-123' }),
         }))
       })
+    })
+
+    it('aborts the in-flight favorites request on unmount', () => {
+      mockFetch.mockReturnValueOnce(new Promise(() => {}))
+
+      const { unmount } = render(<FavoriteButton {...defaultProps} />)
+      const signal = mockFetch.mock.calls[0][1]?.signal
+
+      expect(signal).toBeInstanceOf(AbortSignal)
+      expect(signal.aborted).toBe(false)
+      unmount()
+      expect(signal.aborted).toBe(true)
+    })
+
+    it('updates favorited state when shopUUID changes and clears it on sign-out', async () => {
+      mockFetch.mockResolvedValueOnce({
+        ok: true,
+        json: () => Promise.resolve([{ shop: { uuid: 'shop-a' } }]),
+      })
+
+      const { rerender } = render(<FavoriteButton shopUUID="shop-a" shopName="Shop A" />)
+      await waitFor(() => {
+        expect(screen.getByRole('button', { name: /favorited/i })).toBeInTheDocument()
+      })
+
+      rerender(<FavoriteButton shopUUID="shop-b" shopName="Shop B" />)
+      expect(screen.getByRole('button', { name: /^favorite$/i })).toBeInTheDocument()
+
+      rerender(<FavoriteButton shopUUID="shop-a" shopName="Shop A" />)
+      expect(screen.getByRole('button', { name: /favorited/i })).toBeInTheDocument()
+
+      mockUseAuth.mockReturnValue({ user: null, loading: false })
+      rerender(<FavoriteButton shopUUID="shop-a" shopName="Shop A" />)
+      expect(screen.getByRole('button', { name: /^favorite$/i })).toBeInTheDocument()
     })
   })
 

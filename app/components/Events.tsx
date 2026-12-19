@@ -1,30 +1,13 @@
 'use client'
 
-import { useEffect, useState } from 'react'
+import { useJsonResource } from '@/hooks/useJsonResource'
 import { EventCard, EventCardData } from './EventCard'
 import { isPast } from '@/app/utils/utils'
 
-const fetchEvents = async (signal: AbortSignal) => {
-  const res = await fetch('/api/events', { cache: 'no-store', signal })
-  if (!res.ok) throw new Error(`Unable to load events (${res.status})`)
-  return (await res.json()) as EventCardData[]
-}
-
 export const Events = () => {
-  const [events, setEvents] = useState<EventCardData[]>([])
-  const [failed, setFailed] = useState(false)
-
-  useEffect(() => {
-    const controller = new AbortController()
-    fetchEvents(controller.signal)
-      .then(data => {
-        if (!controller.signal.aborted) setEvents(data)
-      })
-      .catch(() => {
-        if (!controller.signal.aborted) setFailed(true)
-      })
-    return () => controller.abort()
-  }, [])
+  const { data, error } = useJsonResource<EventCardData[]>('/api/events', { cache: 'no-store' })
+  const events = Array.isArray(data) ? data : []
+  const failed = error !== null
 
   const upcomingEvents = events
     .filter(e => !e.event_date || !isPast(e.event_date))
