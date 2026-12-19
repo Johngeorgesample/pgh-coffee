@@ -1,11 +1,12 @@
 'use client'
 
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { ChevronRight } from 'lucide-react'
 import { MapPinIcon } from '@heroicons/react/24/outline'
 import { TShop } from '@/types/shop-types'
 import ShopPhoto from '@/app/components/ShopPhoto'
 import CafeTiles, { useShopInteractions } from '@/app/components/CafeTiles'
+import useShopsStore from '@/stores/coffeeShopsStore'
 
 const shortRoasterName = (name: string) => name.replace(/ Coffee$/, '')
 
@@ -80,9 +81,19 @@ export function partitionRoasterShops(shops: TShop[]) {
   }
 }
 
+function useMapShops(shops: TShop[]) {
+  const setOverrideShops = useShopsStore(s => s.setOverrideShops)
+  useEffect(() => {
+    setOverrideShops({ type: 'FeatureCollection', features: shops })
+    return () => setOverrideShops(null)
+  }, [shops, setOverrideShops])
+}
+
 export default function RoasterShops({ shops, roasterName }: { shops: TShop[]; roasterName: string }) {
   const [tab, setTab] = useState(0)
   const { own, partners } = partitionRoasterShops(shops)
+  const tabbed = own.length > 0 && partners.length > 0
+  useMapShops(tabbed ? [own, partners][tab] : shops)
 
   if (own.length === 0) return <PartnerCafes shops={partners} roasterName={roasterName} />
   if (partners.length === 0) return <CafeTiles shops={own} />

@@ -10,7 +10,6 @@ import RoasterShops, { partitionRoasterShops } from '@/app/components/RoasterSho
 import VerifiedBadge from '@/app/components/VerifiedBadge'
 import ClaimButton from '@/app/components/ClaimButton'
 import ShopPhoto from '@/app/components/ShopPhoto'
-import useShopsStore from '@/stores/coffeeShopsStore'
 import { formatDataToGeoJSON } from '../utils/utils'
 import { DbShop, TShop } from '@/types/shop-types'
 
@@ -33,20 +32,12 @@ interface TRoaster {
 }
 
 export const RoasterDetails = ({ slug }: { slug: string }) => {
-  const setOverrideShops = useShopsStore(s => s.setOverrideShops)
   const { data: roaster, loading } = useSeededFetch<TRoaster>(`roaster:${slug}`, `/api/roasters/${slug}`)
   const plausible = useAnalytics()
 
   useEffect(() => {
     if (roaster) plausible('RoasterView', { props: { roasterName: roaster.name, roasterSlug: slug } })
   }, [roaster, slug, plausible])
-
-  useEffect(() => {
-    if (roaster?.shops && roaster.shops.length > 0) {
-      setOverrideShops(formatDataToGeoJSON(roaster.shops))
-    }
-    return () => setOverrideShops(null)
-  }, [roaster, setOverrideShops])
 
   if (loading) {
     return (
