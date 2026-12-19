@@ -1,32 +1,17 @@
 'use client'
 
-import { useEffect, useState } from 'react'
-import { DEFAULT_UNITS, DISTANCE_UNITS_STORAGE_KEY, parseUnits, TUnits } from '@/types/unit-types'
+import { useState } from 'react'
+import { TUnits } from '@/types/unit-types'
+import { setDistanceUnits, useDistanceUnits } from '@/hooks/useDistanceUnits'
 import DistanceUnitsDialog from '@/app/settings/DistanceUnitsDialog'
-
-function LoadingState() {
-  return (
-    <p className="text-gray-400" aria-label="Loading settings">
-      Loading...
-    </p>
-  )
-}
 
 export default function Settings() {
   const [distanceUnitsDialogIsOpen, setDistanceUnitsDialogIsOpen] = useState(false)
-  const [unitFromLocalStorage, setUnitFromLocalStorage] = useState<TUnits>(DEFAULT_UNITS)
-  const [isLoading, setIsLoading] = useState(true)
-
-  useEffect(() => {
-    if (typeof window === 'undefined') return
-    setUnitFromLocalStorage(parseUnits(window.localStorage.getItem(DISTANCE_UNITS_STORAGE_KEY)))
-    setIsLoading(false)
-  }, [])
+  const unitFromLocalStorage = useDistanceUnits()
 
   const handleUnitChange = (newUnit: TUnits) => {
     try {
-      window.localStorage.setItem(DISTANCE_UNITS_STORAGE_KEY, newUnit)
-      setUnitFromLocalStorage(newUnit)
+      setDistanceUnits(newUnit)
     } catch (error) {
       console.error('Failed to save unit preference:', error)
     }
@@ -44,7 +29,7 @@ export default function Settings() {
             <div className="pt-6 sm:flex">
               <dt className="font-medium text-gray-900 sm:w-64 sm:flex-none sm:pr-6">Units for distance</dt>
               <dd className="mt-1 flex justify-between gap-x-6 sm:mt-0 sm:flex-auto">
-                {isLoading ? <LoadingState /> : <div className="text-gray-900">{unitFromLocalStorage}</div>}
+                <div className="text-gray-900">{unitFromLocalStorage}</div>
                 <button
                   aria-label="Update distance units"
                   className="font-semibold text-slate-700 hover:text-slate-500"
