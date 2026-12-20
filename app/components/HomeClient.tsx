@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from 'react'
 import { useRouter, usePathname, useSearchParams } from 'next/navigation'
-import { useShopRouteSync, useEventRouteSync, useNewsRouteSync, useRoasterRouteSync, useCompanyRouteSync, useNearRouteSync, useVisitsSync, useMediaQuery } from '@/hooks'
+import { useShopRouteSync, useEventRouteSync, useNewsRouteSync, useRoasterRouteSync, useCompanyRouteSync, useNearRouteSync, useVisitsSync, useSearchPanelSync, useMediaQuery } from '@/hooks'
 import { TShop } from '@/types/shop-types'
 import Panel from '@/app/components/Panel'
 import ShopSearch from './ShopSearch'
@@ -20,7 +20,6 @@ export default function HomeClient() {
   const fetchCoffeeShops = useShopsStore(s => s.fetchCoffeeShops)
   const currentShop = useShopsStore(s => s.currentShop)
   const setCurrentShop = useShopsStore(s => s.setCurrentShop)
-  const searchValue = useShopsStore(s => s.searchValue)
   const setSearchValue = useShopsStore(s => s.setSearchValue)
   const clearAmenityFilters = useShopsStore(s => s.clearAmenityFilters)
   const panelContent = usePanelStore(s => s.panelContent)
@@ -78,12 +77,7 @@ export default function HomeClient() {
   useURLNeighborhoodSync()
   useNearRouteSync()
   useVisitsSync()
-
-  useEffect(() => {
-    if (!searchValue) return
-
-    setPanelContent(<ShopSearch />, 'search')
-  }, [searchValue, currentShop, setPanelContent])
+  useSearchPanelSync()
 
   useEffect(() => {
     fetchCoffeeShops()
