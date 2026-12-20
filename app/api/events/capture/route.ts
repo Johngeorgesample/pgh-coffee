@@ -3,6 +3,7 @@ import { logger } from '@/lib/logger'
 import { getImageData, getSourceUrl, getAllShops, getAllRoasters, buildEntityContext, validateUUID, callAnthropicVision, getRoasterID } from '@/lib/capture'
 import { getClient } from '@/lib/supabase/server-client'
 import { withMetrics } from '@/lib/withMetrics'
+import { pittsburghToday } from '@/app/utils/hours'
 
 interface ExtractedEvent {
   shop_name: string
@@ -76,7 +77,7 @@ async function handlePOST(request: Request) {
       // A ticket or registration link beats the Instagram permalink the Shortcut sends.
       url: extracted.external_url ?? getSourceUrl(request),
       type: extracted.type,
-      post_date: new Date().toISOString().split('T')[0],
+      post_date: pittsburghToday(),
       event_date: extracted.event_date,
       start_time: extracted.start_time,
       end_time: extracted.end_time,

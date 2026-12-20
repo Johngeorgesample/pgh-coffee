@@ -1,5 +1,5 @@
-import { describe, it, expect } from 'vitest'
-import { HoursRow, formatTime, formatUpdatedDate, isOpenNow } from '@/app/utils/hours'
+import { describe, it, expect, vi, afterEach } from 'vitest'
+import { HoursRow, formatTime, formatUpdatedDate, isOpenNow, pittsburghToday } from '@/app/utils/hours'
 
 // day_of_week: 0=Sun .. 6=Sat
 const row = (day: number, opens: string, closes: string, spans = false): HoursRow => ({
@@ -60,5 +60,14 @@ describe('isOpenNow', () => {
     const rows = [row(5, '18:00:00', '00:00:00', true)] // Fri 6 PM – 12 AM
     expect(isOpenNow(rows, at(5, '19:00'))).toBe(true) // Fri 7 PM
     expect(isOpenNow(rows, at(6, '01:00'))).toBe(false) // Sat 1 AM — empty next-day slice
+  })
+})
+
+describe('pittsburghToday', () => {
+  afterEach(() => vi.useRealTimers())
+
+  it('returns the Pittsburgh date when UTC has already rolled over', () => {
+    vi.useFakeTimers({ now: new Date('2026-12-21T01:30:00Z') })
+    expect(pittsburghToday()).toBe('2026-12-20')
   })
 })
