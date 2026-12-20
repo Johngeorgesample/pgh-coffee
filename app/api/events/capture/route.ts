@@ -19,7 +19,7 @@ interface ExtractedEvent {
 }
 
 function buildPrompt(entityContext: string): string {
-  const year = new Date().getFullYear()
+  const today = pittsburghToday()
   return `This is an Instagram post from a Pittsburgh coffee shop or roaster announcing a specific event (class, tasting, pop-up, live music, etc.). Extract details and respond ONLY with valid JSON, no other text:
 {
   "shop_name": "coffee shop name shown or implied in the post",
@@ -27,7 +27,7 @@ function buildPrompt(entityContext: string): string {
   "roaster_uuid": "uuid from the ROASTERS list of the roaster hosting or presenting the event. Null if a roaster is only mentioned in passing, such as whose coffee will be served.",
   "title": "concise event title (e.g. Latte Art Class, Decaf Tasting, Holiday Pop-Up)",
   "description": "post body text, cleaned up and readable. Replace any first-person language (we, I, our, my) with the shop's name",
-  "event_date": "YYYY-MM-DD if a date is mentioned. If no year is shown, assume ${year}. Null if no date is mentioned.",
+  "event_date": "YYYY-MM-DD if a date is mentioned. Today is ${today}. If no year is shown, pick the year that puts the date closest to today. Null if no date is mentioned.",
   "start_time": "HH:MM in 24-hour time if a start time is mentioned, otherwise null",
   "end_time": "HH:MM in 24-hour time if an end time is mentioned, otherwise null",
   "external_url": "any ticket or registration link visible in the post, otherwise null",

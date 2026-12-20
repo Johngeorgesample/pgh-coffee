@@ -18,7 +18,7 @@ interface ExtractedUpdate {
 }
 
 function buildPrompt(entityContext: string): string {
-  const year = new Date().getFullYear()
+  const today = pittsburghToday()
   return `This is an Instagram post from a Pittsburgh coffee shop sharing a general update (new menu, hours change, opening, closure, new offering, etc.). Extract details and respond ONLY with valid JSON, no other text:
 {
   "shop_name": "coffee shop name shown or implied in the post",
@@ -26,7 +26,7 @@ function buildPrompt(entityContext: string): string {
   "roaster_uuid": "uuid from the ROASTERS list of the roaster this update is about. Null if a roaster is only mentioned in passing.",
   "title": "concise update title (e.g. Summer Menu Launch, New Hours, Temporary Closure)",
   "description": "post body text, cleaned up and readable. Replace any first-person language (we, I, our, my) with the shop's name",
-  "event_date": "YYYY-MM-DD if a relevant date is mentioned. If no year is shown, assume ${year}. Null if no date is mentioned.",
+  "event_date": "YYYY-MM-DD if a relevant date is mentioned. Today is ${today}. If no year is shown, pick the year that puts the date closest to today. Null if no date is mentioned.",
   "external_url": "any relevant link visible in the post such as a menu or ordering link, otherwise null",
   "type": "pick the single most relevant from: opening, closure, temporary closure, coming soon, seasonal, menu, offering",
   "tags": ["pick all relevant from: opening, closure, temporary closure, coming soon, seasonal, menu, offering"]
