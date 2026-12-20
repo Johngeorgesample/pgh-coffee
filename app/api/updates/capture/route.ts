@@ -3,6 +3,7 @@ import { logger } from '@/lib/logger'
 import { getImageData, getSourceUrl, getAllShops, getAllRoasters, buildEntityContext, validateUUID, callAnthropicVision, getRoasterID } from '@/lib/capture'
 import { getClient } from '@/lib/supabase/server-client'
 import { withMetrics } from '@/lib/withMetrics'
+import { pittsburghToday } from '@/app/utils/hours'
 
 interface ExtractedUpdate {
   shop_name: string
@@ -76,7 +77,7 @@ async function handlePOST(request: Request) {
       type: extracted.type,
       tags: extracted.tags,
       event_date: extracted.event_date,
-      post_date: new Date().toISOString().split('T')[0],
+      post_date: pittsburghToday(),
       shop_id: shop?.uuid ?? null,
       roaster_id: roasterId,
     }])

@@ -37,6 +37,8 @@ const PITTSBURGH_NOW_FORMATTER = new Intl.DateTimeFormat('en-US', {
   hourCycle: 'h23',
 })
 
+const PITTSBURGH_YMD_FORMATTER = new Intl.DateTimeFormat('en-CA', { timeZone: TZ })
+
 const UPDATED_DATE_FORMATTER = new Intl.DateTimeFormat('en-US', {
   timeZone: TZ,
   month: 'short',
@@ -71,3 +73,5 @@ export const isOpenNow = (rows: HoursRow[], now: PghTime): boolean => {
 
 // '2026-10-19T02:00:00Z' -> 'Oct 18' (the Pittsburgh date, not the UTC one)
 export const formatUpdatedDate = (iso: string): string => UPDATED_DATE_FORMATTER.format(new Date(iso))
+
+export const pittsburghToday = (): string => PITTSBURGH_YMD_FORMATTER.format(new Date())
