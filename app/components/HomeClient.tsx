@@ -80,10 +80,10 @@ export default function HomeClient() {
   useVisitsSync()
 
   useEffect(() => {
-    if (!searchValue) return
+    if (!searchValue || usePanelStore.getState().panelMode === 'search') return
 
     setPanelContent(<ShopSearch />, 'search')
-  }, [searchValue, currentShop, setPanelContent])
+  }, [searchValue, setPanelContent])
 
   useEffect(() => {
     fetchCoffeeShops()
