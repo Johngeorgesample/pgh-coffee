@@ -66,7 +66,7 @@ jobs:
   deploy:
     name: Apply migrations to Supabase
     needs: validate
-    if: github.event_name == 'push' || github.event_name == 'workflow_dispatch'
+    if: github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
     runs-on: ubuntu-latest
 
     # Never run two production DB migrations concurrently, and never cancel one in flight.
