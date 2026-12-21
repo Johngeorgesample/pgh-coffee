@@ -45,6 +45,7 @@ describe('Supabase migration guards', () => {
 
     expect(findForbiddenTransactionStatements("SELECT E'can\\'t'; COMMIT;")).toEqual(['COMMIT'])
     expect(findForbiddenTransactionStatements("SELECT 'C:\\'; SELECT 1;")).toEqual([])
+    expect(findForbiddenTransactionStatements('SELECT 1;\nEND;\nABORT;')).toEqual(['END', 'ABORT'])
   })
 
   test('rejects editing, renaming, or deleting already-merged migrations while allowing additions', () => {

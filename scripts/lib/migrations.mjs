@@ -108,13 +108,13 @@ export function validateMigrationFilename(filename) {
 
 /**
  * Flags top-level transaction control statements (`BEGIN;`, `START TRANSACTION;`,
- * `COMMIT;`, `ROLLBACK;`). Supabase CLI wraps each migration in a transaction
+ * `COMMIT;`, `END;`, `ROLLBACK;`, `ABORT;`). Supabase CLI wraps each migration in a transaction
  * automatically, so explicit transaction blocks conflict with the runner.
  */
 export function findForbiddenTransactionStatements(sql) {
   const cleaned = stripSqlLiteralsAndComments(sql)
   const matches = []
-  const re = /(?:^|;)\s*(BEGIN|START\s+TRANSACTION|COMMIT|ROLLBACK)\b/gi
+  const re = /(?:^|;)\s*(BEGIN|START\s+TRANSACTION|COMMIT|END|ROLLBACK|ABORT)\b/gi
   let m
   while ((m = re.exec(cleaned)) !== null) {
     matches.push(m[1].replace(/\s+/g, ' ').toUpperCase())
