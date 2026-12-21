@@ -51,7 +51,13 @@ for (const filename of sqlFiles) {
     continue
   }
 
-  const forbidden = findForbiddenTransactionStatements(contents)
+  let forbidden
+  try {
+    forbidden = await findForbiddenTransactionStatements(contents)
+  } catch (err) {
+    errors.push(`${filename}: SQL does not parse (${err.message})`)
+    continue
+  }
   if (forbidden.length > 0) {
     errors.push(
       `${filename}: remove explicit transaction control (${[...new Set(forbidden)].join(', ')}); supabase db push wraps each migration in a transaction`,

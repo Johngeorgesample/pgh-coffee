@@ -20,35 +20,44 @@ describe('Supabase migration guards', () => {
     expect(validateMigrationFilename('README.md')).toEqual({ ok: true, timestamp: null })
   })
 
-  test('flags top-level BEGIN/COMMIT/ROLLBACK while allowing comments, dollar-quoted strings, and PL/pgSQL bodies', () => {
-    expect(findForbiddenTransactionStatements('BEGIN;\nUPDATE shops SET description = $d$hi$d$;\nCOMMIT;')).toEqual([
-      'BEGIN',
-      'COMMIT',
-    ])
-
+  test('flags top-level transaction control while allowing comments, quoted text, and PL/pgSQL bodies', async () => {
     const plpgsql = [
       '-- BEGIN; COMMIT; inside a comment is fine',
       "UPDATE shops SET description = $d$BEGIN; don't trip on dollar-quoted prose; COMMIT;$d$;",
+      "SELECT E'can\\'t; COMMIT;', 'C:\\';",
+      'CREATE TABLE "x; BEGIN" (id int);',
       'CREATE OR REPLACE FUNCTION public.handle_new_user() RETURNS trigger AS $$',
       'BEGIN',
       '  INSERT INTO public.profiles (id) VALUES (NEW.id);',
       '  RETURN NEW;',
       'END;',
       '$$ LANGUAGE plpgsql;',
+      'SAVEPOINT s; RELEASE SAVEPOINT s;',
     ].join('\n')
+    expect(await findForbiddenTransactionStatements(plpgsql)).toEqual([])
 
-    expect(findForbiddenTransactionStatements(plpgsql)).toEqual([])
+    const explicit = [
+      'BEGIN ISOLATION LEVEL SERIALIZABLE;',
+      'START TRANSACTION;',
+      'CREATE TABLE "don\'t" (id int);',
+      'CREATE TABLE foo$tag$ (id int);',
+      'COMMIT AND NO CHAIN;',
+      'END;',
+      'ABORT;',
+      'ROLLBACK',
+    ].join('\n')
+    expect(await findForbiddenTransactionStatements(explicit)).toEqual([
+      'BEGIN',
+      'START',
+      'COMMIT',
+      'COMMIT',
+      'ROLLBACK',
+      'ROLLBACK',
+    ])
+  })
 
-    expect(
-      findForbiddenTransactionStatements('BEGIN ISOLATION LEVEL SERIALIZABLE;\nSELECT 1;\nCOMMIT AND NO CHAIN;\nCOMMIT'),
-    ).toEqual(['BEGIN', 'COMMIT', 'COMMIT'])
-
-    expect(findForbiddenTransactionStatements("SELECT E'can\\'t'; COMMIT;")).toEqual(['COMMIT'])
-    expect(findForbiddenTransactionStatements("SELECT 'C:\\'; SELECT 1;")).toEqual([])
-    expect(findForbiddenTransactionStatements('SELECT 1;\nEND;\nABORT;')).toEqual(['END', 'ABORT'])
-    expect(findForbiddenTransactionStatements('CREATE TABLE "don\'t" (id int); COMMIT;')).toEqual(['COMMIT'])
-    expect(findForbiddenTransactionStatements('CREATE TABLE "x; BEGIN" (id int);')).toEqual([])
-    expect(findForbiddenTransactionStatements('CREATE TABLE "a""; BEGIN" (id int);')).toEqual([])
+  test('rejects SQL that does not parse', async () => {
+    await expect(findForbiddenTransactionStatements('SELEC 1;')).rejects.toThrow(/syntax error/)
   })
 
   test('rejects editing, renaming, or deleting already-merged migrations while allowing additions', () => {

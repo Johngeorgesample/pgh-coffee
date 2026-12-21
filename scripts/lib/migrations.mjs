@@ -6,92 +6,9 @@
  * applied versions in `supabase_migrations.schema_migrations`.
  */
 
+import { parse } from 'libpg-query'
+
 const MIGRATION_FILENAME_RE = /^(\d{14})_[a-z0-9][a-z0-9_-]*\.sql$/
-
-/**
- * Strips SQL comments (`-- ...` and `/* ... *\/`), double-quoted identifiers, single-quoted strings, and
- * dollar-quoted blocks (`$$...$$`, `$tag$...$tag$`) so keyword checks only inspect
- * top-level SQL statements and don't trip on PL/pgSQL function bodies or prose.
- */
-export function stripSqlLiteralsAndComments(sql) {
-  let out = ''
-  let i = 0
-  const n = sql.length
-
-  while (i < n) {
-    // Line comment: -- ...\n
-    if (sql[i] === '-' && sql[i + 1] === '-') {
-      while (i < n && sql[i] !== '\n') i++
-      continue
-    }
-
-    // Block comment: /* ... */ (Postgres supports nesting)
-    if (sql[i] === '/' && sql[i + 1] === '*') {
-      let depth = 1
-      i += 2
-      while (i < n && depth > 0) {
-        if (sql[i] === '/' && sql[i + 1] === '*') {
-          depth++
-          i += 2
-        } else if (sql[i] === '*' && sql[i + 1] === '/') {
-          depth--
-          i += 2
-        } else {
-          i++
-        }
-      }
-      out += ' '
-      continue
-    }
-
-    if (sql[i] === '"') {
-      i++
-      while (i < n && !(sql[i] === '"' && sql[i + 1] !== '"')) i += sql[i] === '"' ? 2 : 1
-      i++
-      out += '""'
-      continue
-    }
-
-    // Single-quoted string literal ('...' with '' escapes)
-    if (sql[i] === "'") {
-      const escapeString = /(?:^|[^A-Za-z0-9_])[Ee]$/.test(sql.slice(Math.max(0, i - 2), i))
-      i++
-      while (i < n) {
-        if (escapeString && sql[i] === '\\') {
-          i += 2
-        } else if (sql[i] === "'" && sql[i + 1] === "'") {
-          i += 2
-        } else if (sql[i] === "'") {
-          i++
-          break
-        } else {
-          i++
-        }
-      }
-      out += "''"
-      continue
-    }
-
-    // Dollar-quoted string / PL/pgSQL body ($tag$...$tag$)
-    if (sql[i] === '$') {
-      const tagMatch = sql.slice(i).match(/^\$([A-Za-z_][A-Za-z0-9_]*)?\$/)
-      if (tagMatch) {
-        const tag = tagMatch[0]
-        const end = sql.indexOf(tag, i + tag.length)
-        if (end !== -1) {
-          i = end + tag.length
-          out += ' '
-          continue
-        }
-      }
-    }
-
-    out += sql[i]
-    i++
-  }
-
-  return out
-}
 
 export function validateMigrationFilename(filename) {
   if (!filename.endsWith('.sql')) return { ok: true, timestamp: null }
@@ -114,20 +31,13 @@ export function validateMigrationFilename(filename) {
   return { ok: true, timestamp: match[1] }
 }
 
-/**
- * Flags top-level transaction control statements (`BEGIN;`, `START TRANSACTION;`,
- * `COMMIT;`, `END;`, `ROLLBACK;`, `ABORT;`). Supabase CLI wraps each migration in a transaction
- * automatically, so explicit transaction blocks conflict with the runner.
- */
-export function findForbiddenTransactionStatements(sql) {
-  const cleaned = stripSqlLiteralsAndComments(sql)
-  const matches = []
-  const re = /(?:^|;)\s*(BEGIN|START\s+TRANSACTION|COMMIT|END|ROLLBACK|ABORT)\b/gi
-  let m
-  while ((m = re.exec(cleaned)) !== null) {
-    matches.push(m[1].replace(/\s+/g, ' ').toUpperCase())
-  }
-  return matches
+const ALLOWED_TRANSACTION_KINDS = new Set(['SAVEPOINT', 'RELEASE', 'ROLLBACK_TO'])
+
+export async function findForbiddenTransactionStatements(sql) {
+  const { stmts = [] } = await parse(sql)
+  return stmts
+    .map(({ stmt }) => stmt.TransactionStmt?.kind.replace('TRANS_STMT_', ''))
+    .filter((kind) => kind && !ALLOWED_TRANSACTION_KINDS.has(kind))
 }
 
 /**
