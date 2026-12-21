@@ -9,7 +9,7 @@
 const MIGRATION_FILENAME_RE = /^(\d{14})_[a-z0-9][a-z0-9_-]*\.sql$/
 
 /**
- * Strips SQL comments (`-- ...` and `/* ... *\/`), single-quoted strings, and
+ * Strips SQL comments (`-- ...` and `/* ... *\/`), double-quoted identifiers, single-quoted strings, and
  * dollar-quoted blocks (`$$...$$`, `$tag$...$tag$`) so keyword checks only inspect
  * top-level SQL statements and don't trip on PL/pgSQL function bodies or prose.
  */
@@ -41,6 +41,14 @@ export function stripSqlLiteralsAndComments(sql) {
         }
       }
       out += ' '
+      continue
+    }
+
+    if (sql[i] === '"') {
+      i++
+      while (i < n && !(sql[i] === '"' && sql[i + 1] !== '"')) i += sql[i] === '"' ? 2 : 1
+      i++
+      out += '""'
       continue
     }
 
