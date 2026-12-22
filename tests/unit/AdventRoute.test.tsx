@@ -129,4 +129,23 @@ describe('AdventRoute', () => {
     expect(push).toHaveBeenCalledWith('/advent/4')
     expect(screen.getAllByRole('link').find(a => a.getAttribute('href') === '/advent/4')).toBeUndefined()
   })
+
+  it('stops calling the last jar today once Christmas is over', () => {
+    startOn('2026-12-25T12:00:00-05:00')
+    const { unmount } = render(<AdventRoute />)
+    expect(screen.getByText('Today · Day 25')).toBeInTheDocument()
+    unmount()
+
+    vi.setSystemTime(new Date('2026-12-26T12:00:00-05:00'))
+    render(<AdventRoute />)
+    expect(screen.queryByText(/^Today/)).not.toBeInTheDocument()
+    expect(screen.getAllByRole('link').some(a => a.getAttribute('href') === '/advent/25')).toBe(true)
+  })
+
+  it('opens every jar after Christmas for someone who never picked an order', () => {
+    startOn('2026-12-26T12:00:00-05:00', '')
+    render(<AdventRoute />)
+    expect(screen.queryByText('Still sealed')).not.toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'Opened' })).toBeInTheDocument()
+  })
 })

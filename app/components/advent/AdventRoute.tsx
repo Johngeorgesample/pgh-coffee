@@ -2,6 +2,7 @@
 
 import { useRouter } from 'next/navigation'
 import { useEffect, useState } from 'react'
+import AdventRecap from '@/app/components/advent/AdventRecap'
 import BeforeOpening from '@/app/components/advent/BeforeOpening'
 import ChooseOrder from '@/app/components/advent/ChooseOrder'
 import DevPanel from '@/app/components/advent/DevPanel'
@@ -11,8 +12,9 @@ import SealedJars from '@/app/components/advent/SealedJars'
 import TodayCard from '@/app/components/advent/TodayCard'
 import SectionHead from '@/app/components/advent/SectionHead'
 import WhosInTheBox from '@/app/components/advent/WhosInTheBox'
-import { currentDate, daysOpen, daysUntilOpening } from '@/app/utils/advent'
+import { adventOver, currentDate, daysOpen, daysUntilOpening } from '@/app/utils/advent'
 import { storageGet, storageSet } from '@/app/utils/storage'
+import { ADVENT_DAYS } from '@/data/advent'
 import { ORDERS, Order, findOrder, jarHref, jarsInOrder } from '@/data/advent-orders'
 
 export const ORDER_KEY = 'advent:order'
@@ -48,7 +50,8 @@ const useRoute = () => {
   const [now, setNow] = useState<Date | null>(null)
   useEffect(() => setNow(currentDate()), [])
   const open = now ? daysOpen(now) : 0
-  const stops = jarsInOrder(order ?? ORDERS[0]).map(stop => ({ ...stop, hidden: !order || stop.step > open }))
+  const over = now !== null && adventOver(now)
+  const stops = jarsInOrder(order ?? ORDERS[0]).map(stop => ({ ...stop, hidden: (!order && !over) || stop.step > open }))
   const countdown = now && open === 0 ? daysUntilOpening(now) : null
   return {
     ready: now !== null,
@@ -58,13 +61,14 @@ const useRoute = () => {
     choose,
     stops,
     open,
-    today: order ? stops[open - 1] : undefined,
+    today: order && !over ? stops[open - 1] : undefined,
+    over,
     countdown,
   }
 }
 
 export default function AdventRoute() {
-  const { ready, order, started, visited, choose, stops, open, today, countdown } = useRoute()
+  const { ready, order, started, visited, choose, stops, open, today, over, countdown } = useRoute()
   const router = useRouter()
   const jars = stops.map(({ step, entry, hidden }) => ({ step, day: entry.day, sealed: hidden }))
   const opened = stops
@@ -78,7 +82,7 @@ export default function AdventRoute() {
         {ready && (
           <div key={order?.id}>
             {countdown !== null && <BeforeOpening days={countdown} />}
-            {!order && open > 0 && <ChooseOrder step={open} onChoose={next => choose(next, open)} />}
+            {!order && open > 0 && !over && <ChooseOrder step={open} onChoose={next => choose(next, open)} />}
             {today && (
               <section data-reveal className="mt-10 animate-rise motion-reduce:animate-none">
                 <SectionHead title="Today's coffee" />
@@ -87,6 +91,7 @@ export default function AdventRoute() {
                 </div>
               </section>
             )}
+            {open === ADVENT_DAYS && <AdventRecap stops={stops} />}
             {opened.length > 0 && <OpenedJars stops={opened} />}
             {jars.some(jar => jar.sealed) && (
               <SealedJars

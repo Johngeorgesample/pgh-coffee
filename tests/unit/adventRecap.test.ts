@@ -1,0 +1,49 @@
+import { describe, expect, it } from 'vitest'
+import { joinLineup, nextShop, recapOf } from '@/app/utils/adventRecap'
+import type { SavedCup } from '@/app/components/advent/TastingJournal'
+import { ADVENT_LINEUP, adventCoffeeId } from '@/data/advent'
+import type { DbShop } from '@/types/shop-types'
+
+const saved = (day: number, rating: number, extra: Partial<SavedCup> = {}): SavedCup => ({
+  coffee_id: adventCoffeeId(day), rating, tasted: [], method: null, body: null, heard_of_roaster: null, ...extra,
+})
+
+const recap = (...cups: SavedCup[]) => recapOf(joinLineup(cups))
+
+const shop = (uuid: string, companyID: string | null) =>
+  ({ uuid, company: companyID ? { id: companyID } : null }) as DbShop
+
+describe('recapOf', () => {
+  it('breaks a tie for top cup toward a roaster they had never heard of', () => {
+    const { top, tiedWithTop } = recap(saved(3, 5, { heard_of_roaster: true }), saved(7, 5, { heard_of_roaster: false }), saved(9, 4))
+    expect(top.day.day).toBe(7)
+    expect(tiedWithTop).toBe(1)
+  })
+
+  it('counts and suggests a roaster with two jars once', () => {
+    const repeated = ADVENT_LINEUP.filter(day => ADVENT_LINEUP.filter(other => other.roasterName === day.roasterName).length > 1)
+    const { roasterName } = repeated[0]
+    const jars = repeated.filter(day => day.roasterName === roasterName)
+    const { newRoasters, next } = recap(...jars.map(({ day }) => saved(day, 5, { heard_of_roaster: false })))
+    expect(newRoasters).toBe(1)
+    expect(next).toHaveLength(1)
+  })
+
+  it('does not send people to a roaster whose coffee they disliked', () => {
+    expect(recap(saved(3, 2)).next).toEqual([])
+  })
+
+  it('merges tasting notes that differ only by case', () => {
+    expect(recap(saved(1, 4, { tasted: ['Fig', 'Chocolate'] }), saved(2, 4, { tasted: ['chocolate'] })).palate[0]).toBe('Chocolate')
+  })
+})
+
+describe('nextShop', () => {
+  const roaster = { company_id: 'own', shops: [shop('stockist', 'other'), shop('flagship', 'own')] }
+
+  it("prefers the roaster's own shop, then a cafe serving it, then nothing", () => {
+    expect(nextShop(roaster, new Set())?.uuid).toBe('flagship')
+    expect(nextShop(roaster, new Set(['flagship']))?.uuid).toBe('stockist')
+    expect(nextShop(roaster, new Set(['flagship', 'stockist']))).toBeUndefined()
+  })
+})
