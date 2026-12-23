@@ -3,6 +3,8 @@ import { useRouter } from 'next/navigation'
 import { useAnalytics } from '@/hooks'
 import { TShop } from '@/types/shop-types'
 import VerifiedBadge from './VerifiedBadge'
+import ShopPhoto from './ShopPhoto'
+import { SHOP_HERO_SIZES } from '@/app/utils/imageUrl'
 import { BuildingStorefrontIcon } from '@heroicons/react/24/outline'
 import { XCircleIcon } from '@heroicons/react/24/solid'
 
@@ -15,14 +17,10 @@ export default function PanelHeader(props: IProps) {
   const plausible = useAnalytics()
   const router = useRouter()
 
-  const hasPhoto = !!photo
-
   return (
     <div id="header" data-testid="header">
-      <div
-        className="group h-56 sm:h-64 relative bg-stone-300 bg-cover bg-center"
-        style={hasPhoto ? { backgroundImage: `url('${photo}')` } : undefined}
-      >
+      <div className="group h-56 sm:h-64 relative bg-stone-300">
+        {photo && <ShopPhoto src={photo} alt="" sizes={SHOP_HERO_SIZES} priority />}
         <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/30 to-transparent" />
 
         <div className="absolute bottom-0 left-0 right-0 p-4 sm:p-6 text-white">

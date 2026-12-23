@@ -6,9 +6,10 @@ interface ShopPhotoProps {
   alt: string
   sizes: string
   className?: string
+  priority?: boolean
 }
 
-export default function ShopPhoto({ src, alt, sizes, className = '' }: ShopPhotoProps) {
-  if (isOptimizableImageUrl(src)) return <Image src={src} alt={alt} fill sizes={sizes} className={`object-cover ${className}`} />
-  return <img src={src} alt={alt} loading="lazy" decoding="async" className={`absolute inset-0 h-full w-full object-cover ${className}`} />
+export default function ShopPhoto({ src, alt, sizes, className = '', priority }: ShopPhotoProps) {
+  if (isOptimizableImageUrl(src)) return <Image src={src} alt={alt} fill sizes={sizes} priority={priority} className={`object-cover ${className}`} />
+  return <img src={src} alt={alt} loading={priority ? 'eager' : 'lazy'} decoding="async" className={`absolute inset-0 h-full w-full object-cover ${className}`} />
 }

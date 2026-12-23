@@ -1,9 +1,12 @@
 import type { Metadata } from 'next'
 import Link from 'next/link'
+import { getImageProps } from 'next/image'
 import { notFound } from 'next/navigation'
+import { preload } from 'react-dom'
 import { getShopForSeo, buildShopMetadata, buildShopJsonLd, jsonLdToString } from '@/app/utils/seo'
 import { areaForNeighborhood, areaPath } from '@/app/utils/neighborhoodAreas'
 import { formatDBShopAsFeature } from '@/app/utils/utils'
+import { isOptimizableImageUrl, SHOP_HERO_SIZES } from '@/app/utils/imageUrl'
 import ShopSeed from './ShopSeed'
 
 type Props = {
@@ -21,12 +24,19 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   return shop ? buildShopMetadata(shop) : {}
 }
 
+function preloadHero(photo: string) {
+  if (!isOptimizableImageUrl(photo)) return
+  const { props } = getImageProps({ src: photo, alt: '', fill: true, sizes: SHOP_HERO_SIZES })
+  preload(props.src, { as: 'image', imageSrcSet: props.srcSet, imageSizes: props.sizes, fetchPriority: 'high' })
+}
+
 export default async function ShopPage({ params }: Props) {
   // getShopForSeo is cache()-wrapped, so this shares the query generateMetadata
   // already ran for this request.
   const shop = await getShopForSeo((await params).slug)
 
   if (!shop) notFound()
+  if (shop.photo) preloadHero(shop.photo)
 
   const area = areaForNeighborhood(shop.neighborhood)
 
