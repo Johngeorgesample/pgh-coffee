@@ -1,11 +1,12 @@
 import { NextResponse } from 'next/server'
 import { logger } from '@/lib/logger'
 import { visibleEvents, withInheritedVerification, type EventRow } from '@/app/utils/events'
+import { pittsburghToday } from '@/app/utils/hours'
 import { withMetrics } from '@/lib/withMetrics'
 
-const fetchEvents = async (shopID?: string, roasterID?: string) => {
+const fetchEvents = async (shopID: string, roasterID: string, upcomingOnly: boolean, limit: number) => {
   let query = visibleEvents()
-    .order('event_date', { ascending: false })
+    .order('event_date', { ascending: upcomingOnly })
 
   if (shopID) {
     query = query.eq('shop_id', shopID)
@@ -13,6 +14,14 @@ const fetchEvents = async (shopID?: string, roasterID?: string) => {
 
   if (roasterID) {
     query = query.eq('roaster_id', roasterID)
+  }
+
+  if (upcomingOnly) {
+    query = query.gte('event_date', pittsburghToday())
+  }
+
+  if (Number.isInteger(limit) && limit > 0) {
+    query = query.limit(limit)
   }
 
   const { data, error } = await query
@@ -31,7 +40,10 @@ async function handleGET(request: Request) {
   const shopID = searchParams.get('shop_id') ?? ''
   const roasterID = searchParams.get('roaster_id') ?? ''
 
-  const events = await fetchEvents(shopID, roasterID)
+  const upcomingOnly = searchParams.get('upcoming') === 'true'
+  const limit = Number(searchParams.get('limit'))
+
+  const events = await fetchEvents(shopID, roasterID, upcomingOnly, limit)
 
   if (!events) {
     return NextResponse.json({ error: 'Error fetching events' }, { status: 500 })

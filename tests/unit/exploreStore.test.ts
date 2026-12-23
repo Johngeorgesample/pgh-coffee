@@ -91,7 +91,7 @@ describe('exploreStore', () => {
       })
 
       expect(mockFetch).toHaveBeenCalledTimes(1)
-      expect(mockFetch).toHaveBeenCalledWith('/api/events', { cache: 'no-store' })
+      expect(mockFetch).toHaveBeenCalledWith('/api/events?upcoming=true&limit=2', { cache: 'no-store' })
       expect(useExploreStore.getState().events).toEqual(mockEvents)
       expect(useExploreStore.getState().eventsLoading).toBe(false)
       expect(useExploreStore.getState().eventsError).toBe(null)
@@ -137,7 +137,7 @@ describe('exploreStore', () => {
       })
 
       expect(mockFetch).toHaveBeenCalledTimes(1)
-      expect(mockFetch).toHaveBeenCalledWith('/api/updates', { cache: 'no-store' })
+      expect(mockFetch).toHaveBeenCalledWith('/api/updates?limit=2', { cache: 'no-store' })
       expect(useExploreStore.getState().news).toEqual(mockNews)
       expect(useExploreStore.getState().newsLoading).toBe(false)
       expect(useExploreStore.getState().newsError).toBe(null)

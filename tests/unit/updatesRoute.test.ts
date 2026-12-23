@@ -4,6 +4,7 @@ import { describe, test, expect, vi, beforeEach, beforeAll } from 'vitest'
 // route chains `.eq('shop_id', ...)` after `.order(...)`.
 const mockOrderResult = vi.fn()
 const mockEqResult = vi.fn()
+const mockLimitResult = vi.fn()
 
 vi.mock('@supabase/supabase-js', () => ({
   createClient: () => ({
@@ -13,6 +14,7 @@ vi.mock('@supabase/supabase-js', () => ({
         // `.eq` for the filtered path. Make it both thenable and chainable.
         order: () => ({
           eq: mockEqResult,
+          limit: mockLimitResult,
           then: (...args: unknown[]) =>
             (mockOrderResult() as Promise<unknown>).then(...(args as [never, never])),
         }),
@@ -56,6 +58,24 @@ describe('Updates API Route - GET', () => {
     // The body varies by shop_id, so it must not be cached on the shared CDN
     // (which keys on path only) — otherwise one shop's updates leak to all.
     expect(response.headers.get('Cache-Control') ?? '').not.toContain('s-maxage=')
+  })
+
+  test('limits the number of updates when limit is a positive integer', async () => {
+    mockLimitResult.mockResolvedValueOnce({ data: [{ id: 'u1' }], error: null })
+
+    const response = await GET(new Request('http://localhost/api/updates?limit=2'))
+
+    expect(await response.json()).toEqual([{ id: 'u1' }])
+    expect(mockLimitResult).toHaveBeenCalledWith(2)
+  })
+
+  test.each(['abc', '-1', '1.5', '0', ''])('ignores an unusable limit of "%s"', async limit => {
+    mockOrderResult.mockResolvedValueOnce({ data: [], error: null })
+
+    const response = await GET(new Request(`http://localhost/api/updates?limit=${limit}`))
+
+    expect(response.status).toBe(200)
+    expect(mockLimitResult).not.toHaveBeenCalled()
   })
 
   test('returns 500 on database error', async () => {
