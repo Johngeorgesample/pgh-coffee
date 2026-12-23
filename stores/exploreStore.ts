@@ -63,7 +63,7 @@ const useExploreStore = create<ExploreState>()(
         }
         eventsRequest ??= (async () => {
           try {
-            const res = await fetch('/api/events?upcoming=true', { cache: 'no-store' })
+            const res = await fetch('/api/events?upcoming=true&limit=2', { cache: 'no-store' })
             if (!res.ok) throw new Error(`HTTP ${res.status}`)
             const data = await res.json()
             set({ events: data, eventsLoading: false })

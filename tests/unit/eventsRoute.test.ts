@@ -2,12 +2,21 @@ import { describe, test, expect, vi, beforeEach, beforeAll } from 'vitest'
 
 const mockEq = vi.fn()
 const mockGte = vi.fn()
+const mockOrder = vi.fn()
+const mockLimit = vi.fn()
 const mockResult = vi.fn()
 
 vi.mock('@supabase/supabase-js', () => {
   const builder: Record<string, unknown> = {
     select: vi.fn(() => builder),
-    order: vi.fn(() => builder),
+    order: (...args: unknown[]) => {
+      mockOrder(...args)
+      return builder
+    },
+    limit: (...args: unknown[]) => {
+      mockLimit(...args)
+      return builder
+    },
     eq: (...args: unknown[]) => {
       mockEq(...args)
       return builder
@@ -93,6 +102,24 @@ describe('Events API Route - GET', () => {
     vi.useRealTimers()
 
     expect(mockGte).toHaveBeenCalledWith('event_date', '2026-12-23')
+  })
+
+  test('limiting upcoming events selects the soonest ones', async () => {
+    mockResult.mockReturnValueOnce({ data: [], error: null })
+
+    await GET(new Request('http://localhost:3000/api/events?upcoming=true&limit=2'))
+
+    expect(mockOrder).toHaveBeenCalledWith('event_date', { ascending: true })
+    expect(mockLimit).toHaveBeenCalledWith(2)
+  })
+
+  test('the full list stays newest first and unlimited', async () => {
+    mockResult.mockReturnValueOnce({ data: [], error: null })
+
+    await GET(new Request('http://localhost:3000/api/events'))
+
+    expect(mockOrder).toHaveBeenCalledWith('event_date', { ascending: false })
+    expect(mockLimit).not.toHaveBeenCalled()
   })
 
   test('returns 500 on database error', async () => {

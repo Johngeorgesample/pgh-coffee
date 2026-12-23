@@ -4,9 +4,9 @@ import { visibleEvents, withInheritedVerification, type EventRow } from '@/app/u
 import { pittsburghToday } from '@/app/utils/hours'
 import { withMetrics } from '@/lib/withMetrics'
 
-const fetchEvents = async (shopID: string, roasterID: string, upcomingOnly: boolean) => {
+const fetchEvents = async (shopID: string, roasterID: string, upcomingOnly: boolean, limit: number) => {
   let query = visibleEvents()
-    .order('event_date', { ascending: false })
+    .order('event_date', { ascending: upcomingOnly })
 
   if (shopID) {
     query = query.eq('shop_id', shopID)
@@ -18,6 +18,10 @@ const fetchEvents = async (shopID: string, roasterID: string, upcomingOnly: bool
 
   if (upcomingOnly) {
     query = query.gte('event_date', pittsburghToday())
+  }
+
+  if (Number.isInteger(limit) && limit > 0) {
+    query = query.limit(limit)
   }
 
   const { data, error } = await query
@@ -37,8 +41,9 @@ async function handleGET(request: Request) {
   const roasterID = searchParams.get('roaster_id') ?? ''
 
   const upcomingOnly = searchParams.get('upcoming') === 'true'
+  const limit = Number(searchParams.get('limit'))
 
-  const events = await fetchEvents(shopID, roasterID, upcomingOnly)
+  const events = await fetchEvents(shopID, roasterID, upcomingOnly, limit)
 
   if (!events) {
     return NextResponse.json({ error: 'Error fetching events' }, { status: 500 })

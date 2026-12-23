@@ -91,7 +91,7 @@ describe('exploreStore', () => {
       })
 
       expect(mockFetch).toHaveBeenCalledTimes(1)
-      expect(mockFetch).toHaveBeenCalledWith('/api/events?upcoming=true', { cache: 'no-store' })
+      expect(mockFetch).toHaveBeenCalledWith('/api/events?upcoming=true&limit=2', { cache: 'no-store' })
       expect(useExploreStore.getState().events).toEqual(mockEvents)
       expect(useExploreStore.getState().eventsLoading).toBe(false)
       expect(useExploreStore.getState().eventsError).toBe(null)
