@@ -4,7 +4,7 @@ import { UPDATE_SELECT } from '@/app/utils/updates'
 import { getClient } from '@/lib/supabase/server-client'
 import { withMetrics } from '@/lib/withMetrics'
 
-const fetchUpdates = async (shopID?: string) => {
+const fetchUpdates = async (shopID: string, limit: number) => {
   let query = getClient()
     .from('updates')
     .select(UPDATE_SELECT)
@@ -12,6 +12,10 @@ const fetchUpdates = async (shopID?: string) => {
 
   if (shopID) {
     query = query.eq('shop_id', shopID)
+  }
+
+  if (Number.isInteger(limit) && limit > 0) {
+    query = query.limit(limit)
   }
 
   const { data, error } = await query
@@ -27,7 +31,8 @@ const fetchUpdates = async (shopID?: string) => {
 async function handleGET(request: Request) {
   const { searchParams } = new URL(request.url)
   const shopID = searchParams.get('shop_id') ?? ''
-  const updates = await fetchUpdates(shopID)
+  const limit = Number(searchParams.get('limit'))
+  const updates = await fetchUpdates(shopID, limit)
 
   if (!updates) {
     return NextResponse.json({ error: 'Error fetching updates' }, { status: 500 })

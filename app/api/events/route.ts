@@ -1,9 +1,10 @@
 import { NextResponse } from 'next/server'
 import { logger } from '@/lib/logger'
 import { visibleEvents, withInheritedVerification, type EventRow } from '@/app/utils/events'
+import { pittsburghToday } from '@/app/utils/hours'
 import { withMetrics } from '@/lib/withMetrics'
 
-const fetchEvents = async (shopID?: string, roasterID?: string) => {
+const fetchEvents = async (shopID: string, roasterID: string, upcomingOnly: boolean) => {
   let query = visibleEvents()
     .order('event_date', { ascending: false })
 
@@ -13,6 +14,10 @@ const fetchEvents = async (shopID?: string, roasterID?: string) => {
 
   if (roasterID) {
     query = query.eq('roaster_id', roasterID)
+  }
+
+  if (upcomingOnly) {
+    query = query.gte('event_date', pittsburghToday())
   }
 
   const { data, error } = await query
@@ -31,7 +36,9 @@ async function handleGET(request: Request) {
   const shopID = searchParams.get('shop_id') ?? ''
   const roasterID = searchParams.get('roaster_id') ?? ''
 
-  const events = await fetchEvents(shopID, roasterID)
+  const upcomingOnly = searchParams.get('upcoming') === 'true'
+
+  const events = await fetchEvents(shopID, roasterID, upcomingOnly)
 
   if (!events) {
     return NextResponse.json({ error: 'Error fetching events' }, { status: 500 })

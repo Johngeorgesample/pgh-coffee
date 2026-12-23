@@ -1,6 +1,7 @@
 import { describe, test, expect, vi, beforeEach, beforeAll } from 'vitest'
 
 const mockEq = vi.fn()
+const mockGte = vi.fn()
 const mockResult = vi.fn()
 
 vi.mock('@supabase/supabase-js', () => {
@@ -9,6 +10,10 @@ vi.mock('@supabase/supabase-js', () => {
     order: vi.fn(() => builder),
     eq: (...args: unknown[]) => {
       mockEq(...args)
+      return builder
+    },
+    gte: (...args: unknown[]) => {
+      mockGte(...args)
       return builder
     },
     then: (resolve: (value: unknown) => unknown, reject: (reason: unknown) => unknown) =>
@@ -78,6 +83,16 @@ describe('Events API Route - GET', () => {
 
     expect(response.status).toBe(200)
     expect(mockEq).toHaveBeenCalledWith('roaster_id', 'roaster-456')
+  })
+
+  test('upcoming keeps events dated today in Pittsburgh after UTC has rolled over', async () => {
+    vi.useFakeTimers({ now: new Date('2026-12-24T02:00:00Z'), toFake: ['Date'] })
+    mockResult.mockReturnValueOnce({ data: [], error: null })
+
+    await GET(new Request('http://localhost:3000/api/events?upcoming=true'))
+    vi.useRealTimers()
+
+    expect(mockGte).toHaveBeenCalledWith('event_date', '2026-12-23')
   })
 
   test('returns 500 on database error', async () => {
