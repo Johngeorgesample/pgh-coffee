@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server'
 import { logger } from '@/lib/logger'
 import { withMetrics } from '@/lib/withMetrics'
+import { publicCacheHeaders, SHOP_DATA_TTL } from '@/lib/cacheHeaders'
 import { SHOP_WITH_ROASTER_SELECT } from '@/app/utils/utils'
 import { getClient } from '@/lib/supabase/server-client'
 
@@ -33,5 +34,5 @@ export const GET = withMetrics('shops', async (request: Request) => {
     return NextResponse.json({ error: 'Error fetching shops' }, { status: 500 })
   }
 
-  return NextResponse.json(shops)
+  return NextResponse.json(shops, { headers: publicCacheHeaders(SHOP_DATA_TTL) })
 })

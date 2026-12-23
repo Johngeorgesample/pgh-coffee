@@ -79,5 +79,6 @@ describe('Shops API Route - GET', () => {
 
     expect(response.status).toBe(500)
     expect(data.error).toBe('Error fetching shops')
+    expect(response.headers.get('Cache-Control') ?? '').not.toContain('s-maxage=')
   })
 })

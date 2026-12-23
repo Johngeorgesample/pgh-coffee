@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server'
 import { logger } from '@/lib/logger'
 import { visibleEvents, withInheritedVerification, type EventRow } from '@/app/utils/events'
 import { withMetrics } from '@/lib/withMetrics'
+import { publicCacheHeaders, TIME_SENSITIVE_TTL } from '@/lib/cacheHeaders'
 
 const fetchEvents = async (shopID?: string, roasterID?: string) => {
   let query = visibleEvents()
@@ -37,10 +38,7 @@ async function handleGET(request: Request) {
     return NextResponse.json({ error: 'Error fetching events' }, { status: 500 })
   }
 
-  // No shared-CDN cache: this response varies by the shop_id/roaster_id query
-  // string, but the CDN keys its cache on the path alone, so a cached copy
-  // would be served across different filters (every shop showing every event).
-  return NextResponse.json(events)
+  return NextResponse.json(events, { headers: publicCacheHeaders(TIME_SENSITIVE_TTL) })
 }
 
 export const GET = withMetrics('events', handleGET)
