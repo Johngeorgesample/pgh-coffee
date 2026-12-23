@@ -1,5 +1,6 @@
 import { DbShop, TFeatureCollection, TShop, TShopRoaster } from '@/types/shop-types'
 import { withCompanyVerification } from '@/app/utils/verification'
+import { pittsburghToday } from '@/app/utils/hours'
 
 export const SHOP_WITH_ROASTER_SELECT = '*, company:company_id(*), roasterRef:roaster_id(name, slug, company_id)'
 
@@ -55,19 +56,7 @@ const SHORT_DATE_FORMATTER = new Intl.DateTimeFormat(undefined, { dateStyle: 'sh
 
 export const fmtYMD = (ymd?: string) => (ymd ? SHORT_DATE_FORMATTER.format(parseYMDLocal(ymd)) : '')
 
-/**
- * Checks if a date is in the past.
- * Normalizes both dates to midnight for date-only comparison.
- * An event today is considered NOT past.
- */
-export const isPast = (date: string) => {
-  // Parse as local date to avoid timezone offset issues
-  const [year, month, day] = date.split('-').map(Number)
-  const eventDate = new Date(year, month - 1, day)
-  const today = new Date()
-  today.setHours(0, 0, 0, 0)
-  return eventDate.getTime() < today.getTime()
-}
+export const isPast = (ymd: string) => ymd < pittsburghToday()
 
 /**
  * Synonym map for search functionality.

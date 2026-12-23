@@ -1,4 +1,4 @@
-import { describe, test, expect } from 'vitest'
+import { afterEach, describe, test, expect, vi } from 'vitest'
 import {
   getSynonyms,
   normalizeSearchText,
@@ -8,6 +8,7 @@ import {
   looksLikeAddressOrZip,
   formatDBShopAsFeature,
   getFeatureBounds,
+  isPast,
 } from '@/app/utils/utils'
 import { DbShop, TShop } from '@/types/shop-types'
 
@@ -318,5 +319,20 @@ describe('getFeatureBounds', () => {
   test('returns the southwest and northeast corners enclosing every shop', () => {
     const at = (lng: number, lat: number) => ({ geometry: { coordinates: [lng, lat] } }) as TShop
     expect(getFeatureBounds([at(-80.0, 40.5), at(-79.9, 40.4), at(-79.95, 40.45)])).toEqual([-80.0, 40.4, -79.9, 40.5])
+  })
+})
+
+describe('isPast', () => {
+  afterEach(() => {
+    vi.useRealTimers()
+    vi.unstubAllEnvs()
+  })
+
+  test("follows Pittsburgh's date for a viewer whose own day has rolled over", () => {
+    vi.stubEnv('TZ', 'UTC')
+    vi.useFakeTimers({ now: new Date('2026-12-24T02:00:00Z'), toFake: ['Date'] })
+
+    expect(isPast('2026-12-22')).toBe(true)
+    expect(isPast('2026-12-23')).toBe(false)
   })
 })
