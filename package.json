@@ -22,7 +22,6 @@
   },
   "dependencies": {
     "@grafana/faro-web-sdk": "^2.8.2",
-    "@grafana/faro-web-tracing": "^2.8.2",
     "@headlessui/react": "^2.2.0",
     "@heroicons/react": "^2.1.1",
     "@netlify/functions": "^5.1.5",

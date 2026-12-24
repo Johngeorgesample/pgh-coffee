@@ -24,22 +24,20 @@ export function FaroInit() {
 
     const loadFaro = () => {
       if (cancelled) return
-      Promise.all([import('@grafana/faro-web-sdk'), import('@grafana/faro-web-tracing')]).then(
-        ([{ getWebInstrumentations, initializeFaro }, { TracingInstrumentation }]) => {
-          if (cancelled) return
-          setFaro(
-            initializeFaro({
-              url: 'https://faro-collector-prod-us-east-2.grafana.net/collect/8844f973079025ab519a2686d969081b',
-              app: {
-                name: 'pgh-coffee',
-                version: '1.0.0',
-                environment: 'production',
-              },
-              instrumentations: [...getWebInstrumentations(), new TracingInstrumentation()],
-            }),
-          )
-        },
-      )
+      import('@grafana/faro-web-sdk').then(({ getWebInstrumentations, initializeFaro }) => {
+        if (cancelled) return
+        setFaro(
+          initializeFaro({
+            url: 'https://faro-collector-prod-us-east-2.grafana.net/collect/8844f973079025ab519a2686d969081b',
+            app: {
+              name: 'pgh-coffee',
+              version: '1.0.0',
+              environment: 'production',
+            },
+            instrumentations: getWebInstrumentations(),
+          }),
+        )
+      })
     }
 
     const schedule = () => {
