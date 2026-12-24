@@ -1,3 +1,4 @@
+// @vitest-environment node
 import { describe, test, expect, vi, beforeEach, beforeAll } from 'vitest'
 
 const mockOrder = vi.fn()
