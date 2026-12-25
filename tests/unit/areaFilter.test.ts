@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 import { describe, test, expect, beforeEach } from 'vitest'
 import { renderHook } from '@testing-library/react'
 import useCoffeeShopsStore, { useDisplayedShops } from '@/stores/coffeeShopsStore'

@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 import { renderHook } from '@testing-library/react'
 import { useURLNeighborhoodSync } from '@/hooks/useURLNeighborhoodSync'
 import useCoffeeShopsStore from '@/stores/coffeeShopsStore'

@@ -1,3 +1,4 @@
+// @vitest-environment node
 import { describe, test, vi } from 'vitest'
 import type { Visit } from '@/app/utils/visitStats'
 import type { DbShop } from '@/types/shop-types'

@@ -1,3 +1,4 @@
+// @vitest-environment node
 import { expect, test } from 'vitest'
 import { NextRequest } from 'next/server'
 import { expectPng } from '../helpers/ogImage'

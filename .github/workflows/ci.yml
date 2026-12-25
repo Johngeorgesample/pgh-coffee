@@ -16,20 +16,17 @@ jobs:
     name: ${{ matrix.name }}
 
     runs-on: ubuntu-latest
+    timeout-minutes: 10
 
     strategy:
-      # Each check reports on its own, so a lint failure doesn't hide test results.
+      # Each check reports on its own, so a build failure doesn't hide test results.
       fail-fast: false
       matrix:
         include:
-          - name: Lint
-            run: npm run lint
-          - name: Typecheck
-            run: npm run typecheck
-          - name: Build
+          - name: Build and typecheck
             run: npm run build
-          - name: Test
-            run: npx vitest run
+          - name: Lint and test
+            run: rc=0; npm run lint || rc=1; npx vitest run || rc=1; exit $rc
 
     env:
       # Placeholder, non-functional values. Several API route modules build a

@@ -31,7 +31,6 @@
     "@silk-hq/components": "^0.11.0",
     "@supabase/ssr": "^0.8.0",
     "@supabase/supabase-js": "^2.52.0",
-    "@types/jest": "^29.5.14",
     "@types/mapbox-gl": "^3.4.0",
     "@vitejs/plugin-react": "^6.0.2",
     "haversine-distance": "^1.2.3",
