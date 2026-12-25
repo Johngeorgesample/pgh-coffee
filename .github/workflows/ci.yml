@@ -46,5 +46,12 @@ jobs:
         cache: 'npm'
     - name: Install dependencies
       run: npm ci
+    - name: Restore the Next.js build cache
+      if: matrix.name == 'Build and typecheck'
+      uses: actions/cache@v4
+      with:
+        path: .next/cache
+        key: next-${{ runner.os }}-${{ hashFiles('package-lock.json') }}-${{ github.sha }}
+        restore-keys: next-${{ runner.os }}-${{ hashFiles('package-lock.json') }}-
     - name: ${{ matrix.name }}
       run: ${{ matrix.run }}
