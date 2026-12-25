@@ -1,0 +1,79 @@
+import { describe, expect, test } from 'vitest'
+import { describeSearch, searchShops } from '@/app/utils/shopSearch'
+import { TShop } from '@/types/shop-types'
+
+const shop = (name: string, neighborhood: string, amenities: string[] = []) =>
+  ({ type: 'Feature', geometry: { type: 'Point', coordinates: [-80, 40.4] }, properties: { name, neighborhood, amenities } }) as unknown as TShop
+
+const shops = [
+  shop('Big Dog Coffee', 'South Side Flats', ['free_wifi', 'pastries']),
+  shop('Commonplace Coffee', 'Squirrel Hill South', ['free_wifi', 'outlets_limited', 'dogs_patio']),
+  shop('Commonplace Coffee', 'Shadyside', ['pastries']),
+  shop('Spot of Coffee', 'Central Lawrenceville', ['no_wifi']),
+  shop('Afters Cafe', 'Upper Lawrenceville', ['free_wifi']),
+  shop('Compass Point', 'Ross', ['free_wifi', 'drive_thru']),
+  shop('Orbis Caffe', 'Mt. Lebanon', ['pastries']),
+  shop('Uptown Coffee', 'Mt. Lebanon'),
+  shop('Fig Tree', 'Bluff'),
+]
+
+const found = (query: string) =>
+  searchShops(shops, query).map(({ properties }) => `${properties.name}, ${properties.neighborhood}`)
+
+describe('searchShops', () => {
+  test.each([
+    ['pastries', ['Big Dog Coffee, South Side Flats', 'Commonplace Coffee, Shadyside', 'Orbis Caffe, Mt. Lebanon']],
+    ['drive-through', ['Compass Point, Ross']],
+    ['north hills', ['Compass Point, Ross']],
+    ['wifi lawrenceville', ['Afters Cafe, Upper Lawrenceville']],
+    ['pastries in the south hills', ['Orbis Caffe, Mt. Lebanon']],
+    ['commonplace pastries', ['Commonplace Coffee, Shadyside']],
+    ['somewhere to work squirrel hill', ['Commonplace Coffee, Squirrel Hill South']],
+    ['laptop friendly', ['Commonplace Coffee, Squirrel Hill South']],
+  ])('"%s" is understood as amenities and places', (query, expected) => {
+    expect(found(query)).toEqual(expected)
+  })
+
+  test('"no wifi" does not return shops with wifi', () => {
+    expect(found('no wifi')).toEqual(['Spot of Coffee, Central Lawrenceville'])
+  })
+
+  test('a "no" search never returns the opposite', () => {
+    expect(found('no pastries')).toEqual([])
+  })
+
+  test('a shop name that contains an amenity word finds only that shop', () => {
+    expect(found('big dog')).toEqual(['Big Dog Coffee, South Side Flats'])
+  })
+
+  test('a word that is both a shop name and a place finds both', () => {
+    expect(found('uptown')).toEqual(['Uptown Coffee, Mt. Lebanon', 'Fig Tree, Bluff'])
+  })
+
+  test('a shop and place search does not widen to the whole neighborhood', () => {
+    expect(found('spot of coffee lawrenceville')).toEqual(['Spot of Coffee, Central Lawrenceville'])
+  })
+
+  test.each(['comonplace', 'commonplcae', 'squirel hil commonplace'])('typo "%s" still finds the shop', query => {
+    expect(found(query)).toContain('Commonplace Coffee, Squirrel Hill South')
+  })
+
+  test('a generic search lists everything', () => {
+    expect(found('coffee shops near me')).toHaveLength(shops.length)
+  })
+
+  test.each(['ice cream', 'cranberry', 'starbucks'])('"%s" finds nothing instead of guessing', query => {
+    expect(found(query)).toEqual([])
+  })
+})
+
+describe('describeSearch', () => {
+  test('says how a search was understood', () => {
+    expect(describeSearch('dog friendly north hills')).toBe('Shops with dogs allowed in the North Hills')
+    expect(describeSearch('commonplace wifi')).toBe('“commonplace” shops with Wi-Fi')
+  })
+
+  test('stays quiet for a plain name', () => {
+    expect(describeSearch('commonplace')).toBeNull()
+  })
+})

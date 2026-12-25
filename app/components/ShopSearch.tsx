@@ -9,6 +9,7 @@ import EntitySearchResults from '@/app/components/EntitySearchResults'
 import { useMatchedEntities } from '@/hooks/useMatchedEntities'
 import { useSearchTracking } from '@/hooks/useSearchTracking'
 import { looksLikeAddressOrZip } from '@/app/utils/utils'
+import { describeSearch } from '@/app/utils/shopSearch'
 
 const AmenityFilterList = dynamic(() => import('./AmenityFilterList').then(m => ({ default: m.AmenityFilterList })), {
   ssr: false,
@@ -28,7 +29,8 @@ export default function ShopSearch() {
   const entityCount = isSearching ? entities.roasters.length + entities.companies.length : 0
   const shopCount = listedShops.length
   const setSearchValue = useShopsStore(s => s.setSearchValue)
-  const isEmpty = isSearching && shopCount === 0 && entityCount === 0
+  const isEmpty = shopsLoaded && isSearching && shopCount === 0 && entityCount === 0
+  const searchMeaning = areaFilter ? null : describeSearch(searchValue)
   const isAddressPrompt = isEmpty && looksLikeAddressOrZip(searchValue)
 
   useSearchTracking({
@@ -56,6 +58,7 @@ export default function ShopSearch() {
             <span className="truncate">Shops near &ldquo;{searchValue}&rdquo;</span>
           </Link>
         )}
+        {searchMeaning && <p className="mt-3 text-sm text-gray-600">{searchMeaning}</p>}
         {entityCount > 0 && <EntitySearchResults {...entities} />}
         {entityCount > 0 && shopCount > 0 && (
           <h2 className="mt-6 text-[11px] font-semibold uppercase tracking-wider text-gray-500">Shops</h2>
@@ -65,7 +68,7 @@ export default function ShopSearch() {
           <div className="mt-6 text-center text-gray-500">
             <p className="font-medium text-gray-700">Nothing matches &ldquo;{searchValue}&rdquo;</p>
             <p className="mt-1 text-sm">
-              Try a different shop, roaster, or neighborhood, or{' '}
+              Try a different shop, roaster, neighborhood, or amenity, or{' '}
               <Link href="/submit-a-shop" className="underline">
                 tell me about a shop I&rsquo;m missing
               </Link>

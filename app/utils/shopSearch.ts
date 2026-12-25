@@ -1,0 +1,144 @@
+import type { TShop } from '@/types/shop-types'
+import { SEARCH_TERMS, type SearchTerm } from '@/app/utils/searchVocabulary'
+import { collapseWhitespace, doesShopMatchFilter, normalizeSearchText, phraseRegex } from '@/app/utils/utils'
+
+type ParsedSearch = { terms: SearchTerm[]; rest: string }
+
+const FILLER_WORDS = new Set(
+  ('a an and allow allowed area around best cafe cafes coffee easy for free friendly from good has have in is me my near ' +
+    'on pgh pittsburgh place places public shop shops somewhere spots that the to township with').split(' '),
+)
+
+const PHRASES = Array.from(new Set(SEARCH_TERMS.flatMap(term => term.phrases))).sort((a, b) => b.length - a.length)
+
+const termsForPhrase = (phrase: string) => SEARCH_TERMS.filter(term => term.phrases.includes(phrase))
+
+const cleanQuery = (query: string) => collapseWhitespace(normalizeSearchText(query))
+
+const withoutFiller = (text: string) =>
+  text
+    .split(' ')
+    .filter(word => word && !FILLER_WORDS.has(word))
+    .join(' ')
+
+export const parseSearch = (query: string): ParsedSearch => {
+  let rest = cleanQuery(query)
+  const terms: SearchTerm[] = []
+  for (const phrase of PHRASES) {
+    const regex = phraseRegex(phrase)
+    if (!regex.test(rest)) continue
+    terms.push(...termsForPhrase(phrase))
+    rest = rest.replace(regex, ' ')
+  }
+  return { terms: Array.from(new Set(terms)), rest: withoutFiller(rest) }
+}
+
+const labelsOf = (terms: SearchTerm[], kind: SearchTerm['kind']) =>
+  terms.filter(term => term.kind === kind).map(term => term.label)
+
+export const describeSearch = (query: string) => {
+  const { terms, rest } = parseSearch(query)
+  if (terms.length === 0) return null
+  const amenities = labelsOf(terms, 'amenity')
+  const places = labelsOf(terms, 'place')
+  return [
+    rest ? `“${rest}” shops` : 'Shops',
+    amenities.length > 0 && `with ${amenities.join(' and ')}`,
+    places.length > 0 && `in ${places.join(' and ')}`,
+  ]
+    .filter(Boolean)
+    .join(' ')
+}
+
+const businessNames = ({ properties: { company, roaster } }: TShop) =>
+  [company?.name, roaster?.inHouse ? roaster.name : undefined].filter(Boolean).join(' ')
+
+const matchesText = (shop: TShop, text: string) =>
+  doesShopMatchFilter(shop.properties.name, shop.properties.neighborhood, text, businessNames(shop))
+
+const satisfiesTerm = ({ properties }: TShop, term: SearchTerm) =>
+  term.kind === 'place'
+    ? term.neighborhoods.includes(properties.neighborhood)
+    : term.anyOf.some(key => properties.amenities?.includes(key))
+
+const isNegated = ({ terms, rest }: ParsedSearch) => terms.length > 0 && /^(no|not|without)\b/.test(rest)
+
+const matchesParsed = (shop: TShop, { terms, rest }: ParsedSearch) =>
+  terms.every(term => satisfiesTerm(shop, term)) && matchesText(shop, rest)
+
+const nameContains = (shop: TShop, query: string) => phraseRegex(query).test(cleanQuery(shop.properties.name))
+
+const findByMeaning = (shops: TShop[], query: string) => {
+  const parsed = parseSearch(query)
+  const literal = parsed.terms.length > 0 ? nameContains : matchesText
+  const named = shops.filter(shop => literal(shop, query))
+  const isOnlyFiller = parsed.terms.length === 0 && !parsed.rest
+  if (isOnlyFiller && named.length > 0) return named
+  if (isNegated(parsed)) return named
+  return shops.filter(shop => named.includes(shop) || matchesParsed(shop, parsed))
+}
+
+const MIN_SPACELESS_LENGTH = 6
+const withoutSpaces = (text: string) => cleanQuery(text).replace(/[^a-z0-9]/g, '')
+
+const findIgnoringSpaces = (shops: TShop[], query: string) => {
+  const squashed = withoutSpaces(query)
+  if (squashed.length < MIN_SPACELESS_LENGTH) return []
+  return shops.filter(({ properties }) =>
+    [properties.name, properties.neighborhood].some(text => withoutSpaces(text).includes(squashed)),
+  )
+}
+
+const editDistance = (a: string, b: string) => {
+  const rows = Array.from({ length: a.length + 1 }, (_, i) => [i, ...Array<number>(b.length).fill(0)])
+  for (let j = 1; j <= b.length; j++) rows[0][j] = j
+  for (let i = 1; i <= a.length; i++) {
+    for (let j = 1; j <= b.length; j++) {
+      const swapped = i > 1 && j > 1 && a[i - 1] === b[j - 2] && a[i - 2] === b[j - 1]
+      rows[i][j] = Math.min(
+        rows[i - 1][j] + 1,
+        rows[i][j - 1] + 1,
+        rows[i - 1][j - 1] + Number(a[i - 1] !== b[j - 1]),
+        swapped ? rows[i - 2][j - 2] + 1 : Infinity,
+      )
+    }
+  }
+  return rows[a.length][b.length]
+}
+
+const allowedTypos = (word: string) => {
+  if (word.length < 4) return 0
+  return word.length < 8 ? 1 : 2
+}
+
+const knownWords = (shops: TShop[]) => {
+  const names = shops.flatMap(({ properties }) => [properties.name, properties.neighborhood])
+  return new Set([...names, ...PHRASES].flatMap(text => cleanQuery(text).split(' ')))
+}
+
+const correctWord = (word: string, known: Set<string>) => {
+  const limit = allowedTypos(word)
+  if (limit === 0 || known.has(word) || FILLER_WORDS.has(word)) return word
+  const candidates = Array.from(known)
+    .filter(other => Math.abs(other.length - word.length) <= limit)
+    .map(other => ({ other, distance: editDistance(word, other) }))
+    .filter(({ distance }) => distance <= limit)
+    .sort((a, b) => a.distance - b.distance)
+  return candidates[0]?.other ?? word
+}
+
+const correctTypos = (shops: TShop[], query: string) => {
+  const known = knownWords(shops)
+  return cleanQuery(query)
+    .split(' ')
+    .map(word => correctWord(word, known))
+    .join(' ')
+}
+
+export const searchShops = (shops: TShop[], query: string): TShop[] => {
+  if (!cleanQuery(query)) return shops
+  const found = findByMeaning(shops, query)
+  if (found.length > 0) return found
+  const spaceless = findIgnoringSpaces(shops, query)
+  return spaceless.length > 0 ? spaceless : findByMeaning(shops, correctTypos(shops, query))
+}

@@ -3,10 +3,11 @@ import { render, screen } from '@testing-library/react'
 import ShopSearch from '@/app/components/ShopSearch'
 
 const noEntities = { roasters: [], companies: [] }
-let mockState = { searchValue: '', features: [] as unknown[], entities: noEntities as Record<string, unknown[]>, closed: [] as string[] }
+const loadedShops = { features: [{}] }
+let mockState: Record<string, unknown> & { features: unknown[]; entities: Record<string, unknown[]>; closed: string[] } = { searchValue: '', features: [] as unknown[], entities: noEntities as Record<string, unknown[]>, closed: [] as string[] }
 vi.mock('@/stores/coffeeShopsStore', () => ({
   __esModule: true,
-  default: (selector: (s: unknown) => unknown) => selector(mockState),
+  default: (selector: (s: unknown) => unknown) => selector({ allShops: loadedShops, ...mockState }),
   useDisplayedShops: () => ({ features: mockState.features }),
   useIsClosed: () => (uuid: string) => mockState.closed.includes(uuid),
 }))
@@ -29,6 +30,12 @@ describe('ShopSearch', () => {
     mockState = { searchValue: 'zzz', features: [], entities: noEntities, closed: [] }
     render(<ShopSearch />)
     expect(screen.getByText(/Nothing matches/)).toHaveTextContent('zzz')
+  })
+
+  it('does not report an empty result while shops are still loading', () => {
+    mockState = { searchValue: 'zzz', features: [], entities: noEntities, closed: [], allShops: { features: [] } }
+    render(<ShopSearch />)
+    expect(screen.queryByText(/Nothing matches/)).toBeNull()
   })
 
   it('suppresses the empty-result notice for address and ZIP searches', () => {
