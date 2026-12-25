@@ -68,7 +68,7 @@ npm test
 
 pgh.coffee gives a public API. Use the API to get data about the coffee shops in Pittsburgh.
 
-For the endpoints and the response schemas, refer to [pgh.coffee/openapi.json](https://pgh.coffee/openapi.json).
+For the endpoints and the response schemas, refer to [pgh.coffee/api-docs](https://pgh.coffee/api-docs).
 
 ## License
 

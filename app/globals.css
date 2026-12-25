@@ -1,5 +1,5 @@
 @import "@silk-hq/components/unlayered-styles" layer(silk);
-@import 'tailwindcss';
+@import 'tailwindcss' source('../app');
 
 @config '../tailwind.config.ts';
 

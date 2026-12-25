@@ -1,6 +1,7 @@
 {
   "$schema": "./node_modules/oxlint/configuration_schema.json",
   "plugins": ["react", "nextjs", "jsx-a11y", "typescript", "unicorn", "oxc"],
+  "ignorePatterns": ["public/api-docs/scalar.js"],
   "overrides": [
     {
       "files": ["tests/**"],

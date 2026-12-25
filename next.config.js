@@ -14,6 +14,7 @@ const nextConfig = {
       },
     ],
   },
+  rewrites: async () => [{ source: '/api-docs', destination: '/api-docs/index.html' }],
   env: {
     MAPBOX_ACCESS_TOKEN: process.env.MAPBOX_ACCESS_TOKEN,
     NETLIFY_CONTEXT: process.env.CONTEXT ?? '',
