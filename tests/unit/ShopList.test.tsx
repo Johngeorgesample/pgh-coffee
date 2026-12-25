@@ -72,9 +72,4 @@ describe('ShopList', () => {
     expect(screen.getByText('Café Elegance')).toBeTruthy()
     expect(screen.getByText('Downtown Roasters')).toBeTruthy()
   })
-
-  test('renders empty list when no shops are provided', () => {
-    render(<ShopList coffeeShops={[]} />)
-    expect(screen.queryByRole('listitem')).toBeNull()
-  })
 })

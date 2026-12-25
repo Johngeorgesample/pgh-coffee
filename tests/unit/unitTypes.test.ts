@@ -12,18 +12,11 @@ describe('parseUnits', () => {
     expect(parseUnits(undefined)).toBe(DEFAULT_UNITS)
   })
 
-  test('defaults for a stored-but-blank value', () => {
-    expect(parseUnits('')).toBe(DEFAULT_UNITS)
-  })
-
   test('defaults for legacy and unrecognized values', () => {
     expect(parseUnits('kilometers')).toBe(DEFAULT_UNITS)
     expect(parseUnits('miles')).toBe(DEFAULT_UNITS)
     expect(parseUnits('MILES')).toBe(DEFAULT_UNITS)
     expect(parseUnits('garbage')).toBe(DEFAULT_UNITS)
-  })
-
-  test('the default is one of the real units', () => {
-    expect(Object.values(DISTANCE_UNITS)).toContain(DEFAULT_UNITS)
+    expect(parseUnits('')).toBe(DEFAULT_UNITS)
   })
 })

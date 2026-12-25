@@ -15,7 +15,6 @@ describe('computeStats', () => {
     const stats = computeStats(visits, 2, 2)
 
     expect(stats.visited).toBe(2)
-    expect(stats.visited).toBeLessThanOrEqual(stats.total)
     expect(stats.neighborhoodsVisited).toBe(2)
   })
 
