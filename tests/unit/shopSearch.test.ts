@@ -40,6 +40,8 @@ describe('searchShops', () => {
 
   test('a "no" search never returns the opposite', () => {
     expect(found('no pastries')).toEqual([])
+    expect(found('shadyside no pastries')).toEqual([])
+    expect(found('commonplace without wifi')).toEqual([])
   })
 
   test('a shop name that contains an amenity word finds only that shop', () => {

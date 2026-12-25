@@ -2,12 +2,14 @@ import type { TShop } from '@/types/shop-types'
 import { SEARCH_TERMS, type SearchTerm } from '@/app/utils/searchVocabulary'
 import { collapseWhitespace, doesShopMatchFilter, normalizeSearchText, phraseRegex } from '@/app/utils/utils'
 
-type ParsedSearch = { terms: SearchTerm[]; rest: string }
+type ParsedSearch = { terms: SearchTerm[]; rest: string; isNegated: boolean }
 
 const FILLER_WORDS = new Set(
   ('a an and allow allowed area around best cafe cafes coffee easy for free friendly from good has have in is me my near ' +
     'on pgh pittsburgh place places public shop shops somewhere spots that the to township with').split(' '),
 )
+
+const NEGATIONS = ['no', 'not', 'without']
 
 const PHRASES = Array.from(new Set(SEARCH_TERMS.flatMap(term => term.phrases))).sort((a, b) => b.length - a.length)
 
@@ -24,13 +26,15 @@ const withoutFiller = (text: string) =>
 export const parseSearch = (query: string): ParsedSearch => {
   let rest = cleanQuery(query)
   const terms: SearchTerm[] = []
+  let isNegated = false
   for (const phrase of PHRASES) {
     const regex = phraseRegex(phrase)
     if (!regex.test(rest)) continue
     terms.push(...termsForPhrase(phrase))
+    isNegated ||= NEGATIONS.some(negation => phraseRegex(`${negation} ${phrase}`).test(rest))
     rest = rest.replace(regex, ' ')
   }
-  return { terms: Array.from(new Set(terms)), rest: withoutFiller(rest) }
+  return { terms: Array.from(new Set(terms)), rest: withoutFiller(rest), isNegated }
 }
 
 const labelsOf = (terms: SearchTerm[], kind: SearchTerm['kind']) =>
@@ -61,8 +65,6 @@ const satisfiesTerm = ({ properties }: TShop, term: SearchTerm) =>
     ? term.neighborhoods.includes(properties.neighborhood)
     : term.anyOf.some(key => properties.amenities?.includes(key))
 
-const isNegated = ({ terms, rest }: ParsedSearch) => terms.length > 0 && /^(no|not|without)\b/.test(rest)
-
 const matchesParsed = (shop: TShop, { terms, rest }: ParsedSearch) =>
   terms.every(term => satisfiesTerm(shop, term)) && matchesText(shop, rest)
 
@@ -74,7 +76,7 @@ const findByMeaning = (shops: TShop[], query: string) => {
   const named = shops.filter(shop => literal(shop, query))
   const isOnlyFiller = parsed.terms.length === 0 && !parsed.rest
   if (isOnlyFiller && named.length > 0) return named
-  if (isNegated(parsed)) return named
+  if (parsed.isNegated) return named
   return shops.filter(shop => named.includes(shop) || matchesParsed(shop, parsed))
 }
 
