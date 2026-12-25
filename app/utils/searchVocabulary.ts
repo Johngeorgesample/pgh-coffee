@@ -25,7 +25,7 @@ const LAPTOP_PHRASES = [
 ]
 
 export const SEARCH_TERMS: SearchTerm[] = [
-  amenity('Wi-Fi', ['free_wifi'], ['wifi', 'wi fi', 'internet', ...LAPTOP_PHRASES]),
+  amenity('Wi-Fi', ['free_wifi'], ['wifi', 'wi fi', 'wify', 'internet', ...LAPTOP_PHRASES]),
   amenity('no Wi-Fi', ['no_wifi'], ['no wifi', 'no wi fi', 'without wifi']),
   amenity('outlets', ['outlets_abundant', 'outlets_limited'], [
     'outlets', 'outlet', 'lots of outlets', 'power outlets', 'plugs', 'plug', 'charging', ...LAPTOP_PHRASES,

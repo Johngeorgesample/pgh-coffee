@@ -78,7 +78,7 @@ describe('searchShops', () => {
     expect(found('coffee shops near me')).toHaveLength(shops.length)
   })
 
-  test.each(['ice cream', 'cranberry', 'starbucks'])('"%s" finds nothing instead of guessing', query => {
+  test.each(['ice cream', 'cranberry', 'starbucks', 'cake', 'toast', 'room', 'plum', 'bike'])('"%s" finds nothing instead of guessing', query => {
     expect(found(query)).toEqual([])
   })
 })

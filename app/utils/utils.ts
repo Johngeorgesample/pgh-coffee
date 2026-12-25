@@ -75,6 +75,8 @@ const baseSynonymMap: Record<string, string[]> = {
   'ghost': ['trace'],
   'boredom': ['heatcheck'],
   '19': ['nineteen'],
+  'abbey': ['abby'],
+  'tazza': ['taza'],
   'hilltop': ['thomas', 'fisk'],
   'centred': ['centered'],
   'klvn': ['kelvin'],

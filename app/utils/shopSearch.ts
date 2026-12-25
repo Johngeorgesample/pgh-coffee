@@ -120,7 +120,7 @@ const editDistance = (a: string, b: string) => {
 }
 
 const allowedTypos = (word: string) => {
-  if (word.length < 4) return 0
+  if (word.length < 5) return 0
   return word.length < 8 ? 1 : 2
 }
 
@@ -133,7 +133,7 @@ const correctWord = (word: string, known: Set<string>) => {
   const limit = allowedTypos(word)
   if (limit === 0 || known.has(word) || FILLER_WORDS.has(word)) return word
   const candidates = Array.from(known)
-    .filter(other => Math.abs(other.length - word.length) <= limit)
+    .filter(other => other[0] === word[0] && Math.abs(other.length - word.length) <= limit)
     .map(other => ({ other, distance: editDistance(word, other) }))
     .filter(({ distance }) => distance <= limit)
     .sort((a, b) => a.distance - b.distance)
