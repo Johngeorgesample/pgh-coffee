@@ -8,7 +8,7 @@ type ParsedSearch = { recognised: Recognised[]; rest: string; isNegated: boolean
 
 const FILLER_WORDS = new Set(
   ('a an and allow allowed area around best cafe cafes coffee easy for free friendly from good has have in is me my near ' +
-    'on pgh pittsburgh place places public shop shops somewhere spots that the to township with').split(' '),
+    'on or pa pgh pittsburgh place places public shop shops somewhere spots that the to township with').split(' '),
 )
 
 const NEGATIONS = ['no', 'not', 'without']
@@ -24,7 +24,7 @@ const withoutSpaces = (text: string) => cleanQuery(text).replace(/[^a-z0-9]/g, '
 const withoutFiller = (text: string) =>
   text
     .split(' ')
-    .filter(word => word && !FILLER_WORDS.has(word))
+    .filter(word => /[a-z0-9]/.test(word) && !FILLER_WORDS.has(word))
     .join(' ')
 
 export const parseSearch = (query: string): ParsedSearch => {
@@ -81,6 +81,8 @@ const matchesParsed = (shop: TShop, { recognised, rest }: ParsedSearch) =>
 const isInPlace = ({ properties: { neighborhood } }: TShop, place: string) =>
   [neighborhood, areaForNeighborhood(neighborhood)].some(name => withoutSpaces(name) === withoutSpaces(place))
 
+const isGenericSearch = (query: string) => /\b(coffee|cafes?|shops?|places?|spots)\b/.test(cleanQuery(query))
+
 const findByMeaning = (shops: TShop[], query: string) => {
   const parsed = parseSearch(query)
   const literal = parsed.recognised.length > 0 ? nameContains : matchesText
@@ -89,6 +91,7 @@ const findByMeaning = (shops: TShop[], query: string) => {
     return shops.filter(shop => named.includes(shop) || isInPlace(shop, parsed.rest))
   }
   if (parsed.isNegated) return named
+  if (parsed.recognised.length === 0 && !parsed.rest) return isGenericSearch(query) ? shops : []
   return shops.filter(shop => named.includes(shop) || matchesParsed(shop, parsed))
 }
 

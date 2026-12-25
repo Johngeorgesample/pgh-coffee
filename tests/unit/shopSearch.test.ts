@@ -74,8 +74,12 @@ describe('searchShops', () => {
     expect(found(query)).toContain('Commonplace Coffee, Squirrel Hill South')
   })
 
-  test('a generic search lists everything', () => {
-    expect(found('coffee shops near me')).toHaveLength(shops.length)
+  test.each(['wifi & outlets', 'wifi + outlets', 'wifi or outlets'])('"%s" reads like "wifi and outlets"', query => {
+    expect(found(query)).toEqual(found('wifi and outlets'))
+  })
+
+  test.each(['coffee shops near me', 'coffee shops in pittsburgh pa'])('"%s" lists everything', query => {
+    expect(found(query)).toHaveLength(shops.length)
   })
 
   test.each(['ice cream', 'cranberry', 'starbucks', 'cake', 'toast', 'room', 'plum', 'bike'])('"%s" finds nothing instead of guessing', query => {
