@@ -9,8 +9,8 @@ emits SQL for you to review and apply by hand.
 ### Run
 
 ```bash
-npm run hours              # all shops
-npm run hours -- <uuid>    # one shop, for backfilling a newly added record
+npm run hours                          # all shops, writes the files below
+npm run -s hours -- <uuid> > shop.sql  # one shop, prints its SQL to stdout
 ```
 
 Go through `npm run hours` rather than `node scripts/crawl-hours.mjs`: the npm
@@ -30,7 +30,7 @@ crawl spends money on Google Places calls.
 2. For each shop: Text Search → picks the **nearest name-matching** candidate
    (not Google's relevance-ranked first result — that breaks duplicate-named
    chains) → confidence gate → Place Details → parses regular weekly hours.
-3. Writes:
+3. For a full crawl, writes:
    - `migrations/hours-backfill.sql` — per-shop `DELETE`+`INSERT` blocks
      (idempotent), the schema (`CREATE TABLE IF NOT EXISTS`), verification
      queries, and a "NEEDS MANUAL REVIEW" list.
