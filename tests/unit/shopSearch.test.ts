@@ -1,4 +1,4 @@
-import { describe, expect, test } from 'vitest'
+import { describe, expect, test, vi } from 'vitest'
 import { searchShops } from '@/app/utils/shopSearch'
 import { TShop } from '@/types/shop-types'
 
@@ -76,7 +76,7 @@ describe('searchShops', () => {
     expect(found(query)).toContain('Commonplace Coffee, Squirrel Hill South')
   })
 
-  test.each(['wifi & outlets', 'wifi + outlets', 'wifi or outlets', 'wifi/outlets', 'wifi, outlets?'])('"%s" reads like "wifi and outlets"', query => {
+  test.each(['wifi & outlets', 'wifi + outlets', 'wifi/outlets', 'wifi, outlets?'])('"%s" reads like "wifi and outlets"', query => {
     expect(found(query)).toEqual(found('wifi and outlets'))
   })
 
@@ -114,7 +114,108 @@ describe('search note', () => {
     expect(note('comonplace')).toBe('Showing results for “commonplace”')
   })
 
-  test.each(['commonplace', 'big dog', 'big dog south side', 'uptown mt lebanon', 'no pastries'])('stays quiet for "%s"', query => {
+  test.each(['commonplace', 'big dog', 'big dog south side', 'uptown mt lebanon'])('stays quiet for "%s"', query => {
     expect(note(query)).toBeNull()
+  })
+})
+
+describe('natural language', () => {
+  const everyDay = (opens_at: string, closes_at: string) =>
+    [0, 1, 2, 3, 4, 5, 6].map(day_of_week => ({ day_of_week, opens_at, closes_at, spans_midnight: false }))
+
+  const listing = (name: string, neighborhood: string, details: Record<string, unknown> = {}) => {
+    const plain = shop(name, neighborhood)
+    return { ...plain, properties: { ...plain.properties, uuid: name, address: '1 Main St, Pittsburgh, PA 15201', ...details } } as TShop
+  }
+
+  const listings = [
+    listing('Owl', 'Downtown', { description: 'Pours matcha and bagels late into the night.', amenities: ['free_wifi'] }),
+    listing('Lark', 'Shadyside', { description: 'A former bank with a fireplace.', amenities: ['outlets_abundant'] }),
+    listing('Wren', 'Central Oakland', { address: '12 E Carson St, Pittsburgh, PA 15203', amenities: ['free_wifi'] }),
+    listing('Finch', 'Bloomfield', { address: '9 Fifth Avenue, Pittsburgh, PA 15201', roaster: { name: 'La Prima Espresso', slug: 'la-prima', inHouse: false } }),
+    listing('The Soft Spot', 'Bloomfield', { description: 'Hot dogs and espresso.' }),
+  ]
+
+  const hours = {
+    Owl: everyDay('09:00:00', '23:00:00'),
+    Lark: everyDay('06:00:00', '15:00:00'),
+    Wren: everyDay('08:00:00', '18:00:00').slice(1),
+    Finch: [...everyDay('08:00:00', '16:00:00').slice(0, 5), { day_of_week: 5, opens_at: '08:00:00', closes_at: '01:00:00', spans_midnight: true }],
+  }
+
+  const names = (query: string) => searchShops(listings, query, hours).shops.map(({ properties }) => properties.name)
+
+  test.each([
+    ['where can i get matcha', ['Owl']],
+    ['bagel', ['Owl']],
+    ['fireplace', ['Lark']],
+    ['hot dog', ['The Soft Spot']],
+    ['who serves la prima', ['Finch']],
+    ['east carson street', ['Wren']],
+    ['5th ave', ['Finch']],
+    ['wifi 15203', ['Wren']],
+    ['coffee near pitt', ['Wren']],
+  ])('"%s" searches descriptions, roasters, streets and landmarks', (query, expected) => {
+    expect(names(query)).toEqual(expected)
+  })
+
+  test.each([
+    ['open late', ['Owl']],
+    ['open until 11pm', ['Owl']],
+    ['open early', ['Lark']],
+    ['open by 6', ['Lark']],
+    ['open at 7am', ['Lark']],
+    ['open past 9 on friday', ['Owl', 'Finch']],
+    ['open past midnight on friday', ['Finch']],
+    ['open sundays', ['Owl', 'Lark', 'Finch']],
+    ['wifi open sunday', ['Owl']],
+  ])('"%s" searches opening hours', (query, expected) => {
+    expect(names(query)).toEqual(expected)
+  })
+
+  test.each([
+    ['wifi or outlets', ['Owl', 'Lark', 'Wren']],
+    ['shadyside or oakland', ['Lark', 'Wren']],
+    ['shadyside and oakland', ['Lark', 'Wren']],
+    ['wifi not downtown', ['Wren']],
+    ['wifi outside of downtown', ['Wren']],
+    ['lark or finch', ['Lark', 'Finch']],
+  ])('"%s" combines and excludes', (query, expected) => {
+    expect(names(query)).toEqual(expected)
+  })
+
+  test('"recommend a spot" is not a search for The Soft Spot', () => {
+    expect(names('recommend a spot with matcha')).toEqual(['Owl'])
+  })
+
+  test('a street address is left for the address search', () => {
+    expect(names('99 carson st')).toEqual([])
+  })
+
+  test('says which words it could not use', () => {
+    const { shops: found, note } = searchShops(listings, 'romantic wifi downtown', hours)
+    expect(found.map(({ properties }) => properties.name)).toEqual(['Owl'])
+    expect(note).toBe('Shops with Wi-Fi in Downtown, ignoring “romantic”')
+  })
+
+  test('explains that a missing amenity is not recorded', () => {
+    expect(searchShops(listings, 'no parking', hours)).toMatchObject({
+      shops: [],
+      note: 'Listings don’t say when a shop has no parking',
+    })
+  })
+
+  test('waits for hours instead of reporting that nothing is open', () => {
+    expect(searchShops(listings, 'open late', null)).toMatchObject({ shops: [], isWaitingForHours: true })
+    expect(searchShops(listings, 'matcha', null).isWaitingForHours).toBe(false)
+  })
+
+  test('"open now" follows the clock in Pittsburgh', () => {
+    vi.useFakeTimers()
+    vi.setSystemTime(new Date('2026-11-11T02:00:00Z'))
+    expect(names('open now')).toEqual(['Owl'])
+    vi.setSystemTime(new Date('2026-11-11T12:00:00Z'))
+    expect(names('open now')).toEqual(['Lark'])
+    vi.useRealTimers()
   })
 })

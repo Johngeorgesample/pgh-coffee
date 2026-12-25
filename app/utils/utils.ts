@@ -98,7 +98,7 @@ const baseSynonymMap: Record<string, string[]> = {
 
 // Multi-word equivalent names expanded bidirectionally in doesShopMatchFilter
 // so connector words like "&" / "and" or spacing variants don't fail word-by-word matching.
-const phraseSynonymGroups = [
+export const phraseSynonymGroups = [
   ['hilltop', 'thomas & fisk', 'thomas and fisk'],
   ['south side', 'southside'],
   ['shadyside', 'shady side'],
@@ -189,9 +189,23 @@ export const normalizeSearchText = (text: string): string => {
 }
 
 const MAX_FILTER_VARIANTS = 64
+const MAX_REMEMBERED_TEXTS = 1000
 
-export const phraseRegex = (phrase: string) =>
-  new RegExp(`(?<![a-z0-9])${phrase.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(?![a-z0-9])`, 'i')
+export const rememberByText = <T>(compute: (text: string) => T) => {
+  const remembered = new Map<string, T>()
+  return (text: string): T => {
+    const known = remembered.get(text)
+    if (known !== undefined) return known
+    if (remembered.size >= MAX_REMEMBERED_TEXTS) remembered.clear()
+    const value = compute(text)
+    remembered.set(text, value)
+    return value
+  }
+}
+
+export const phraseRegex = rememberByText(
+  (phrase: string) => new RegExp(`(?<![a-z0-9])${phrase.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(?![a-z0-9])`, 'i'),
+)
 
 const phraseSubstitutions = (variant: string) =>
   phraseSynonymGroups.flatMap((group) =>
@@ -202,7 +216,7 @@ const phraseSubstitutions = (variant: string) =>
     }),
   )
 
-const expandFilterPhrases = (normalizedFilter: string) => {
+const expandFilterPhrases = rememberByText((normalizedFilter: string) => {
   const variants = [normalizedFilter]
   for (let i = 0; i < variants.length && variants.length < MAX_FILTER_VARIANTS; i++) {
     phraseSubstitutions(variants[i]).forEach((alt) => {
@@ -210,20 +224,21 @@ const expandFilterPhrases = (normalizedFilter: string) => {
     })
   }
   return variants
-}
+})
+
+const wordPatterns = rememberByText((word: string) =>
+  getSynonyms(word).map((synonym) => {
+    const normalizedSynonym = normalizeSearchText(synonym)
+    const escapedSynonym = normalizedSynonym.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+    const isAlphanumeric = /^[a-z0-9]+$/i.test(normalizedSynonym)
+    return isAlphanumeric
+      ? new RegExp(`\\b${escapedSynonym}`, 'i')
+      : new RegExp(`(?<![a-z0-9])${escapedSynonym}`, 'i')
+  }),
+)
 
 const doesWordsMatch = (shopCardText: string, normalizedFilter: string) =>
-  normalizedFilter.split(' ').every((word) =>
-    getSynonyms(word).some((synonym) => {
-      const normalizedSynonym = normalizeSearchText(synonym)
-      const escapedSynonym = normalizedSynonym.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
-      const isAlphanumeric = /^[a-z0-9]+$/i.test(normalizedSynonym)
-      const regex = isAlphanumeric
-        ? new RegExp(`\\b${escapedSynonym}`, 'i')
-        : new RegExp(`(?<![a-z0-9])${escapedSynonym}`, 'i')
-      return regex.test(shopCardText)
-    }),
-  )
+  normalizedFilter.split(' ').every((word) => wordPatterns(word).some((regex) => regex.test(shopCardText)))
 
 const ZIP_CODE_RE = /^\d{5}$/
 const ADDRESS_ZIP_RE = /\b(\d{5})\b/

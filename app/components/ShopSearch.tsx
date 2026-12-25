@@ -28,15 +28,15 @@ export default function ShopSearch() {
   const entityCount = isSearching ? entities.roasters.length + entities.companies.length : 0
   const shopCount = listedShops.length
   const setSearchValue = useShopsStore(s => s.setSearchValue)
-  const isEmpty = shopsLoaded && isSearching && shopCount === 0 && entityCount === 0
-  const searchNote = useSearchNote()
+  const { note: searchNote, isLoading: isLoadingHours } = useSearchNote()
+  const isEmpty = shopsLoaded && !isLoadingHours && isSearching && shopCount === 0 && entityCount === 0
   const isAddressPrompt = isEmpty && looksLikeAddressOrZip(searchValue)
 
   useSearchTracking({
     searchValue,
     shopCount,
     entityCount,
-    disabled: Boolean(areaFilter) || !shopsLoaded || !entitiesLoaded,
+    disabled: Boolean(areaFilter) || isLoadingHours || !shopsLoaded || !entitiesLoaded,
   })
 
   return (

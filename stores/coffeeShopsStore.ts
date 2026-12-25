@@ -4,6 +4,7 @@ import { devtools } from 'zustand/middleware'
 import { TFeatureCollection, TShop } from '@/types/shop-types'
 import { extractZipCode, isZipQuery } from '@/app/utils/utils'
 import { searchShops } from '@/app/utils/shopSearch'
+import { asksAboutHours } from '@/app/utils/searchParser'
 import { areaForNeighborhood } from '@/app/utils/neighborhoodAreas'
 import { isOpenNow, pittsburghNow, type HoursRow } from '@/app/utils/hours'
 import { nearestShops } from '@/app/utils/shopsByDistance'
@@ -41,12 +42,14 @@ interface CoffeeShopsState {
 
   shopHours: Record<string, HoursRow[]> | null
   fetchShopHours: () => Promise<void>
+  shopHoursFailed: boolean
   openNow: boolean
   setOpenNow: (on: boolean) => void
 }
 
 let shopsRequest: Promise<void> | null = null
 let visitsRequest: Promise<void> | null = null
+let hoursRequest: Promise<void> | null = null
 
 const useCoffeeShopsStore = create<CoffeeShopsState>()(
   devtools(
@@ -84,7 +87,10 @@ const useCoffeeShopsStore = create<CoffeeShopsState>()(
 
       // Filters
       searchValue: '',
-      setSearchValue: value => set({ searchValue: value, areaFilter: null }),
+      setSearchValue: value => {
+        set({ searchValue: value, areaFilter: null })
+        if (asksAboutHours(value)) useCoffeeShopsStore.getState().fetchShopHours()
+      },
       areaFilter: null,
       setAreaFilter: area => set({ searchValue: area, areaFilter: area }),
 
@@ -131,15 +137,22 @@ const useCoffeeShopsStore = create<CoffeeShopsState>()(
       setPassportMode: passportMode => set({ passportMode }),
 
       shopHours: null,
-      fetchShopHours: async () => {
-        if (useCoffeeShopsStore.getState().shopHours) return
-        try {
-          const response = await fetch('/api/shops/hours')
-          if (!response.ok) throw new Error(`Failed to fetch shop hours: ${response.status}`)
-          set({ shopHours: await response.json() })
-        } catch (error) {
-          console.error('Error fetching shop hours:', error)
-        }
+      shopHoursFailed: false,
+      fetchShopHours: () => {
+        if (useCoffeeShopsStore.getState().shopHours) return Promise.resolve()
+        hoursRequest ??= (async () => {
+          try {
+            const response = await fetch('/api/shops/hours')
+            if (!response.ok) throw new Error(`Failed to fetch shop hours: ${response.status}`)
+            set({ shopHours: await response.json(), shopHoursFailed: false })
+          } catch (error) {
+            console.error('Error fetching shop hours:', error)
+            set({ shopHoursFailed: true })
+          } finally {
+            hoursRequest = null
+          }
+        })()
+        return hoursRequest
       },
       openNow: false,
       setOpenNow: openNow => {
@@ -162,13 +175,14 @@ export function useDisplayedShops(): TFeatureCollection {
   const activeAmenityFilters = useCoffeeShopsStore(s => s.activeAmenityFilters)
   const currentShop = useCoffeeShopsStore(s => s.currentShop)
   const overrideShops = useCoffeeShopsStore(s => s.overrideShops)
+  const shopHours = useCoffeeShopsStore(s => s.shopHours)
 
   return useMemo(() => {
     if (overrideShops) return overrideShops
 
     const trimmedZip = isZipQuery(searchValue) ? searchValue.trim() : null
 
-    const candidates = areaFilter || trimmedZip ? allShops.features : searchShops(allShops.features, searchValue).shops
+    const candidates = areaFilter || trimmedZip ? allShops.features : searchShops(allShops.features, searchValue, shopHours).shops
 
     const filtered = candidates.filter(shop => {
       if (areaFilter) {
@@ -213,6 +227,7 @@ export function useDisplayedShops(): TFeatureCollection {
     currentShop?.properties?.address,
     currentShop?.properties?.name,
     overrideShops,
+    shopHours,
   ])
 }
 
@@ -220,7 +235,14 @@ export function useSearchNote() {
   const shops = useCoffeeShopsStore(s => s.allShops.features)
   const searchValue = useCoffeeShopsStore(s => s.searchValue)
   const areaFilter = useCoffeeShopsStore(s => s.areaFilter)
-  return areaFilter ? null : searchShops(shops, searchValue).note
+  const shopHours = useCoffeeShopsStore(s => s.shopHours)
+  const shopHoursFailed = useCoffeeShopsStore(s => s.shopHoursFailed)
+  if (areaFilter) return { note: null, isLoading: false }
+  const { note, isWaitingForHours } = searchShops(shops, searchValue, shopHours)
+  if (!isWaitingForHours) return { note, isLoading: false }
+  return shopHoursFailed
+    ? { note: 'Opening hours couldn’t be loaded', isLoading: false }
+    : { note: 'Checking opening hours…', isLoading: true }
 }
 
 export function useIsClosed() {
