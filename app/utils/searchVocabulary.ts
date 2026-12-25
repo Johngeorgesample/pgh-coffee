@@ -13,6 +13,7 @@ export type SearchTerm = {
   label: string
   phrases: string[]
   matches: (shop: TShop, hours: ShopHours) => boolean
+  rulesOut?: (shop: TShop, hours: ShopHours) => boolean
 }
 
 const amenity = (label: string, anyOf: AmenityKey[], phrases: string[], described: string[] = []): SearchTerm => ({
@@ -75,6 +76,9 @@ const SEARCH_TERMS: SearchTerm[] = [
   amenity('street parking', ['street_parking'], ['street parking']),
   amenity('a garage nearby', ['garage_nearby'], ['parking garage', 'garage parking', 'garage']),
   amenity('a restroom', ['restroom'], ['restroom', 'restrooms', 'bathroom', 'bathrooms', 'toilet', 'toilets']),
+  amenity('no restroom', ['no_restroom'], ['no', 'without'].flatMap(word =>
+    ['restroom', 'restrooms', 'bathroom', 'bathrooms', 'toilet', 'toilets', 'public restroom'].map(room => `${word} ${room}`),
+  )),
   amenity('a drive-thru', ['drive_thru'], ['drive thru', 'drive through', 'drivethru', 'drive up']),
   amenity('cash only', ['cash_only'], ['cash only']),
 
@@ -217,34 +221,45 @@ const STREET_SUFFIXES: Record<string, string[]> = {
 
 const ORDINAL_WORDS: Record<string, string> = { '4th': 'fourth', '5th': 'fifth', '6th': 'sixth', '8th': 'eighth', '10th': 'tenth' }
 
-const STREET_PATTERN = /^\d\S*\s+(?:1\/2\s+)?(?:(?:[NSEW]\.?|North|South|East|West)\s+)?(.+?)\s+(St|Ave|Blvd|Rd|Hwy|Dr|Way|Pl|Street|Avenue|Boulevard|Road|Highway|Drive|Place)\b/
+const STREET_PATTERN = /^\d\S*\s+(?:1\/2\s+)?(?:([NSEW]|North|South|East|West)\.?\s+)?(.+?)\s+(St|Ave|Blvd|Rd|Hwy|Dr|Way|Pl|Street|Avenue|Boulevard|Road|Highway|Drive|Place)\b/
 
 const streetOf = (shop: TShop) => {
-  const [, written, ending] = shop.properties.address?.match(STREET_PATTERN) ?? []
+  const [, facing, written, ending] = shop.properties.address?.match(STREET_PATTERN) ?? []
   if (!written) return null
   const [numbered] = Object.entries(ORDINAL_WORDS).find(([, word]) => word === written.toLowerCase()) ?? []
   const suffix = Object.keys(STREET_SUFFIXES).find(short => STREET_SUFFIXES[short].includes(ending.toLowerCase())) ?? ending
-  return { name: numbered ?? written, suffix }
+  return { direction: facing?.[0] ?? '', name: numbered ?? written, suffix }
 }
 
-const streetPhrases = (name: string, suffix: string) => {
+const DIRECTIONS: Record<string, string> = { N: 'north', S: 'south', E: 'east', W: 'west' }
+
+const streetPhrases = (direction: string, name: string, suffix: string) => {
   const names = [cleanQuery(name), ORDINAL_WORDS[name]].filter(Boolean)
-  return names.flatMap(street => [`on ${street}`, ...STREET_SUFFIXES[suffix].map(ending => `${street} ${ending}`)])
+  const facings = direction ? [`${direction.toLowerCase()} `, `${DIRECTIONS[direction]} `] : ['']
+  return facings.flatMap(facing => names.flatMap(street => [
+    ...(Object.values(DIRECTIONS).includes(`${facing}${street}`) ? [] : [`on ${facing}${street}`]),
+    ...STREET_SUFFIXES[suffix].map(ending => `${facing}${street} ${ending}`),
+  ]))
 }
+
+const streetTerm = (direction: string, name: string, suffix: string): SearchTerm => ({
+  kind: 'street',
+  label: [direction, name, suffix].filter(Boolean).join(' '),
+  phrases: streetPhrases(direction, name, suffix),
+  matches: shop => {
+    const street = streetOf(shop)
+    return street?.name === name && street.suffix === suffix && (!direction || street.direction === direction)
+  },
+})
 
 const streetTerms = (shops: TShop[]): SearchTerm[] => {
-  const labels = unique(shops.flatMap(shop => {
+  const keys = shops.flatMap(shop => {
     const street = streetOf(shop)
-    return street ? [`${street.name}|${street.suffix}`] : []
-  }))
-  return labels.map(key => {
-    const [name, suffix] = key.split('|')
-    return {
-      kind: 'street',
-      label: `${name} ${suffix}`,
-      phrases: streetPhrases(name, suffix),
-      matches: shop => streetOf(shop)?.name === name && streetOf(shop)?.suffix === suffix,
-    }
+    return street ? ['', street.direction].map(direction => `${direction}|${street.name}|${street.suffix}`) : []
+  })
+  return unique(keys).map(key => {
+    const [direction, name, suffix] = key.split('|')
+    return streetTerm(direction, name, suffix)
   })
 }
 
