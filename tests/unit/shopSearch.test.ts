@@ -114,7 +114,7 @@ describe('search note', () => {
     expect(note('comonplace')).toBe('Showing results for “commonplace”')
   })
 
-  test.each(['commonplace', 'big dog', 'no pastries'])('stays quiet for "%s"', query => {
+  test.each(['commonplace', 'big dog', 'big dog south side', 'uptown mt lebanon', 'no pastries'])('stays quiet for "%s"', query => {
     expect(note(query)).toBeNull()
   })
 })

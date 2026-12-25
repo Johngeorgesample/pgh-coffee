@@ -98,7 +98,7 @@ const isNameOnlyMatch = (shop: TShop, { phrase, terms }: Recognised) =>
 
 const explain = (found: TShop[], query: string) => {
   const parsed = parseSearch(query)
-  const isNameSearch = found.length > 0 && found.every(shop => nameContains(shop, cleanQuery(query)))
+  const isNameSearch = found.length > 0 && found.every(shop => parsed.recognised.some(({ phrase }) => nameContains(shop, phrase)))
   if (parsed.recognised.length === 0 || parsed.isNegated || isNameSearch) return null
   const inNames = parsed.recognised.filter(part => found.some(shop => isNameOnlyMatch(shop, part)))
   return [describe(parsed), ...inNames.map(({ phrase }) => `or with “${phrase}” in the name`)].join(', ')
