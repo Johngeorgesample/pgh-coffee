@@ -2,7 +2,8 @@ import type { TShop } from '@/types/shop-types'
 import { SEARCH_TERMS, type SearchTerm } from '@/app/utils/searchVocabulary'
 import { collapseWhitespace, doesShopMatchFilter, normalizeSearchText, phraseRegex } from '@/app/utils/utils'
 
-type ParsedSearch = { terms: SearchTerm[]; rest: string; isNegated: boolean }
+type Recognised = { phrase: string; terms: SearchTerm[] }
+type ParsedSearch = { recognised: Recognised[]; rest: string; isNegated: boolean }
 
 const FILLER_WORDS = new Set(
   ('a an and allow allowed area around best cafe cafes coffee easy for free friendly from good has have in is me my near ' +
@@ -25,23 +26,24 @@ const withoutFiller = (text: string) =>
 
 export const parseSearch = (query: string): ParsedSearch => {
   let rest = cleanQuery(query)
-  const terms: SearchTerm[] = []
+  const recognised: Recognised[] = []
   let isNegated = false
   for (const phrase of PHRASES) {
     const regex = phraseRegex(phrase)
     if (!regex.test(rest)) continue
-    terms.push(...termsForPhrase(phrase))
+    recognised.push({ phrase, terms: termsForPhrase(phrase) })
     isNegated ||= NEGATIONS.some(negation => phraseRegex(`${negation} ${phrase}`).test(rest))
     rest = rest.replace(regex, ' ')
   }
-  return { terms: Array.from(new Set(terms)), rest: withoutFiller(rest), isNegated }
+  return { recognised, rest: withoutFiller(rest), isNegated }
 }
 
 const labelsOf = (terms: SearchTerm[], kind: SearchTerm['kind']) =>
   terms.filter(term => term.kind === kind).map(term => term.label)
 
 export const describeSearch = (query: string) => {
-  const { terms, rest } = parseSearch(query)
+  const { recognised, rest } = parseSearch(query)
+  const terms = Array.from(new Set(recognised.flatMap(({ terms }) => terms)))
   if (terms.length === 0) return null
   const amenities = labelsOf(terms, 'amenity')
   const places = labelsOf(terms, 'place')
@@ -65,16 +67,19 @@ const satisfiesTerm = ({ properties }: TShop, term: SearchTerm) =>
     ? term.neighborhoods.includes(properties.neighborhood)
     : term.anyOf.some(key => properties.amenities?.includes(key))
 
-const matchesParsed = (shop: TShop, { terms, rest }: ParsedSearch) =>
-  terms.every(term => satisfiesTerm(shop, term)) && matchesText(shop, rest)
+const nameContains = (shop: TShop, phrase: string) => phraseRegex(phrase).test(cleanQuery(shop.properties.name))
 
-const nameContains = (shop: TShop, query: string) => phraseRegex(query).test(cleanQuery(shop.properties.name))
+const satisfies = (shop: TShop, { phrase, terms }: Recognised) =>
+  nameContains(shop, phrase) || terms.every(term => satisfiesTerm(shop, term))
+
+const matchesParsed = (shop: TShop, { recognised, rest }: ParsedSearch) =>
+  recognised.every(part => satisfies(shop, part)) && matchesText(shop, rest)
 
 const findByMeaning = (shops: TShop[], query: string) => {
   const parsed = parseSearch(query)
-  const literal = parsed.terms.length > 0 ? nameContains : matchesText
+  const literal = parsed.recognised.length > 0 ? nameContains : matchesText
   const named = shops.filter(shop => literal(shop, query))
-  const isOnlyFiller = parsed.terms.length === 0 && !parsed.rest
+  const isOnlyFiller = parsed.recognised.length === 0 && !parsed.rest
   if (isOnlyFiller && named.length > 0) return named
   if (parsed.isNegated) return named
   return shops.filter(shop => named.includes(shop) || matchesParsed(shop, parsed))

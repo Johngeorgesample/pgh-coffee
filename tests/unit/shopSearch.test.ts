@@ -52,6 +52,11 @@ describe('searchShops', () => {
     expect(found('uptown')).toEqual(['Uptown Coffee, Mt. Lebanon', 'Fig Tree, Bluff'])
   })
 
+  test('a place word in a shop name does not hide that shop', () => {
+    expect(found('uptown coffee mt. lebanon')).toEqual(['Uptown Coffee, Mt. Lebanon'])
+    expect(found('uptown mt lebanon')).toEqual(['Uptown Coffee, Mt. Lebanon'])
+  })
+
   test('a shop and place search does not widen to the whole neighborhood', () => {
     expect(found('spot of coffee lawrenceville')).toEqual(['Spot of Coffee, Central Lawrenceville'])
   })
