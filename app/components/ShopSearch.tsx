@@ -3,13 +3,12 @@
 import dynamic from 'next/dynamic'
 import Link from 'next/link'
 import { MapPinIcon } from '@heroicons/react/24/outline'
-import useShopsStore, { useDisplayedShops, useIsClosed } from '@/stores/coffeeShopsStore'
+import useShopsStore, { useDisplayedShops, useIsClosed, useSearchNote } from '@/stores/coffeeShopsStore'
 import ShopList from '@/app/components/ShopList'
 import EntitySearchResults from '@/app/components/EntitySearchResults'
 import { useMatchedEntities } from '@/hooks/useMatchedEntities'
 import { useSearchTracking } from '@/hooks/useSearchTracking'
 import { looksLikeAddressOrZip } from '@/app/utils/utils'
-import { describeSearch } from '@/app/utils/shopSearch'
 
 const AmenityFilterList = dynamic(() => import('./AmenityFilterList').then(m => ({ default: m.AmenityFilterList })), {
   ssr: false,
@@ -30,7 +29,7 @@ export default function ShopSearch() {
   const shopCount = listedShops.length
   const setSearchValue = useShopsStore(s => s.setSearchValue)
   const isEmpty = shopsLoaded && isSearching && shopCount === 0 && entityCount === 0
-  const searchMeaning = areaFilter ? null : describeSearch(searchValue)
+  const searchNote = useSearchNote()
   const isAddressPrompt = isEmpty && looksLikeAddressOrZip(searchValue)
 
   useSearchTracking({
@@ -58,7 +57,7 @@ export default function ShopSearch() {
             <span className="truncate">Shops near &ldquo;{searchValue}&rdquo;</span>
           </Link>
         )}
-        {searchMeaning && <p className="mt-3 text-sm text-gray-600">{searchMeaning}</p>}
+        {searchNote && <p className="mt-3 text-sm text-gray-600">{searchNote}</p>}
         {entityCount > 0 && <EntitySearchResults {...entities} />}
         {entityCount > 0 && shopCount > 0 && (
           <h2 className="mt-6 text-[11px] font-semibold uppercase tracking-wider text-gray-500">Shops</h2>

@@ -8,6 +8,7 @@ let mockState: Record<string, unknown> & { features: unknown[]; entities: Record
 vi.mock('@/stores/coffeeShopsStore', () => ({
   __esModule: true,
   default: (selector: (s: unknown) => unknown) => selector({ allShops: loadedShops, ...mockState }),
+  useSearchNote: () => null,
   useDisplayedShops: () => ({ features: mockState.features }),
   useIsClosed: () => (uuid: string) => mockState.closed.includes(uuid),
 }))

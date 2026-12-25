@@ -27,7 +27,7 @@ const withoutFiller = (text: string) =>
     .filter(word => /[a-z0-9]/.test(word) && !FILLER_WORDS.has(word))
     .join(' ')
 
-export const parseSearch = (query: string): ParsedSearch => {
+const parseSearch = (query: string): ParsedSearch => {
   let rest = cleanQuery(query)
   const recognised: Recognised[] = []
   let isNegated = false
@@ -44,10 +44,8 @@ export const parseSearch = (query: string): ParsedSearch => {
 const labelsOf = (terms: SearchTerm[], kind: SearchTerm['kind']) =>
   terms.filter(term => term.kind === kind).map(term => term.label)
 
-export const describeSearch = (query: string) => {
-  const { recognised, rest } = parseSearch(query)
+const describe = ({ recognised, rest }: ParsedSearch) => {
   const terms = Array.from(new Set(recognised.flatMap(({ terms }) => terms)))
-  if (terms.length === 0) return null
   const amenities = labelsOf(terms, 'amenity')
   const places = labelsOf(terms, 'place')
   return [
@@ -93,6 +91,17 @@ const findByMeaning = (shops: TShop[], query: string) => {
   if (parsed.isNegated) return named
   if (parsed.recognised.length === 0 && !parsed.rest) return isGenericSearch(query) ? shops : []
   return shops.filter(shop => named.includes(shop) || matchesParsed(shop, parsed))
+}
+
+const isNameOnlyMatch = (shop: TShop, { phrase, terms }: Recognised) =>
+  nameContains(shop, phrase) && !terms.every(term => satisfiesTerm(shop, term))
+
+const explain = (found: TShop[], query: string) => {
+  const parsed = parseSearch(query)
+  const isNameSearch = found.length > 0 && found.every(shop => nameContains(shop, cleanQuery(query)))
+  if (parsed.recognised.length === 0 || parsed.isNegated || isNameSearch) return null
+  const inNames = parsed.recognised.filter(part => found.some(shop => isNameOnlyMatch(shop, part)))
+  return [describe(parsed), ...inNames.map(({ phrase }) => `or with “${phrase}” in the name`)].join(', ')
 }
 
 const MIN_SPACELESS_LENGTH = 6
@@ -151,10 +160,25 @@ const correctTypos = (shops: TShop[], query: string) => {
     .join(' ')
 }
 
-export const searchShops = (shops: TShop[], query: string): TShop[] => {
-  if (!cleanQuery(query)) return shops
+type SearchResult = { shops: TShop[]; note: string | null }
+
+const searchCorrected = (shops: TShop[], query: string): SearchResult => {
+  const corrected = correctTypos(shops, query)
+  const found = findByMeaning(shops, corrected)
+  return { shops: found, note: found.length > 0 ? `Showing results for “${corrected}”` : explain(found, query) }
+}
+
+const runSearch = (shops: TShop[], query: string): SearchResult => {
+  if (!cleanQuery(query)) return { shops, note: null }
   const found = findByMeaning(shops, query)
-  if (found.length > 0) return found
+  if (found.length > 0) return { shops: found, note: explain(found, query) }
   const spaceless = findIgnoringSpaces(shops, query)
-  return spaceless.length > 0 ? spaceless : findByMeaning(shops, correctTypos(shops, query))
+  return spaceless.length > 0 ? { shops: spaceless, note: null } : searchCorrected(shops, query)
+}
+
+let latest: { shops: TShop[]; query: string; result: SearchResult } | null = null
+
+export const searchShops = (shops: TShop[], query: string): SearchResult => {
+  if (latest?.shops !== shops || latest.query !== query) latest = { shops, query, result: runSearch(shops, query) }
+  return latest.result
 }

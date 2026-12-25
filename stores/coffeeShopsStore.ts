@@ -168,7 +168,7 @@ export function useDisplayedShops(): TFeatureCollection {
 
     const trimmedZip = isZipQuery(searchValue) ? searchValue.trim() : null
 
-    const candidates = areaFilter || trimmedZip ? allShops.features : searchShops(allShops.features, searchValue)
+    const candidates = areaFilter || trimmedZip ? allShops.features : searchShops(allShops.features, searchValue).shops
 
     const filtered = candidates.filter(shop => {
       if (areaFilter) {
@@ -214,6 +214,13 @@ export function useDisplayedShops(): TFeatureCollection {
     currentShop?.properties?.name,
     overrideShops,
   ])
+}
+
+export function useSearchNote() {
+  const shops = useCoffeeShopsStore(s => s.allShops.features)
+  const searchValue = useCoffeeShopsStore(s => s.searchValue)
+  const areaFilter = useCoffeeShopsStore(s => s.areaFilter)
+  return areaFilter ? null : searchShops(shops, searchValue).note
 }
 
 export function useIsClosed() {

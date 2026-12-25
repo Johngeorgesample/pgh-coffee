@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest'
-import { describeSearch, searchShops } from '@/app/utils/shopSearch'
+import { searchShops } from '@/app/utils/shopSearch'
 import { TShop } from '@/types/shop-types'
 
 const shop = (name: string, neighborhood: string, amenities: string[] = []) =>
@@ -19,7 +19,7 @@ const shops = [
 ]
 
 const found = (query: string) =>
-  searchShops(shops, query).map(({ properties }) => `${properties.name}, ${properties.neighborhood}`)
+  searchShops(shops, query).shops.map(({ properties }) => `${properties.name}, ${properties.neighborhood}`)
 
 describe('searchShops', () => {
   test.each([
@@ -91,18 +91,28 @@ describe('search speed', () => {
   test.each(['lebo', 'mt lebo', 'mt lebanon'])('"%s" does not stall the page', query => {
     const manyShops = Array.from({ length: 200 }, (_, i) => shop(`Shop ${i}`, i % 20 ? 'Shadyside' : 'Mt. Lebanon'))
     const start = performance.now()
-    expect(searchShops(manyShops, query)).toHaveLength(10)
+    expect(searchShops(manyShops, query).shops).toHaveLength(10)
     expect(performance.now() - start).toBeLessThan(500)
   })
 })
 
-describe('describeSearch', () => {
+describe('search note', () => {
+  const note = (query: string) => searchShops(shops, query).note
+
   test('says how a search was understood', () => {
-    expect(describeSearch('dog friendly north hills')).toBe('Shops with dogs allowed in the North Hills')
-    expect(describeSearch('commonplace wifi')).toBe('“commonplace” shops with Wi-Fi')
+    expect(note('dog friendly north hills')).toBe('Shops with dogs allowed in the North Hills')
+    expect(note('commonplace wifi')).toBe('“commonplace” shops with Wi-Fi')
   })
 
-  test('stays quiet for a plain name', () => {
-    expect(describeSearch('commonplace')).toBeNull()
+  test('admits when some shops only match by name', () => {
+    expect(note('uptown')).toBe('Shops in Uptown, or with “uptown” in the name')
+  })
+
+  test('says when a typo was corrected', () => {
+    expect(note('comonplace')).toBe('Showing results for “commonplace”')
+  })
+
+  test.each(['commonplace', 'big dog', 'no pastries'])('stays quiet for "%s"', query => {
+    expect(note(query)).toBeNull()
   })
 })
