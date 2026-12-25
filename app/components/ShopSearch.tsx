@@ -3,7 +3,7 @@
 import dynamic from 'next/dynamic'
 import Link from 'next/link'
 import { MapPinIcon } from '@heroicons/react/24/outline'
-import useShopsStore, { useDisplayedShops, useIsClosed, useSearchNote } from '@/stores/coffeeShopsStore'
+import useShopsStore, { useDisplayedShops, useIsClosed, useIsNaturalSearch, useSearchNote } from '@/stores/coffeeShopsStore'
 import ShopList from '@/app/components/ShopList'
 import EntitySearchResults from '@/app/components/EntitySearchResults'
 import { useMatchedEntities } from '@/hooks/useMatchedEntities'
@@ -30,6 +30,7 @@ export default function ShopSearch() {
   const setSearchValue = useShopsStore(s => s.setSearchValue)
   const isEmpty = shopsLoaded && isSearching && shopCount === 0 && entityCount === 0
   const searchNote = useSearchNote()
+  const isNaturalSearch = useIsNaturalSearch()
   const isAddressPrompt = isEmpty && looksLikeAddressOrZip(searchValue)
 
   useSearchTracking({
@@ -43,7 +44,7 @@ export default function ShopSearch() {
     <div className="flex h-full flex-col overflow-y-auto px-4 sm:px-6">
       <div className="mt-12">
         {!isSearching && <AmenityFilterList />}
-        {isSearching && (
+        {isSearching && !isNaturalSearch && (
           <Link
             href={`/?near=${encodeURIComponent(searchValue)}`}
             onClick={() => setSearchValue('')}

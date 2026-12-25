@@ -223,6 +223,13 @@ export function useSearchNote() {
   return areaFilter ? null : searchShops(shops, searchValue).note
 }
 
+export function useIsNaturalSearch() {
+  const shops = useCoffeeShopsStore(s => s.allShops.features)
+  const searchValue = useCoffeeShopsStore(s => s.searchValue)
+  const areaFilter = useCoffeeShopsStore(s => s.areaFilter)
+  return !areaFilter && searchShops(shops, searchValue).isNatural
+}
+
 export function useIsClosed() {
   const openNow = useCoffeeShopsStore(s => s.openNow)
   const shopHours = useCoffeeShopsStore(s => s.shopHours)

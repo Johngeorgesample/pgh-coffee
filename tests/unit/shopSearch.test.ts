@@ -118,3 +118,18 @@ describe('search note', () => {
     expect(note(query)).toBeNull()
   })
 })
+
+describe('telling a request from a place', () => {
+  test.each(['wifi', 'pastries in the south hills', 'no wifi', 'no pastries', 'coffee near me', 'wifi strip district', 'pastreis'])(
+    '"%s" is a request',
+    query => {
+      expect(searchShops(shops, query).isNatural).toBe(true)
+    },
+  )
+
+  test.each([
+    'heinz hall', 'shadyside', 'north hills', 'big dog', 'commonplace', '5230 centre ave', '15222', 'smithfield parking garage', '',
+  ])('"%s" could still be a place or a shop', query => {
+    expect(searchShops(shops, query).isNatural).toBe(false)
+  })
+})

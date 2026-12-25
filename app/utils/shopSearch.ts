@@ -96,10 +96,21 @@ const findByMeaning = (shops: TShop[], query: string) => {
 const isNameOnlyMatch = (shop: TShop, { phrase, terms }: Recognised) =>
   nameContains(shop, phrase) && !terms.every(term => satisfiesTerm(shop, term))
 
+const isNameSearch = (found: TShop[], { recognised }: ParsedSearch) =>
+  found.length > 0 && found.every(shop => recognised.some(({ phrase }) => nameContains(shop, phrase)))
+
+const isNaturalSearch = (found: TShop[], query: string) => {
+  const parsed = parseSearch(query)
+  const { recognised, rest, isNegated } = parsed
+  if (isNegated) return true
+  if (recognised.length === 0) return !rest && isGenericSearch(query)
+  const mentionsAmenity = recognised.some(({ terms }) => terms.some(({ kind }) => kind === 'amenity'))
+  return mentionsAmenity && (!rest || found.length > 0) && !isNameSearch(found, parsed)
+}
+
 const explain = (found: TShop[], query: string) => {
   const parsed = parseSearch(query)
-  const isNameSearch = found.length > 0 && found.every(shop => parsed.recognised.some(({ phrase }) => nameContains(shop, phrase)))
-  if (parsed.recognised.length === 0 || parsed.isNegated || isNameSearch) return null
+  if (parsed.recognised.length === 0 || parsed.isNegated || isNameSearch(found, parsed)) return null
   const inNames = parsed.recognised.filter(part => found.some(shop => isNameOnlyMatch(shop, part)))
   return [describe(parsed), ...inNames.map(({ phrase }) => `or with “${phrase}” in the name`)].join(', ')
 }
@@ -160,20 +171,22 @@ const correctTypos = (shops: TShop[], query: string) => {
     .join(' ')
 }
 
-type SearchResult = { shops: TShop[]; note: string | null }
+type SearchResult = { shops: TShop[]; note: string | null; isNatural: boolean }
 
 const searchCorrected = (shops: TShop[], query: string): SearchResult => {
   const corrected = correctTypos(shops, query)
   const found = findByMeaning(shops, corrected)
-  return { shops: found, note: found.length > 0 ? `Showing results for “${corrected}”` : explain(found, query) }
+  return found.length > 0
+    ? { shops: found, note: `Showing results for “${corrected}”`, isNatural: isNaturalSearch(found, corrected) }
+    : { shops: found, note: explain(found, query), isNatural: isNaturalSearch(found, query) }
 }
 
 const runSearch = (shops: TShop[], query: string): SearchResult => {
-  if (!cleanQuery(query)) return { shops, note: null }
+  if (!cleanQuery(query)) return { shops, note: null, isNatural: false }
   const found = findByMeaning(shops, query)
-  if (found.length > 0) return { shops: found, note: explain(found, query) }
+  if (found.length > 0) return { shops: found, note: explain(found, query), isNatural: isNaturalSearch(found, query) }
   const spaceless = findIgnoringSpaces(shops, query)
-  return spaceless.length > 0 ? { shops: spaceless, note: null } : searchCorrected(shops, query)
+  return spaceless.length > 0 ? { shops: spaceless, note: null, isNatural: false } : searchCorrected(shops, query)
 }
 
 let latest: { shops: TShop[]; query: string; result: SearchResult } | null = null
