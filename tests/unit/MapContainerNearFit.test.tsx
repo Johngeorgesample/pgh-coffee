@@ -30,7 +30,7 @@ let storeState: Record<string, unknown>
 const near = (...shops: [string, number, number][]) =>
   shops.map(([uuid, lng, lat]) => ({ shop: { geometry: { coordinates: [lng, lat] }, properties: { uuid } }, meters: 0 }))
 
-const renderMap = () => render(<MapContainer currentShopCoordinates={[0, 0]} />)
+const renderMap = () => render(<MapContainer onBrowseShops={() => {}} currentShopCoordinates={[0, 0]} />)
 
 describe('MapContainer near fit', () => {
   beforeEach(() => {
@@ -52,14 +52,14 @@ describe('MapContainer near fit', () => {
 
   it('does not refit when the same shops come back as a new list', () => {
     const { rerender } = renderMap()
-    rerender(<MapContainer currentShopCoordinates={[0, 0]} />)
+    rerender(<MapContainer onBrowseShops={() => {}} currentShopCoordinates={[0, 0]} />)
     expect(fitBounds).toHaveBeenCalledTimes(1)
   })
 
   it('refits when the near shops change', () => {
     const { rerender } = renderMap()
     vi.mocked(useNearestShops).mockImplementation(() => near(['b', -79.9, 40.47]) as any)
-    rerender(<MapContainer currentShopCoordinates={[0, 0]} />)
+    rerender(<MapContainer onBrowseShops={() => {}} currentShopCoordinates={[0, 0]} />)
     expect(fitBounds).toHaveBeenCalledTimes(2)
   })
 
@@ -67,11 +67,11 @@ describe('MapContainer near fit', () => {
     storeState = { nearPoint, currentShop: { properties: { uuid: 'a' } } }
     const { rerender } = renderMap()
     vi.mocked(useNearestShops).mockImplementation(() => near(['c', -79.8, 40.5]) as any)
-    rerender(<MapContainer currentShopCoordinates={[0, 0]} />)
+    rerender(<MapContainer onBrowseShops={() => {}} currentShopCoordinates={[0, 0]} />)
     expect(fitBounds).not.toHaveBeenCalled()
 
     storeState = { nearPoint, currentShop: {} }
-    rerender(<MapContainer currentShopCoordinates={[0, 0]} />)
+    rerender(<MapContainer onBrowseShops={() => {}} currentShopCoordinates={[0, 0]} />)
     expect(fitBounds).toHaveBeenCalledTimes(1)
   })
 })

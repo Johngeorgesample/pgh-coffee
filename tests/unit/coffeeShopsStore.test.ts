@@ -28,6 +28,23 @@ describe('coffeeShopsStore.fetchCoffeeShops', () => {
     expect(fetchMock).toHaveBeenCalledTimes(1)
     expect(fetchMock).toHaveBeenCalledWith('/api/shops/geojson')
   })
+
+  it('clears the failure once a retry succeeds', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {})
+    vi.stubGlobal(
+      'fetch',
+      vi
+        .fn()
+        .mockResolvedValueOnce({ ok: false, status: 500 })
+        .mockResolvedValue({ ok: true, json: async () => ({ type: 'FeatureCollection', features: [{}] }) }),
+    )
+
+    await useCoffeeShopsStore.getState().fetchCoffeeShops()
+    expect(useCoffeeShopsStore.getState().shopsFailed).toBe(true)
+
+    await useCoffeeShopsStore.getState().fetchCoffeeShops()
+    expect(useCoffeeShopsStore.getState()).toMatchObject({ shopsFailed: false, allShops: { features: [{}] } })
+  })
 })
 
 describe('isOptimizableImageUrl', () => {

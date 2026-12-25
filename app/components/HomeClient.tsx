@@ -69,6 +69,11 @@ export default function HomeClient() {
     }
   }
 
+  const browseShops = () => {
+    setPanelContent(<ShopSearch />, 'search')
+    setPresented(true)
+  }
+
   useShopRouteSync()
   useCompanyRouteSync()
   useRoasterRouteSync()
@@ -134,6 +139,7 @@ export default function HomeClient() {
       {!largeViewport && !presented && <SearchFAB handleClick={() => setPresented(true)} />}
       <MapContainerLazy
         currentShopCoordinates={[currentShop?.geometry?.coordinates[0], currentShop?.geometry?.coordinates[1]]}
+        onBrowseShops={browseShops}
         sheetPresented={presented}
       />
       <Panel shop={currentShop} presented={presented} onPresentedChange={handlePresentedChange}>

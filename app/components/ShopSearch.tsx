@@ -5,6 +5,7 @@ import Link from 'next/link'
 import { MapPinIcon } from '@heroicons/react/24/outline'
 import useShopsStore, { useDisplayedShops, useIsClosed } from '@/stores/coffeeShopsStore'
 import ShopList from '@/app/components/ShopList'
+import ShopsLoadNotice from '@/app/components/ShopsLoadNotice'
 import EntitySearchResults from '@/app/components/EntitySearchResults'
 import { useMatchedEntities } from '@/hooks/useMatchedEntities'
 import { useSearchTracking } from '@/hooks/useSearchTracking'
@@ -28,7 +29,7 @@ export default function ShopSearch() {
   const entityCount = isSearching ? entities.roasters.length + entities.companies.length : 0
   const shopCount = listedShops.length
   const setSearchValue = useShopsStore(s => s.setSearchValue)
-  const isEmpty = isSearching && shopCount === 0 && entityCount === 0
+  const isEmpty = isSearching && shopsLoaded && shopCount === 0 && entityCount === 0
   const isAddressPrompt = isEmpty && looksLikeAddressOrZip(searchValue)
 
   useSearchTracking({
@@ -60,6 +61,7 @@ export default function ShopSearch() {
         {entityCount > 0 && shopCount > 0 && (
           <h2 className="mt-6 text-[11px] font-semibold uppercase tracking-wider text-gray-500">Shops</h2>
         )}
+        <ShopsLoadNotice />
         <ShopList coffeeShops={listedShops} isClosed={isClosed} />
         {isEmpty && !isAddressPrompt && (
           <div className="mt-6 text-center text-gray-500">

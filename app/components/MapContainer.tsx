@@ -3,10 +3,12 @@
 import { useRef, useMemo, useState, useCallback } from 'react'
 import Map, { MapRef } from 'react-map-gl'
 import { MapMouseEvent } from 'mapbox-gl'
-import type { MapLayerMouseEvent } from 'react-map-gl'
+import type { ErrorEvent, MapLayerMouseEvent } from 'react-map-gl'
 import { useShopSelection, useShopsInView } from '@/hooks'
 import useShopsStore, { useDisplayedShops, useIsClosed } from '@/stores/coffeeShopsStore'
 import MapChips from './MapChips'
+import LoadNotice from './LoadNotice'
+import ShopsLoadNotice from './ShopsLoadNotice'
 import ShopMapLayers from './map/ShopMapLayers'
 import MapPopups, { type HoverPopupInfo } from './map/MapPopups'
 import { MAP_CONSTANTS, SHOP_POINT_LAYER_ID } from './map/mapLayerStyles'
@@ -14,9 +16,10 @@ import { useMapViewportSync } from './map/useMapViewportSync'
 
 interface MapContainerProps {
   currentShopCoordinates: [number, number]
+  onBrowseShops: () => void
 }
 
-export default function MapContainer({ currentShopCoordinates }: MapContainerProps) {
+export default function MapContainer({ currentShopCoordinates, onBrowseShops }: MapContainerProps) {
   const displayedShops = useDisplayedShops()
   const hoveredShop = useShopsStore(s => s.hoveredShop)
   const currentShop = useShopsStore(s => s.currentShop)
@@ -32,6 +35,7 @@ export default function MapContainer({ currentShopCoordinates }: MapContainerPro
 
   const [popupInfo, setPopupInfo] = useState<HoverPopupInfo | null>(null)
   const [zoomLevel, setZoomLevel] = useState<number>(MAP_CONSTANTS.INITIAL_VIEW.zoom)
+  const [mapStatus, setMapStatus] = useState<'loading' | 'loaded' | 'failed'>('loading')
   const showAllPopups = zoomLevel > 15
 
   const { shopsInView, updateBounds } = useShopsInView(displayedShops.features, showAllPopups)
@@ -114,9 +118,21 @@ export default function MapContainer({ currentShopCoordinates }: MapContainerPro
     if (shop) handleShopSelect(shop)
   }
 
+  const handleMapError = ({ error }: ErrorEvent) => {
+    console.error(error)
+    setMapStatus(status => (status === 'loaded' ? status : 'failed'))
+  }
+
   return (
-    <div data-testid="map-container" className="relative w-full lg:w-2/3 overflow-hidden">
+    <div data-testid="map-container" className="relative w-full h-[calc(100vh-64px)] lg:w-2/3 overflow-hidden bg-[#191a1a]">
       <MapChips />
+      <div className="absolute left-1/2 top-20 z-10 w-72 -translate-x-1/2">
+        {mapStatus === 'failed' ? (
+          <LoadNotice message="The map didn’t load." action="Browse the shop list" onAction={onBrowseShops} />
+        ) : (
+          <ShopsLoadNotice />
+        )}
+      </div>
       <Map
         mapboxAccessToken={process.env.MAPBOX_ACCESS_TOKEN}
         initialViewState={MAP_CONSTANTS.INITIAL_VIEW}
@@ -125,7 +141,9 @@ export default function MapContainer({ currentShopCoordinates }: MapContainerPro
         onClick={handleMapClick}
         onMouseMove={handleMouseMove}
         onMouseLeave={handleMouseLeave}
+        onError={handleMapError}
         onLoad={e => {
+          setMapStatus('loaded')
           updateBounds(e)
           syncOnLoad()
         }}

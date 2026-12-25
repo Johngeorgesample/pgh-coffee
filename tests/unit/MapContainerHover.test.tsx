@@ -46,7 +46,7 @@ beforeEach(() => {
   const state = { hoveredShop: shop, currentShop: {}, passportMode: false }
   vi.mocked(useShopsStore).mockImplementation(((selector: (s: any) => unknown) => selector(state)) as any)
   vi.mocked(useDisplayedShops).mockReturnValue({ type: 'FeatureCollection', features: [shop] } as any)
-  render(<MapContainer currentShopCoordinates={[0, 0]} />)
+  render(<MapContainer onBrowseShops={() => {}} currentShopCoordinates={[0, 0]} />)
 })
 
 it('shows full shop details for the feature under the pointer and clears them off it', () => {

@@ -23,12 +23,13 @@ function MapPlaceholder() {
 
 interface MapContainerLazyProps {
   currentShopCoordinates: [number, number]
+  onBrowseShops: () => void
   sheetPresented?: boolean
 }
 
 const INTERACTION_EVENTS = ['pointerdown', 'touchstart', 'keydown'] as const
 
-export default function MapContainerLazy({ currentShopCoordinates, sheetPresented = true }: MapContainerLazyProps) {
+export default function MapContainerLazy({ currentShopCoordinates, onBrowseShops, sheetPresented = true }: MapContainerLazyProps) {
   const [ready, setReady] = useState(false)
   const hasCoordinates = Boolean(currentShopCoordinates?.[0] && currentShopCoordinates?.[1])
 
@@ -66,5 +67,5 @@ export default function MapContainerLazy({ currentShopCoordinates, sheetPresente
 
   if (!ready) return <MapPlaceholder />
 
-  return <MapContainer currentShopCoordinates={currentShopCoordinates} />
+  return <MapContainer currentShopCoordinates={currentShopCoordinates} onBrowseShops={onBrowseShops} />
 }

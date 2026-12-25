@@ -32,14 +32,14 @@ function stubMobileViewport() {
 
 describe('MapContainerLazy', () => {
   it('renders only the placeholder before the idle callback fires', () => {
-    render(<MapContainerLazy currentShopCoordinates={[0, 0]} />)
+    render(<MapContainerLazy onBrowseShops={() => {}} currentShopCoordinates={[0, 0]} />)
 
     expect(screen.getByTestId('map-placeholder')).toBeInTheDocument()
     expect(screen.queryByTestId('map-real')).not.toBeInTheDocument()
   })
 
   it('mounts the map once the browser is idle', async () => {
-    render(<MapContainerLazy currentShopCoordinates={[0, 0]} />)
+    render(<MapContainerLazy onBrowseShops={() => {}} currentShopCoordinates={[0, 0]} />)
 
     expect(idleCallback).toBeTypeOf('function')
     idleCallback!()
@@ -51,7 +51,7 @@ describe('MapContainerLazy', () => {
   it('defers mounting on mobile while the sheet is presented until first interaction', async () => {
     stubMobileViewport()
 
-    render(<MapContainerLazy currentShopCoordinates={[0, 0]} sheetPresented />)
+    render(<MapContainerLazy onBrowseShops={() => {}} currentShopCoordinates={[0, 0]} sheetPresented />)
 
     expect(idleCallback).toBeNull()
     expect(screen.getByTestId('map-placeholder')).toBeInTheDocument()
@@ -64,10 +64,10 @@ describe('MapContainerLazy', () => {
   it('mounts on mobile when the sheet is dismissed', async () => {
     stubMobileViewport()
 
-    const { rerender } = render(<MapContainerLazy currentShopCoordinates={[0, 0]} sheetPresented />)
+    const { rerender } = render(<MapContainerLazy onBrowseShops={() => {}} currentShopCoordinates={[0, 0]} sheetPresented />)
     expect(idleCallback).toBeNull()
 
-    rerender(<MapContainerLazy currentShopCoordinates={[0, 0]} sheetPresented={false} />)
+    rerender(<MapContainerLazy onBrowseShops={() => {}} currentShopCoordinates={[0, 0]} sheetPresented={false} />)
     expect(idleCallback).toBeTypeOf('function')
     idleCallback!()
 
@@ -77,7 +77,7 @@ describe('MapContainerLazy', () => {
   it('mounts on mobile when the viewport widens into the desktop layout', async () => {
     const query = stubMobileViewport()
 
-    render(<MapContainerLazy currentShopCoordinates={[0, 0]} sheetPresented />)
+    render(<MapContainerLazy onBrowseShops={() => {}} currentShopCoordinates={[0, 0]} sheetPresented />)
     expect(screen.getByTestId('map-placeholder')).toBeInTheDocument()
 
     query.dispatchEvent(Object.assign(new Event('change'), { matches: true }))
