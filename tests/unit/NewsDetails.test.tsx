@@ -95,4 +95,14 @@ describe('NewsDetails nearby shops', () => {
     expect(screen.getByRole('button', { name: /Around The Corner/ })).toBeInTheDocument()
     expect(screen.queryByText('Across Town')).toBeNull()
   })
+
+  test.each([
+    ['open', false, 1],
+    ['closed', true, 0],
+  ])('invites a visit only while the shop is open: %s', (_, permanently_closed, buttons) => {
+    const shop = { uuid: 'james', name: 'James Cafe', permanently_closed }
+    render(<NewsDetails news={{ title: 'News', shop_id: 'james', shop } as unknown as NewsItem} />)
+
+    expect(screen.queryAllByRole('button', { name: 'Visit James Cafe' })).toHaveLength(buttons)
+  })
 })

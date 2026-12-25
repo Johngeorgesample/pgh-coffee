@@ -172,7 +172,7 @@ export const NewsDetails = ({ news }: { news: NewsItem }) => {
       </div>
 
       <div className="flex shrink-0 gap-2 border-t border-gray-100 p-6">
-        {news.shop && (
+        {news.shop && !news.shop.permanently_closed && (
           <button
             onClick={handleShopClick}
             className="flex-1 rounded-full bg-yellow-300 py-4 font-bold text-slate-900 shadow-sm transition-[background-color,box-shadow,transform,scale] hover:bg-yellow-200 hover:shadow-md active:scale-[0.98]"
