@@ -27,7 +27,9 @@ const amenities = [
   'restroom',
 ]
 
-export const AmenityFilterList = () => {
+const COLLAPSED_COUNT = 6
+
+export const AmenityFilterList = ({ activeOnly = false }: { activeOnly?: boolean }) => {
   const plausible = useAnalytics()
   const [isExpanded, setIsExpanded] = useState(false)
   const activeAmenityFilters = useShopsStore(s => s.activeAmenityFilters)
@@ -42,10 +44,13 @@ export const AmenityFilterList = () => {
     })
   }
 
+  const isShown = (amenity: string, index: number) =>
+    activeAmenityFilters.includes(amenity) || (!activeOnly && (isExpanded || index < COLLAPSED_COUNT))
+
   return (
     <div className="flex flex-wrap gap-2 mt-3">
-      {(isExpanded ? amenities : amenities.slice(0, 6)).map((amenity, index) => {
-        const isNewlyRevealed = isExpanded && index >= 6
+      {amenities.filter(isShown).map((amenity, index) => {
+        const isNewlyRevealed = isExpanded && index >= COLLAPSED_COUNT
 
         return (
           <span
@@ -54,7 +59,7 @@ export const AmenityFilterList = () => {
               ? 'animate-amenity-chip-enter delay-[var(--stagger-delay)] motion-reduce:animate-amenity-chip-fade motion-reduce:delay-0'
               : undefined}
             style={isNewlyRevealed
-              ? { '--stagger-delay': `${(index - 6) * 25}ms` } as CSSProperties
+              ? { '--stagger-delay': `${(index - COLLAPSED_COUNT) * 25}ms` } as CSSProperties
               : undefined}
           >
             <AmenityChip
@@ -65,7 +70,7 @@ export const AmenityFilterList = () => {
           </span>
         )
       })}
-      {!isExpanded && (
+      {!isExpanded && !activeOnly && (
         <button
           type="button"
           className="inline-flex items-center gap-1.5 rounded-full bg-stone-100 px-3 py-1 text-xs font-medium text-stone-700 hover:bg-stone-200 transition ease-out active:scale-95"

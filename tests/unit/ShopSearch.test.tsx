@@ -8,6 +8,7 @@ const initialState = {
   features: [] as unknown[],
   entities: noEntities as Record<string, unknown[]>,
   closed: [] as string[],
+  activeAmenityFilters: [] as string[],
   allShops: { features: [{}] as unknown[] },
   shopsFailed: false,
 }
@@ -55,6 +56,12 @@ describe('ShopSearch', () => {
     render(<ShopSearch />)
     expect(screen.queryByText(/Nothing matches/)).toBeNull()
     expect(screen.getByRole('button', { name: 'Try again' })).toBeInTheDocument()
+  })
+
+  it('says so when filters may be hiding the match', () => {
+    mockState = { ...initialState, searchValue: 'biddle', activeAmenityFilters: ['restroom'] }
+    render(<ShopSearch />)
+    expect(screen.getByText(/Nothing matches/)).toHaveTextContent('with these filters')
   })
 
   it('stays quiet before the user types', () => {
