@@ -29,6 +29,7 @@ export default function ShopSearch() {
   const entityCount = isSearching ? entities.roasters.length + entities.companies.length : 0
   const shopCount = listedShops.length
   const setSearchValue = useShopsStore(s => s.setSearchValue)
+  const hasActiveFilters = useShopsStore(s => s.activeAmenityFilters.length > 0)
   const isEmpty = isSearching && shopsLoaded && shopCount === 0 && entityCount === 0
   const isAddressPrompt = isEmpty && looksLikeAddressOrZip(searchValue)
 
@@ -42,7 +43,7 @@ export default function ShopSearch() {
   return (
     <div className="flex h-full flex-col overflow-y-auto px-4 sm:px-6">
       <div className="mt-12">
-        {!isSearching && <AmenityFilterList />}
+        {(!isSearching || hasActiveFilters) && <AmenityFilterList activeOnly={isSearching} />}
         {isSearching && (
           <Link
             href={`/?near=${encodeURIComponent(searchValue)}`}
@@ -65,7 +66,7 @@ export default function ShopSearch() {
         <ShopList coffeeShops={listedShops} isClosed={isClosed} />
         {isEmpty && !isAddressPrompt && (
           <div className="mt-6 text-center text-gray-500">
-            <p className="font-medium text-gray-700">Nothing matches &ldquo;{searchValue}&rdquo;</p>
+            <p className="font-medium text-gray-700">Nothing matches &ldquo;{searchValue}&rdquo;{hasActiveFilters && ' with these filters'}</p>
             <p className="mt-1 text-sm">
               Try a different shop, roaster, or neighborhood, or{' '}
               <Link href="/submit-a-shop" className="underline">
