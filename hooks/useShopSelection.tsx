@@ -11,9 +11,8 @@ export function useShopSelection() {
   const plausible = useAnalytics()
   const router = useRouter()
   const setCurrentShop = useShopsStore(s => s.setCurrentShop)
-  const setSearchValue = useShopsStore(s => s.setSearchValue)
-  const clearAmenityFilters = useShopsStore(s => s.clearAmenityFilters)
   const setPanelContent = usePanelStore(s => s.setPanelContent)
+  const stashFilters = usePanelStore(s => s.stashFilters)
 
   const navigateToShop = useCallback(
     (shop: TShop) => router.push(`/shops/${buildShopSlug(shop.properties)}`),
@@ -22,9 +21,8 @@ export function useShopSelection() {
 
   const handleShopSelect = useCallback(
     (shop: TShop) => {
+      stashFilters()
       setCurrentShop(shop)
-      setSearchValue('')
-      clearAmenityFilters()
       navigateToShop(shop)
       setPanelContent(<ShopDetails shop={shop} />, 'shop')
 
@@ -39,7 +37,7 @@ export function useShopSelection() {
         },
       })
     },
-    [navigateToShop, plausible, setCurrentShop, setSearchValue, clearAmenityFilters, setPanelContent],
+    [navigateToShop, plausible, setCurrentShop, setPanelContent, stashFilters],
   )
 
   return { handleShopSelect }

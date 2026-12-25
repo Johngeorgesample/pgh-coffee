@@ -6,7 +6,7 @@ const h = vi.hoisted(() => ({
   slug: undefined as string | undefined,
   pathname: '/' as string,
   shopState: { currentShop: {} as any, setCurrentShop: vi.fn() },
-  panelState: { panelMode: 'explore' as string, reset: vi.fn(), setPanelContent: vi.fn() },
+  panelState: { panelMode: 'explore' as string, reset: vi.fn(), setPanelContent: vi.fn(), returnToList: vi.fn(), stashFilters: vi.fn() },
 }))
 
 vi.mock('next/navigation', () => ({ useParams: () => ({ slug: h.slug }), usePathname: () => h.pathname }))
@@ -39,6 +39,22 @@ describe('useShopRouteSync', () => {
     expect(h.shopState.setCurrentShop).toHaveBeenCalledWith({})
     expect(h.panelState.reset).toHaveBeenCalledWith(expect.objectContaining({ mode: 'explore' }))
     expect(fetch).not.toHaveBeenCalled()
+  })
+
+  test('returns to the list only when it saw the shop route being left', () => {
+    h.panelState.panelMode = 'shop'
+    const { rerender } = renderHook(() => useShopRouteSync())
+    expect(h.panelState.returnToList).not.toHaveBeenCalled()
+
+    h.slug = 'klvn-larimer-e3bd219a'
+    h.pathname = '/shops/klvn-larimer-e3bd219a'
+    h.shopState.currentShop = shopWithUuid
+    rerender()
+    h.slug = undefined
+    h.pathname = '/'
+    rerender()
+
+    expect(h.panelState.returnToList).toHaveBeenCalledTimes(1)
   })
 
   test('leaving a shop route does not disturb a non-shop panel (e.g. company)', () => {

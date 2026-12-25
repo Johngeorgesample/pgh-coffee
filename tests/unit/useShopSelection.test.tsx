@@ -7,8 +7,7 @@ import type { TShop } from '@/types/shop-types'
 const mockPush = vi.fn()
 const mockPlausible = vi.fn()
 const mockSetCurrentShop = vi.fn()
-const mockSetSearchValue = vi.fn()
-const mockClearAmenityFilters = vi.fn()
+const mockStashFilters = vi.fn()
 const mockSetPanelContent = vi.fn()
 
 vi.mock('next/navigation', () => ({
@@ -24,8 +23,6 @@ vi.mock('@/stores/coffeeShopsStore', () => ({
   default: (selector?: (s: unknown) => unknown) => {
     const state = {
       setCurrentShop: mockSetCurrentShop,
-      setSearchValue: mockSetSearchValue,
-      clearAmenityFilters: mockClearAmenityFilters,
     }
     return selector ? selector(state) : state
   },
@@ -34,7 +31,7 @@ vi.mock('@/stores/coffeeShopsStore', () => ({
 vi.mock('@/stores/panelStore', () => ({
   __esModule: true,
   default: (selector?: (s: unknown) => unknown) => {
-    const state = { setPanelContent: mockSetPanelContent }
+    const state = { setPanelContent: mockSetPanelContent, stashFilters: mockStashFilters }
     return selector ? selector(state) : state
   },
 }))
@@ -119,15 +116,14 @@ describe('useShopSelection', () => {
     )
   })
 
-  test('handleShopSelect clears search and amenity filters', () => {
+  test('handleShopSelect stashes the filters before replacing the list', () => {
     const { result } = renderHook(() => useShopSelection())
 
     act(() => {
       result.current.handleShopSelect(mockShop)
     })
 
-    expect(mockSetSearchValue).toHaveBeenCalledWith('')
-    expect(mockClearAmenityFilters).toHaveBeenCalled()
+    expect(mockStashFilters.mock.invocationCallOrder[0]).toBeLessThan(mockSetPanelContent.mock.invocationCallOrder[0])
   })
 
   test('handleShopSelect navigates to the shop route, superseding any prior drill-down', () => {

@@ -9,9 +9,29 @@ import useCoffeeShopsStore from './coffeeShopsStore'
 
 export type PanelMode = 'explore' | 'search' | 'shop' | 'list' | 'news' | 'events' | 'company' | 'roaster' | 'event' | 'near'
 
+type Filters = Pick<
+  ReturnType<typeof useCoffeeShopsStore.getState>,
+  'searchValue' | 'areaFilter' | 'activeAmenityFilters'
+>
+
 type PanelEntry = {
   mode: PanelMode
   content: ReactNode
+  filters?: Filters
+}
+
+const NO_FILTERS: Filters = { searchValue: '', areaFilter: null, activeAmenityFilters: [] }
+
+const currentFilters = (): Filters => {
+  const { searchValue, areaFilter, activeAmenityFilters } = useCoffeeShopsStore.getState()
+  return { searchValue, areaFilter, activeAmenityFilters }
+}
+
+/** Shows the entry at `index` again with the filters it was left with, dropping everything after it. */
+const returnTo = (history: PanelEntry[], index: number) => {
+  const { mode, content, filters } = history[index]
+  useCoffeeShopsStore.setState(filters ?? NO_FILTERS)
+  return { history: [...history.slice(0, index), { mode, content }], panelMode: mode, panelContent: content }
 }
 
 const URL_PARAMS = ['shop', 'company', 'roaster', 'news', 'event', 'events', 'neighborhood', 'near'] as const
@@ -80,6 +100,14 @@ function getURLParamForEntry(entry: PanelEntry): URLTarget | null {
   }
 }
 
+const isListAtCurrentURL = (entry: PanelEntry) => {
+  const target = getURLParamForEntry(entry)
+  const { pathname, search } = window.location
+  if (pathname !== '/') return false
+  if (!target) return search === ''
+  return target.type === 'query' && target.key === 'near' && new URLSearchParams(search).get('near') === target.value
+}
+
 // Real Next.js navigation, registered by HomeClient. The store uses it when
 // panel history returns to a shop entry (a /shops/[slug] route) so the App
 // Router's useParams()/usePathname() stay in sync — replaceState changes the
@@ -127,8 +155,15 @@ interface PanelState {
   /** Pushes a new panel onto the stack (default). Use opts.push=false to replace. */
   setPanelContent: (content: ReactNode, mode: PanelMode, opts?: { push?: boolean }) => void
 
+  /** Call before a selection clears the filters, so going back can restore them. */
+  rememberFilters: () => void
+  /** Remembers the filters, then clears them so the map shows everything around the opened shop. */
+  stashFilters: () => void
+
   // nav
   back: () => void
+  /** Leaving a shop by URL: reopens the search, explore, or near panel it was opened from. */
+  returnToList: () => void
   reset: (root?: PanelEntry) => void
 
   /** Clears the navigation history. Pass { keepCurrent: true } to keep the current panel as the only entry. */
@@ -159,19 +194,26 @@ const usePanelStore = create<PanelState>()(
           return { panelContent: content, panelMode: mode, history }
         }),
 
+      rememberFilters: () =>
+        set(({ history }) =>
+          history.length ? { history: [...history.slice(0, -1), { ...history[history.length - 1], filters: currentFilters() }] } : {},
+        ),
+
+      stashFilters: () => {
+        usePanelStore.getState().rememberFilters()
+        useCoffeeShopsStore.setState(NO_FILTERS)
+      },
+
       back: () =>
         set(state => {
-          const { setSearchValue, clearAmenityFilters } = useCoffeeShopsStore.getState()
-          setSearchValue('')
-          clearAmenityFilters()
-
           if (state.history.length <= 1) {
+            useCoffeeShopsStore.setState(NO_FILTERS)
             updateURL(null)
             return { history: [], panelMode: 'explore', panelContent: null }
           }
 
-          const history = state.history.slice(0, -1)
-          const top = history[history.length - 1]
+          const index = state.history.length - 2
+          const top = state.history[index]
           const target = getURLParamForEntry(top)
 
           // Returning to a shop entry: pre-sync currentShop so the route change
@@ -183,7 +225,14 @@ const usePanelStore = create<PanelState>()(
 
           updateURL(target)
 
-          return { history, panelMode: top.mode, panelContent: top.content }
+          return returnTo(state.history, index)
+        }),
+
+      returnToList: () =>
+        set(state => {
+          const index = state.history.map(entry => entry.mode !== 'shop').lastIndexOf(true)
+          if (state.panelMode !== 'shop' || index < 0 || !isListAtCurrentURL(state.history[index])) return state
+          return returnTo(state.history, index)
         }),
 
       reset: root =>

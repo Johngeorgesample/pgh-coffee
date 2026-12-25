@@ -62,10 +62,9 @@ export default function HomeClient() {
     removeSearchParam()
     if (panelMode === 'shop') {
       setPanelContent(<ShopSearch />, 'search')
-      clearHistory()
+      clearHistory({ keepCurrent: true })
     } else {
       usePanelStore.getState().reset({ mode: 'explore', content: <ExploreContent /> })
-      clearHistory()
     }
   }
 
