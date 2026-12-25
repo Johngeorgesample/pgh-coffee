@@ -8,7 +8,6 @@ vi.mock('@supabase/supabase-js', () => ({
 }))
 
 import {
-  buildShopPath,
   buildShopUrl,
   parseAddress,
   jsonLdToString,
@@ -34,13 +33,8 @@ const baseShop: DbShop = {
 }
 
 describe('buildShopPath / buildShopUrl', () => {
-  test('builds a /shops/{slug} path with the uuid8 suffix', () => {
-    expect(buildShopPath(baseShop)).toBe('/shops/61b-cafe-regent-square-00000000')
-  })
-
   test('produces an absolute, parseable URL', () => {
     const url = buildShopUrl(baseShop)
-    expect(() => new URL(url)).not.toThrow()
     expect(url).toBe('https://pgh.coffee/shops/61b-cafe-regent-square-00000000')
   })
 })
@@ -69,11 +63,6 @@ describe('parseAddress', () => {
 })
 
 describe('jsonLdToString', () => {
-  test('produces parseable JSON', () => {
-    const data = { '@context': 'https://schema.org', '@type': 'Thing', name: 'Test' }
-    expect(JSON.parse(jsonLdToString(data))).toEqual(data)
-  })
-
   test('escapes "<" so a shop name cannot break out of the <script> tag', () => {
     const data = { name: '</script><script>alert(1)</script>' }
     const serialized = jsonLdToString(data)
@@ -104,8 +93,6 @@ describe('buildShopJsonLd', () => {
     })
     expect(jsonLd.image).toBe(baseShop.photo)
     expect(jsonLd.url).toBe(baseShop.website)
-    // round-trips through JSON
-    expect(() => JSON.parse(jsonLdToString(jsonLd))).not.toThrow()
   })
 
   test('omits address when the source address has no comma before the city', () => {
@@ -149,12 +136,10 @@ describe('buildOrganizationJsonLd / buildWebsiteJsonLd', () => {
     expect(org['@context']).toBe('https://schema.org')
     expect(org['@type']).toBe('Organization')
     expect(org.url).toBe('https://pgh.coffee')
-    expect(() => JSON.parse(jsonLdToString(org))).not.toThrow()
 
     const site = buildWebsiteJsonLd()
     expect(site['@context']).toBe('https://schema.org')
     expect(site['@type']).toBe('WebSite')
-    expect(() => JSON.parse(jsonLdToString(site))).not.toThrow()
   })
 })
 

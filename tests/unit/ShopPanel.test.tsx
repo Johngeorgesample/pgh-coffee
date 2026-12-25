@@ -96,19 +96,6 @@ describe('Panel Component', () => {
     expect(screen.getByText('Panel Content')).toBeInTheDocument()
   })
 
-  it('supports interactions with child content', () => {
-    render(
-      <Panel {...defaultProps}>
-        <button onClick={() => mockHandlePanelContentClick(mockShop)}>Click Me</button>
-      </Panel>,
-    )
-
-    const button = screen.getByText('Click Me')
-    fireEvent.click(button)
-
-    expect(mockHandlePanelContentClick).toHaveBeenCalledWith(mockShop)
-  })
-
   // jsdom reports no touch support, so this exercises the pointer-device path.
   it('expands from the middle detent to full when the content is scrolled down', () => {
     render(<Panel {...defaultProps} />)

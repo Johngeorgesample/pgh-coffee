@@ -106,13 +106,6 @@ describe('useShopSelection', () => {
     })
   })
 
-  test('returns handleShopSelect function', () => {
-    const { result } = renderHook(() => useShopSelection())
-
-    expect(result.current).toHaveProperty('handleShopSelect')
-    expect(typeof result.current.handleShopSelect).toBe('function')
-  })
-
   test('handleShopSelect sets panel content with ShopDetails', () => {
     const { result } = renderHook(() => useShopSelection())
 

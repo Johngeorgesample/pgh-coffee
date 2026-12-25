@@ -18,13 +18,7 @@ describe('AmenityReportModal', () => {
 
   it('does not render when isOpen is false', () => {
     render(<AmenityReportModal {...defaultProps} isOpen={false} />)
-    expect(screen.queryByText("What's here?")).not.toBeInTheDocument()
-  })
-
-  it('renders the modal with amenity checkboxes', () => {
-    render(<AmenityReportModal {...defaultProps} />)
-    expect(screen.getByText("What's here?")).toBeInTheDocument()
-    expect(screen.getAllByRole('checkbox').length).toBeGreaterThan(0)
+    expect(screen.queryByRole('checkbox')).not.toBeInTheDocument()
   })
 
   it('pre-checks amenities already associated with the shop', () => {

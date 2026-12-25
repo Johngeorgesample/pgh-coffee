@@ -20,7 +20,7 @@ export default defineConfig({
     projects: [
       { extends: true, test: { name: 'node', environment: 'node', include: ['tests/**/*.test.ts'] } },
       { extends: true, test: { name: 'jsdom', environment: 'jsdom', include: ['tests/**/*.test.tsx'], exclude: needsOwnProcess } },
-      { extends: true, test: { name: 'forks', environment: 'jsdom', pool: 'forks', include: needsOwnProcess } },
+      { extends: true, test: { name: 'forks', environment: 'jsdom', pool: 'forks', include: needsOwnProcess, testTimeout: 20_000 } },
     ],
   },
   resolve: {

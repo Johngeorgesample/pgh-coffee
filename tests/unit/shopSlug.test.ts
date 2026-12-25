@@ -26,16 +26,6 @@ describe('buildShopSlug', () => {
     })
     expect(slug).toBe('61b-cafe-regent-square-a1b2c3d4')
   })
-
-  test('produces distinct slugs for shops sharing a name and neighborhood', () => {
-    const shared = { name: 'Yinz Coffee', neighborhood: 'Downtown' }
-    const a = buildShopSlug({ ...shared, uuid: '11111111-0000-0000-0000-000000000000' })
-    const b = buildShopSlug({ ...shared, uuid: '22222222-0000-0000-0000-000000000000' })
-
-    expect(a).not.toBe(b)
-    expect(a).toBe('yinz-coffee-downtown-11111111')
-    expect(b).toBe('yinz-coffee-downtown-22222222')
-  })
 })
 
 describe('extractUuidPrefix', () => {

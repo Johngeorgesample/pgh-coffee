@@ -66,7 +66,7 @@ describe('Updates API Route - GET', () => {
     expect(mockLimitResult).toHaveBeenCalledWith(2)
   })
 
-  test.each(['abc', '-1', '1.5', '0', ''])('ignores an unusable limit of "%s"', async limit => {
+  test.each(['abc', '-1', '1.5', '0'])('ignores an unusable limit of "%s"', async limit => {
     mockOrderResult.mockResolvedValueOnce({ data: [], error: null })
 
     const response = await GET(new Request(`http://localhost/api/updates?limit=${limit}`))

@@ -10,11 +10,11 @@ const dayImage = (day: string, query = '') =>
 
 test('advent opengraph-image renders a PNG', async () => {
   await expectPng(Image())
-}, 20_000)
+})
 
 test('day image renders a PNG', async () => {
   await expectPng(await dayImage('22', '?order=roast'))
-}, 20_000)
+})
 
 test('day image 404s for a jar outside the calendar', async () => {
   expect((await dayImage('26')).status).toBe(404)

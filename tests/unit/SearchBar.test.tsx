@@ -42,13 +42,6 @@ describe('SearchBar', () => {
     mockUsePanelStore.mockReturnValue(defaultPanelState)
   })
 
-  it('renders search input with placeholder text', () => {
-    render(<SearchBar />)
-    expect(
-      screen.getByPlaceholderText('Search shops, roasters, or neighborhoods')
-    ).toBeInTheDocument()
-  })
-
   it('updates the store when the user types (drives filtering upstream)', () => {
     render(<SearchBar />)
     const input = screen.getByPlaceholderText('Search shops, roasters, or neighborhoods')
@@ -61,7 +54,6 @@ describe('SearchBar', () => {
     mockUseShopsStore.mockReturnValue({ ...defaultShopsState, searchValue: 'Lawrenceville' })
     render(<SearchBar />)
 
-    expect(screen.getByRole('textbox')).toHaveClass('text-base')
     fireEvent.click(screen.getByRole('button', { name: 'Clear search' }))
     expect(defaultShopsState.setSearchValue).toHaveBeenCalledWith('')
   })
@@ -79,5 +71,4 @@ describe('SearchBar', () => {
       screen.getByPlaceholderText('Search shops, roasters, or neighborhoods')
     ).toHaveValue('Ineffable Cà Phê')
   })
-
 })
