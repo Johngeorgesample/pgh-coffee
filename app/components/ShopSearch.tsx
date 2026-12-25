@@ -28,15 +28,17 @@ export default function ShopSearch() {
   const entityCount = isSearching ? entities.roasters.length + entities.companies.length : 0
   const shopCount = listedShops.length
   const setSearchValue = useShopsStore(s => s.setSearchValue)
-  const { note: searchNote, isLoading: isLoadingHours } = useSearchNote()
-  const isEmpty = shopsLoaded && !isLoadingHours && isSearching && shopCount === 0 && entityCount === 0
+  const fetchShopHours = useShopsStore(s => s.fetchShopHours)
+  const { note: searchNote, isLoading: isLoadingHours, hasFailed: hoursFailed } = useSearchNote()
+  const isMissingHours = isLoadingHours || hoursFailed
+  const isEmpty = shopsLoaded && !isMissingHours && isSearching && shopCount === 0 && entityCount === 0
   const isAddressPrompt = isEmpty && looksLikeAddressOrZip(searchValue)
 
   useSearchTracking({
     searchValue,
     shopCount,
     entityCount,
-    disabled: Boolean(areaFilter) || isLoadingHours || !shopsLoaded || !entitiesLoaded,
+    disabled: Boolean(areaFilter) || isMissingHours || !shopsLoaded || !entitiesLoaded,
   })
 
   return (
@@ -58,6 +60,11 @@ export default function ShopSearch() {
           </Link>
         )}
         {searchNote && <p className="mt-3 text-sm text-gray-600">{searchNote}</p>}
+        {hoursFailed && (
+          <button type="button" onClick={fetchShopHours} className="mt-1 text-sm underline">
+            Try again
+          </button>
+        )}
         {entityCount > 0 && <EntitySearchResults {...entities} />}
         {entityCount > 0 && shopCount > 0 && (
           <h2 className="mt-6 text-[11px] font-semibold uppercase tracking-wider text-gray-500">Shops</h2>

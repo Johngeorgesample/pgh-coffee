@@ -4,7 +4,6 @@ import { devtools } from 'zustand/middleware'
 import { TFeatureCollection, TShop } from '@/types/shop-types'
 import { extractZipCode, isZipQuery } from '@/app/utils/utils'
 import { searchShops } from '@/app/utils/shopSearch'
-import { asksAboutHours } from '@/app/utils/searchParser'
 import { areaForNeighborhood } from '@/app/utils/neighborhoodAreas'
 import { isOpenNow, pittsburghNow, type HoursRow } from '@/app/utils/hours'
 import { nearestShops } from '@/app/utils/shopsByDistance'
@@ -87,10 +86,7 @@ const useCoffeeShopsStore = create<CoffeeShopsState>()(
 
       // Filters
       searchValue: '',
-      setSearchValue: value => {
-        set({ searchValue: value, areaFilter: null })
-        if (asksAboutHours(value)) useCoffeeShopsStore.getState().fetchShopHours()
-      },
+      setSearchValue: value => set({ searchValue: value, areaFilter: null }),
       areaFilter: null,
       setAreaFilter: area => set({ searchValue: area, areaFilter: area }),
 
@@ -140,11 +136,12 @@ const useCoffeeShopsStore = create<CoffeeShopsState>()(
       shopHoursFailed: false,
       fetchShopHours: () => {
         if (useCoffeeShopsStore.getState().shopHours) return Promise.resolve()
+        set({ shopHoursFailed: false })
         hoursRequest ??= (async () => {
           try {
             const response = await fetch('/api/shops/hours')
             if (!response.ok) throw new Error(`Failed to fetch shop hours: ${response.status}`)
-            set({ shopHours: await response.json(), shopHoursFailed: false })
+            set({ shopHours: await response.json() })
           } catch (error) {
             console.error('Error fetching shop hours:', error)
             set({ shopHoursFailed: true })
@@ -176,13 +173,21 @@ export function useDisplayedShops(): TFeatureCollection {
   const currentShop = useCoffeeShopsStore(s => s.currentShop)
   const overrideShops = useCoffeeShopsStore(s => s.overrideShops)
   const shopHours = useCoffeeShopsStore(s => s.shopHours)
+  const fetchShopHours = useCoffeeShopsStore(s => s.fetchShopHours)
+
+  const trimmedZip = isZipQuery(searchValue) ? searchValue.trim() : null
+  const isTextSearch = !overrideShops && !areaFilter && !trimmedZip
+  const search = isTextSearch ? searchShops(allShops.features, searchValue, shopHours) : null
+  const candidates = search?.shops ?? allShops.features
+  const isWaitingForHours = search?.isWaitingForHours ?? false
+  useMinuteTick(search?.isAboutHours ?? false)
+
+  useEffect(() => {
+    if (isWaitingForHours) fetchShopHours()
+  }, [isWaitingForHours, searchValue, fetchShopHours])
 
   return useMemo(() => {
     if (overrideShops) return overrideShops
-
-    const trimmedZip = isZipQuery(searchValue) ? searchValue.trim() : null
-
-    const candidates = areaFilter || trimmedZip ? allShops.features : searchShops(allShops.features, searchValue, shopHours).shops
 
     const filtered = candidates.filter(shop => {
       if (areaFilter) {
@@ -221,13 +226,13 @@ export function useDisplayedShops(): TFeatureCollection {
     return { ...allShops, features: anyChanged ? features : filtered }
   }, [
     allShops,
-    searchValue,
+    candidates,
+    trimmedZip,
     areaFilter,
     activeAmenityFilters,
     currentShop?.properties?.address,
     currentShop?.properties?.name,
     overrideShops,
-    shopHours,
   ])
 }
 
@@ -237,12 +242,12 @@ export function useSearchNote() {
   const areaFilter = useCoffeeShopsStore(s => s.areaFilter)
   const shopHours = useCoffeeShopsStore(s => s.shopHours)
   const shopHoursFailed = useCoffeeShopsStore(s => s.shopHoursFailed)
-  if (areaFilter) return { note: null, isLoading: false }
+  if (areaFilter) return { note: null, isLoading: false, hasFailed: false }
   const { note, isWaitingForHours } = searchShops(shops, searchValue, shopHours)
-  if (!isWaitingForHours) return { note, isLoading: false }
+  if (!isWaitingForHours) return { note, isLoading: false, hasFailed: false }
   return shopHoursFailed
-    ? { note: 'Opening hours couldn’t be loaded', isLoading: false }
-    : { note: 'Checking opening hours…', isLoading: true }
+    ? { note: 'Opening hours couldn’t be loaded', isLoading: false, hasFailed: true }
+    : { note: 'Checking opening hours…', isLoading: true, hasFailed: false }
 }
 
 export function useIsClosed() {
