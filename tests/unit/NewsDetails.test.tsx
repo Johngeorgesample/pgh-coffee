@@ -2,6 +2,8 @@ import { describe, test, expect, beforeEach, vi } from 'vitest'
 import { render, screen, fireEvent } from '@testing-library/react'
 import { NewsDetails } from '@/app/components/NewsDetails'
 import type { NewsItem } from '@/types/news-types'
+import type { TShop } from '@/types/shop-types'
+import useShopsStore from '@/stores/coffeeShopsStore'
 
 const pushMock = vi.fn()
 
@@ -73,5 +75,24 @@ describe('NewsDetails relative date', () => {
     vi.useRealTimers()
 
     expect(screen.getByText('today')).toBeInTheDocument()
+  })
+})
+
+describe('NewsDetails nearby shops', () => {
+  const shopAt = (name: string, coordinates: [number, number]) =>
+    ({ type: 'Feature', geometry: { type: 'Point', coordinates }, properties: { uuid: name, name, address: name } }) as unknown as TShop
+
+  test('a closure story offers the open shops around it', () => {
+    useShopsStore.setState({
+      allShops: {
+        type: 'FeatureCollection',
+        features: [shopAt('Around The Corner', [-79.951, 40.461]), shopAt('Across Town', [-80.05, 40.4])],
+      },
+    })
+    const shop = { uuid: 'james', name: 'James Cafe', longitude: -79.95, latitude: 40.46, permanently_closed: true }
+    render(<NewsDetails news={{ title: 'James Cafe is closing', shop_id: 'james', shop } as unknown as NewsItem} />)
+
+    expect(screen.getByRole('button', { name: /Around The Corner/ })).toBeInTheDocument()
+    expect(screen.queryByText('Across Town')).toBeNull()
   })
 })
