@@ -68,7 +68,7 @@ describe.skip('MapContainer', () => {
       handleShopSelect: mockOnShopSelect,
     })
 
-    render(<MapContainer currentShopCoordinates={dataSet.features[0].geometry.coordinates} />)
+    render(<MapContainer onBrowseShops={() => {}} currentShopCoordinates={dataSet.features[0].geometry.coordinates} />)
 
     const mapContainer = screen.getByTestId('map-container')
 

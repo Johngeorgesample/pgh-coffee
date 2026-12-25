@@ -9,6 +9,7 @@ import { nearestShops } from '@/app/utils/shopsByDistance'
 
 interface CoffeeShopsState {
   allShops: TFeatureCollection
+  shopsFailed: boolean
   fetchCoffeeShops: () => Promise<void>
   currentShop: TShop
   setCurrentShop: (data: TShop) => void
@@ -55,6 +56,7 @@ const useCoffeeShopsStore = create<CoffeeShopsState>()(
         features: [],
       },
 
+      shopsFailed: false,
       fetchCoffeeShops: () => {
         const { allShops } = useCoffeeShopsStore.getState()
         if (allShops.features.length > 0) {
@@ -65,8 +67,9 @@ const useCoffeeShopsStore = create<CoffeeShopsState>()(
             const response = await fetch('/api/shops/geojson')
             if (!response.ok) throw new Error(`Failed to fetch shops: ${response.status}`)
             const data: TFeatureCollection = await response.json()
-            set({ allShops: data })
+            set({ allShops: data, shopsFailed: false })
           } catch (error) {
+            set({ shopsFailed: true })
             console.error('Error fetching coffee shops:', error)
           } finally {
             shopsRequest = null

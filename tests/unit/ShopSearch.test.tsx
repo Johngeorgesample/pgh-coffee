@@ -3,7 +3,15 @@ import { render, screen } from '@testing-library/react'
 import ShopSearch from '@/app/components/ShopSearch'
 
 const noEntities = { roasters: [], companies: [] }
-let mockState = { searchValue: '', features: [] as unknown[], entities: noEntities as Record<string, unknown[]>, closed: [] as string[] }
+const initialState = {
+  searchValue: '',
+  features: [] as unknown[],
+  entities: noEntities as Record<string, unknown[]>,
+  closed: [] as string[],
+  allShops: { features: [{}] as unknown[] },
+  shopsFailed: false,
+}
+let mockState = initialState
 vi.mock('@/stores/coffeeShopsStore', () => ({
   __esModule: true,
   default: (selector: (s: unknown) => unknown) => selector(mockState),
@@ -26,37 +34,44 @@ vi.mock('next/dynamic', () => ({ default: () => () => null }))
 
 describe('ShopSearch', () => {
   it('explains an empty result for a search', () => {
-    mockState = { searchValue: 'zzz', features: [], entities: noEntities, closed: [] }
+    mockState = { ...initialState, searchValue: 'zzz', features: [], entities: noEntities, closed: [] }
     render(<ShopSearch />)
     expect(screen.getByText(/Nothing matches/)).toHaveTextContent('zzz')
   })
 
   it('suppresses the empty-result notice for address and ZIP searches', () => {
-    mockState = { searchValue: '5230 Centre Ave', features: [], entities: noEntities, closed: [] }
+    mockState = { ...initialState, searchValue: '5230 Centre Ave', features: [], entities: noEntities, closed: [] }
     const { rerender } = render(<ShopSearch />)
     expect(screen.queryByText(/Nothing matches/)).toBeNull()
     expect(screen.getByText(/Shops near/)).toHaveTextContent('5230 Centre Ave')
 
-    mockState = { searchValue: '15299', features: [], entities: noEntities, closed: [] }
+    mockState = { ...initialState, searchValue: '15299', features: [], entities: noEntities, closed: [] }
     rerender(<ShopSearch />)
     expect(screen.queryByText(/Nothing matches/)).toBeNull()
   })
 
+  it('does not claim nothing matches when the shops never loaded', () => {
+    mockState = { ...initialState, searchValue: 'commonplace', allShops: { features: [] }, shopsFailed: true }
+    render(<ShopSearch />)
+    expect(screen.queryByText(/Nothing matches/)).toBeNull()
+    expect(screen.getByRole('button', { name: 'Try again' })).toBeInTheDocument()
+  })
+
   it('stays quiet before the user types', () => {
-    mockState = { searchValue: '', features: [], entities: noEntities, closed: [] }
+    mockState = { ...initialState, searchValue: '', features: [], entities: noEntities, closed: [] }
     render(<ShopSearch />)
     expect(screen.queryByText(/Nothing matches/)).toBeNull()
   })
 
   it('does not call a search empty when only a roaster matches', () => {
-    mockState = { searchValue: 'la prima', features: [], entities: { roasters: [{ name: 'La Prima', slug: 'la-prima' }], companies: [] }, closed: [] }
+    mockState = { ...initialState, searchValue: 'la prima', features: [], entities: { roasters: [{ name: 'La Prima', slug: 'la-prima' }], companies: [] }, closed: [] }
     render(<ShopSearch />)
     expect(screen.queryByText(/Nothing matches/)).toBeNull()
   })
 
   it('keeps closed shops in the list, after the open ones', () => {
     const shop = (uuid: string) => ({ properties: { uuid } })
-    mockState = { searchValue: '', features: [shop('a'), shop('b'), shop('c')], entities: noEntities, closed: ['a'] }
+    mockState = { ...initialState, searchValue: '', features: [shop('a'), shop('b'), shop('c')], entities: noEntities, closed: ['a'] }
     render(<ShopSearch />)
     expect(screen.getAllByRole('listitem').map(li => li.textContent)).toEqual(['b', 'c', 'a (closed)'])
   })

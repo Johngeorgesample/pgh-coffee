@@ -44,37 +44,37 @@ describe('MapContainer panning', () => {
   })
 
   it('pans to the selected shop', () => {
-    render(<MapContainer currentShopCoordinates={[-79.99, 40.44]} />)
+    render(<MapContainer onBrowseShops={() => {}} currentShopCoordinates={[-79.99, 40.44]} />)
 
     expect(flyTo).toHaveBeenCalledTimes(1)
     expect(flyTo).toHaveBeenCalledWith(expect.objectContaining({ center: [-79.99, 40.44] }))
   })
 
   it('does not pan again when a re-render passes an equal coordinate array', () => {
-    const { rerender } = render(<MapContainer currentShopCoordinates={[-79.99, 40.44]} />)
+    const { rerender } = render(<MapContainer onBrowseShops={() => {}} currentShopCoordinates={[-79.99, 40.44]} />)
     flyTo.mockClear()
 
-    rerender(<MapContainer currentShopCoordinates={[-79.99, 40.44]} />)
+    rerender(<MapContainer onBrowseShops={() => {}} currentShopCoordinates={[-79.99, 40.44]} />)
 
     expect(flyTo).not.toHaveBeenCalled()
   })
 
   it('pans when the selected shop actually changes', () => {
-    const { rerender } = render(<MapContainer currentShopCoordinates={[-79.99, 40.44]} />)
+    const { rerender } = render(<MapContainer onBrowseShops={() => {}} currentShopCoordinates={[-79.99, 40.44]} />)
     flyTo.mockClear()
 
-    rerender(<MapContainer currentShopCoordinates={[-79.92, 40.46]} />)
+    rerender(<MapContainer onBrowseShops={() => {}} currentShopCoordinates={[-79.92, 40.46]} />)
 
     expect(flyTo).toHaveBeenCalledWith(expect.objectContaining({ center: [-79.92, 40.46] }))
   })
 
   it('pans once the map loads when it was not ready on mount', () => {
     mapReady = false
-    const { rerender } = render(<MapContainer currentShopCoordinates={[-79.99, 40.44]} />)
+    const { rerender } = render(<MapContainer onBrowseShops={() => {}} currentShopCoordinates={[-79.99, 40.44]} />)
     expect(flyTo).not.toHaveBeenCalled()
 
     mapReady = true
-    rerender(<MapContainer currentShopCoordinates={[-79.99, 40.44]} />)
+    rerender(<MapContainer onBrowseShops={() => {}} currentShopCoordinates={[-79.99, 40.44]} />)
     mapProps.onLoad({ target: { getBounds: () => null } })
 
     expect(flyTo).toHaveBeenCalledWith(expect.objectContaining({ center: [-79.99, 40.44] }))

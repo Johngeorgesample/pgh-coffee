@@ -35,12 +35,12 @@ describe('MapContainer neighborhood fit', () => {
 
   it('fits to the area once shops arrive, however long after the map loads', () => {
     vi.mocked(useDisplayedShops).mockReturnValue(shops([]))
-    const { rerender } = render(<MapContainer currentShopCoordinates={[0, 0]} />)
+    const { rerender } = render(<MapContainer onBrowseShops={() => {}} currentShopCoordinates={[0, 0]} />)
     act(() => mapProps.onLoad({ target: { getBounds: () => null } }))
     expect(fitBounds).not.toHaveBeenCalled()
 
     vi.mocked(useDisplayedShops).mockReturnValue(shops([[-80.0, 40.44], [-79.99, 40.45], [0, 0]]))
-    rerender(<MapContainer currentShopCoordinates={[0, 0]} />)
+    rerender(<MapContainer onBrowseShops={() => {}} currentShopCoordinates={[0, 0]} />)
 
     expect(fitBounds).toHaveBeenCalledTimes(1)
     expect(fitBounds.mock.calls[0][0]).toEqual([-80.0, 40.44, -79.99, 40.45])
