@@ -74,6 +74,7 @@ export const SEARCH_TERMS: SearchTerm[] = [
   place('the Fox Chapel area', ['Aspinwall', 'Blawnox', 'Indiana Township', "O'Hara", 'Sharpsburg'], ['fox chapel']),
   place('the McKnight Road area', ['McCandless', 'Ross'], ['mcknight', 'mcknight road', 'mcknight rd']),
   place('Oakland', ['Central Oakland', 'North Oakland', 'South Oakland', 'West Oakland'], ['pitt', 'cmu']),
+  place('the Strip District', ['Strip District'], ['strip district', 'the strip', 'strip']),
   place('Uptown', ['Bluff'], ['uptown']),
   place('the Hill District', ['Crawford-Roberts'], ['hill district', 'the hill']),
   place('Deutschtown', ['East Allegheny'], ['deutschtown']),

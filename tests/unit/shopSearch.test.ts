@@ -16,6 +16,7 @@ const shops = [
   shop('Uptown Coffee', 'Mt. Lebanon'),
   shop('Fig Tree', 'Bluff'),
   shop('The Coffee Tree Roasters', 'Shadyside'),
+  shop('La Prima', 'Strip District'),
 ]
 
 const found = (query: string) =>
@@ -25,6 +26,7 @@ describe('searchShops', () => {
   test.each([
     ['pastries', ['Big Dog Coffee, South Side Flats', 'Commonplace Coffee, Shadyside', 'Orbis Caffe, Mt. Lebanon']],
     ['drive-through', ['Compass Point, Ross']],
+    ['the strip', ['La Prima, Strip District']],
     ['north hills', ['Compass Point, Ross']],
     ['wifi lawrenceville', ['Afters Cafe, Upper Lawrenceville']],
     ['pastries in the south hills', ['Orbis Caffe, Mt. Lebanon']],
