@@ -101,7 +101,7 @@ const phraseSynonymGroups = [
   ['south side', 'southside'],
   ['shadyside', 'shady side'],
   ['downtown', 'central business district', 'cbd'],
-  ['mt. lebanon', 'mount lebanon', 'mt lebanon', 'lebo', 'mt lebo'],
+  ['mt. lebanon', 'mount lebanon', 'mt lebanon', 'lebo'],
   ['east liberty', 'eliberty', 'sliberty'],
   ['squirrel hill', 'squirrelhill', 'sq hill'],
   ['bloomfield', 'bloom field'],

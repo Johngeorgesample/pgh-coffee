@@ -67,6 +67,15 @@ describe('searchShops', () => {
   })
 })
 
+describe('search speed', () => {
+  test.each(['lebo', 'mt lebo', 'mt lebanon'])('"%s" does not stall the page', query => {
+    const manyShops = Array.from({ length: 200 }, (_, i) => shop(`Shop ${i}`, i % 20 ? 'Shadyside' : 'Mt. Lebanon'))
+    const start = performance.now()
+    expect(searchShops(manyShops, query)).toHaveLength(10)
+    expect(performance.now() - start).toBeLessThan(500)
+  })
+})
+
 describe('describeSearch', () => {
   test('says how a search was understood', () => {
     expect(describeSearch('dog friendly north hills')).toBe('Shops with dogs allowed in the North Hills')
