@@ -15,6 +15,7 @@ const shops = [
   shop('Orbis Caffe', 'Mt. Lebanon', ['pastries']),
   shop('Uptown Coffee', 'Mt. Lebanon'),
   shop('Fig Tree', 'Bluff'),
+  shop('The Coffee Tree Roasters', 'Shadyside'),
 ]
 
 const found = (query: string) =>
@@ -55,6 +56,14 @@ describe('searchShops', () => {
   test('a place word in a shop name does not hide that shop', () => {
     expect(found('uptown coffee mt. lebanon')).toEqual(['Uptown Coffee, Mt. Lebanon'])
     expect(found('uptown mt lebanon')).toEqual(['Uptown Coffee, Mt. Lebanon'])
+  })
+
+  test('filler words in a shop name still count', () => {
+    expect(found('the coffee tree')).toEqual(['The Coffee Tree Roasters, Shadyside'])
+  })
+
+  test('a neighborhood plus "coffee" lists the whole neighborhood', () => {
+    expect(found('lawrenceville coffee')).toEqual(['Spot of Coffee, Central Lawrenceville', 'Afters Cafe, Upper Lawrenceville'])
   })
 
   test('a shop and place search does not widen to the whole neighborhood', () => {

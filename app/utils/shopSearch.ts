@@ -1,4 +1,5 @@
 import type { TShop } from '@/types/shop-types'
+import { areaForNeighborhood } from '@/app/utils/neighborhoodAreas'
 import { SEARCH_TERMS, type SearchTerm } from '@/app/utils/searchVocabulary'
 import { collapseWhitespace, doesShopMatchFilter, normalizeSearchText, phraseRegex } from '@/app/utils/utils'
 
@@ -17,6 +18,8 @@ const PHRASES = Array.from(new Set(SEARCH_TERMS.flatMap(term => term.phrases))).
 const termsForPhrase = (phrase: string) => SEARCH_TERMS.filter(term => term.phrases.includes(phrase))
 
 const cleanQuery = (query: string) => collapseWhitespace(normalizeSearchText(query))
+
+const withoutSpaces = (text: string) => cleanQuery(text).replace(/[^a-z0-9]/g, '')
 
 const withoutFiller = (text: string) =>
   text
@@ -75,18 +78,21 @@ const satisfies = (shop: TShop, { phrase, terms }: Recognised) =>
 const matchesParsed = (shop: TShop, { recognised, rest }: ParsedSearch) =>
   recognised.every(part => satisfies(shop, part)) && matchesText(shop, rest)
 
+const isInPlace = ({ properties: { neighborhood } }: TShop, place: string) =>
+  [neighborhood, areaForNeighborhood(neighborhood)].some(name => withoutSpaces(name) === withoutSpaces(place))
+
 const findByMeaning = (shops: TShop[], query: string) => {
   const parsed = parseSearch(query)
   const literal = parsed.recognised.length > 0 ? nameContains : matchesText
   const named = shops.filter(shop => literal(shop, query))
-  const isOnlyFiller = parsed.recognised.length === 0 && !parsed.rest
-  if (isOnlyFiller && named.length > 0) return named
+  if (parsed.recognised.length === 0 && named.length > 0) {
+    return shops.filter(shop => named.includes(shop) || isInPlace(shop, parsed.rest))
+  }
   if (parsed.isNegated) return named
   return shops.filter(shop => named.includes(shop) || matchesParsed(shop, parsed))
 }
 
 const MIN_SPACELESS_LENGTH = 6
-const withoutSpaces = (text: string) => cleanQuery(text).replace(/[^a-z0-9]/g, '')
 
 const findIgnoringSpaces = (shops: TShop[], query: string) => {
   const squashed = withoutSpaces(query)
