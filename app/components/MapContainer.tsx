@@ -54,7 +54,8 @@ export default function MapContainer({ currentShopCoordinates }: MapContainerPro
         return {
           ...shop,
           properties: {
-            ...shop.properties,
+            uuid: shop.properties.uuid,
+            selected: shop.properties.selected,
             hovered: hoveredUUID === shop.properties.uuid,
             visited,
             muted: (passportMode && !visited) || isClosed(shop.properties.uuid),
@@ -64,13 +65,8 @@ export default function MapContainer({ currentShopCoordinates }: MapContainerPro
     }
   }, [displayedShops, hoveredUUID, passportMode, visitedUUIDs, isClosed])
 
-  const queryShopAtPoint = useCallback(
-    (point: MapLayerMouseEvent['point']) => {
-      const map = mapRef.current?.getMap()
-      if (!map?.getLayer(SHOP_POINT_LAYER_ID)) return null
-      const features = map.queryRenderedFeatures(point, {
-        layers: [SHOP_POINT_LAYER_ID],
-      }) as unknown as GeoJSON.Feature[] | undefined
+  const findShop = useCallback(
+    (features: GeoJSON.Feature[] | undefined) => {
       const uuid = features?.[0]?.properties?.uuid
       if (!uuid) return null
       return displayedShops.features.find(shop => shop.properties.uuid === uuid) ?? null
@@ -78,11 +74,19 @@ export default function MapContainer({ currentShopCoordinates }: MapContainerPro
     [displayedShops.features],
   )
 
+  const queryShopAtPoint = (point: MapLayerMouseEvent['point']) => {
+    const map = mapRef.current?.getMap()
+    if (!map?.getLayer(SHOP_POINT_LAYER_ID)) return null
+    return findShop(
+      map.queryRenderedFeatures(point, { layers: [SHOP_POINT_LAYER_ID] }) as unknown as GeoJSON.Feature[] | undefined,
+    )
+  }
+
   const handleMouseMove = useCallback(
     (event: MapLayerMouseEvent) => {
       if (showAllPopups) return
 
-      const shop = queryShopAtPoint(event.point)
+      const shop = findShop(event.features as unknown as GeoJSON.Feature[] | undefined)
       if (!shop || shop.properties.uuid === selectedUuid) {
         setPopupInfo(null)
         return
@@ -97,7 +101,7 @@ export default function MapContainer({ currentShopCoordinates }: MapContainerPro
         uuid: shop.properties.uuid,
       })
     },
-    [queryShopAtPoint, selectedUuid, showAllPopups],
+    [findShop, selectedUuid, showAllPopups],
   )
 
   const handleMouseLeave = useCallback(() => {

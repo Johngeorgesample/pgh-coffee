@@ -1,7 +1,7 @@
 'use client'
 
+import type { ComponentProps } from 'react'
 import { Source, Layer } from 'react-map-gl'
-import type { TFeatureCollection } from '@/types/shop-types'
 import {
   NEAR_POINT_PAINT,
   SHOP_BORDER_PAINT,
@@ -11,7 +11,7 @@ import {
 } from './mapLayerStyles'
 
 interface ShopMapLayersProps {
-  shops: TFeatureCollection
+  shops: ComponentProps<typeof Source>['data']
   nearPoint: [number, number] | null
 }
 
