@@ -250,6 +250,14 @@ export function useSearchNote() {
     : { note: 'Checking opening hours…', isLoading: true, hasFailed: false }
 }
 
+export function useIsNaturalSearch() {
+  const shops = useCoffeeShopsStore(s => s.allShops.features)
+  const searchValue = useCoffeeShopsStore(s => s.searchValue)
+  const areaFilter = useCoffeeShopsStore(s => s.areaFilter)
+  const shopHours = useCoffeeShopsStore(s => s.shopHours)
+  return !areaFilter && searchShops(shops, searchValue, shopHours).isNatural
+}
+
 export function useIsClosed() {
   const openNow = useCoffeeShopsStore(s => s.openNow)
   const shopHours = useCoffeeShopsStore(s => s.shopHours)

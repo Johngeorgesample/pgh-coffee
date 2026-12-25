@@ -1,13 +1,13 @@
 import type { TShop } from '@/types/shop-types'
-import { describeSearch } from '@/app/utils/searchDescription'
+import { describeSearch, isNameSearch } from '@/app/utils/searchDescription'
 import { HOURS_WORDS } from '@/app/utils/searchHours'
 import { entriesFor, isFiller, parseSearch, simplify, type ParsedSearch, type Token } from '@/app/utils/searchParser'
 import { correctWord } from '@/app/utils/searchSpelling'
 import { cleanQuery, describesItselfAs, matchesText, nameContains, withoutSpaces } from '@/app/utils/searchText'
 import type { ShopHours, TermKind } from '@/app/utils/searchVocabulary'
 
-export type SearchResult = { shops: TShop[]; note: string | null; isAboutHours: boolean; isWaitingForHours: boolean }
-type Outcome = { shops: TShop[]; note: string | null }
+export type SearchResult = { shops: TShop[]; note: string | null; isNatural: boolean; isAboutHours: boolean; isWaitingForHours: boolean }
+type Outcome = { shops: TShop[]; note: string | null; corrected?: string }
 type Context = { shops: TShop[]; hours: ShopHours }
 
 const isKind = (group: Token[], kind: TermKind) => group.every(token => token.terms.every(term => term.kind === kind))
@@ -134,7 +134,7 @@ const findCorrected = (context: Context, query: string): Outcome => {
   const corrected = correctTypos(context, query)
   if (corrected === simplify(cleanQuery(query))) return { shops: [], note: null }
   const { shops } = findAsTyped(context, corrected)
-  return { shops, note: shops.length > 0 ? `Showing results for “${corrected}”` : null }
+  return shops.length > 0 ? { shops, note: `Showing results for “${corrected}”`, corrected } : { shops, note: null }
 }
 
 const findEither = (context: Context, sides: string[]): Outcome => {
@@ -188,16 +188,28 @@ function runSearch(context: Context, query: string): Outcome {
 const needsHours = (shops: TShop[], query: string) =>
   parseSearch(query, shops).groups.flat().some(token => token.terms.some(({ kind }) => kind === 'hours'))
 
+const isNaturalSearch = (allShops: TShop[], found: TShop[], query: string) => {
+  const { groups, rest, hasNameChoice } = parseSearch(query, allShops)
+  const tokens = groups.flat()
+  const isFullyRead = rest.length === 0 || found.length > 0
+  if (tokens.some(({ isNegated }) => isNegated) || ruledOutNames(rest)) return true
+  if (hasNameChoice || groups.some(group => group.length > 1)) return isFullyRead
+  if (tokens.length === 0) return rest.length === 0 && isGenericSearch(query)
+  const isOnlyLocations = groups.every(group => isKind(group, 'place') || isKind(group, 'street'))
+  return !isOnlyLocations && isFullyRead && !isNameSearch(found, groups)
+}
+
 type Search = { shops: TShop[]; query: string; hours: ShopHours | null; minute: number }
 
 let latest: (Search & { result: SearchResult }) | null = null
 
 const search = ({ shops, query, hours }: Search): SearchResult => {
-  const outcome = runSearch({ shops, hours: hours ?? {} }, query)
+  const { corrected, ...outcome } = runSearch({ shops, hours: hours ?? {} }, query)
   const isAboutHours =
     needsHours(shops, query) || (outcome.shops.length === 0 && needsHours(shops, correctTypos({ shops, hours: {} }, query)))
-  if (isAboutHours && !hours) return { shops: [], note: null, isAboutHours, isWaitingForHours: true }
-  return { ...outcome, isAboutHours, isWaitingForHours: false }
+  if (isAboutHours && !hours) return { shops: [], note: null, isNatural: true, isAboutHours, isWaitingForHours: true }
+  const isNatural = isAboutHours || isNaturalSearch(shops, outcome.shops, corrected ?? query)
+  return { ...outcome, isNatural, isAboutHours, isWaitingForHours: false }
 }
 
 export const searchShops = (shops: TShop[], query: string, hours: ShopHours | null = null): SearchResult => {

@@ -9,6 +9,7 @@ vi.mock('@/stores/coffeeShopsStore', () => ({
   __esModule: true,
   default: (selector: (s: unknown) => unknown) => selector({ allShops: loadedShops, ...mockState }),
   useSearchNote: () => mockState.searchNote ?? { note: null, isLoading: false, hasFailed: false },
+  useIsNaturalSearch: () => mockState.isNatural ?? false,
   useDisplayedShops: () => ({ features: mockState.features }),
   useIsClosed: () => (uuid: string) => mockState.closed.includes(uuid),
 }))
@@ -58,6 +59,16 @@ describe('ShopSearch', () => {
     expect(screen.queryByText(/Nothing matches/)).toBeNull()
     screen.getByRole('button', { name: 'Try again' }).click()
     expect(fetchShopHours).toHaveBeenCalled()
+  })
+
+  it('offers nearby shops only when the search could be a place', () => {
+    mockState = { searchValue: 'heinz hall', features: [], entities: noEntities, closed: [] }
+    const { rerender } = render(<ShopSearch />)
+    expect(screen.getByText(/Shops near/)).toHaveTextContent('heinz hall')
+
+    mockState = { searchValue: 'wifi and parking', features: [], entities: noEntities, closed: [], isNatural: true }
+    rerender(<ShopSearch />)
+    expect(screen.queryByText(/Shops near/)).toBeNull()
   })
 
   it('stays quiet before the user types', () => {

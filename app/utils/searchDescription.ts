@@ -60,7 +60,7 @@ const isPlainNeighborhood = ({ groups, rest }: ParsedSearch) => {
   return kind === 'place' && token.phrase === label.toLowerCase()
 }
 
-const isNameSearch = (found: TShop[], groups: Token[][]) =>
+export const isNameSearch = (found: TShop[], groups: Token[][]) =>
   found.length > 0 && found.every(shop => groups.flat().some(({ phrase }) => nameContains(shop, phrase)))
 
 export const describeSearch = (

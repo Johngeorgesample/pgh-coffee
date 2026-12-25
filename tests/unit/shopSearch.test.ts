@@ -347,3 +347,34 @@ describe('natural language', () => {
     })
   })
 })
+
+describe('telling a request from a place', () => {
+  test.each(['wifi', 'pastries in the south hills', 'no wifi', 'no pastries', 'coffee near me', 'wifi strip district', 'pastreis'])(
+    '"%s" is a request',
+    query => {
+      expect(searchShops(shops, query).isNatural).toBe(true)
+    },
+  )
+
+  test.each([
+    'heinz hall', 'shadyside', 'north hills', 'big dog', 'commonplace', '5230 centre ave', '15222', 'smithfield parking garage', '',
+  ])('"%s" could still be a place or a shop', query => {
+    expect(searchShops(shops, query).isNatural).toBe(false)
+  })
+})
+
+describe('telling a longer request from a place', () => {
+  test.each([
+    'open late', 'open tommorow', 'matcha', 'not downtown', 'shadyside or oakland', 'commonplace or afters', 'no parking', 'wifi on butler street',
+  ])('"%s" is a request', query => {
+    expect(searchShops(shops, query, {}).isNatural).toBe(true)
+  })
+
+  test('stays a request while its hours are loading', () => {
+    expect(searchShops(shops, 'open late', null)).toMatchObject({ isWaitingForHours: true, isNatural: true })
+  })
+
+  test.each(['carnegie museum of art', '99 carson st', 'pitt', 'west liberty ave'])('"%s" could still be a place', query => {
+    expect(searchShops(shops, query, {}).isNatural).toBe(false)
+  })
+})
