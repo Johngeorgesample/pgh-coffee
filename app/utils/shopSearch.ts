@@ -1,11 +1,12 @@
 import type { TShop } from '@/types/shop-types'
 import { describeSearch } from '@/app/utils/searchDescription'
-import { entriesFor, isFiller, parseSearch, type ParsedSearch, type Token } from '@/app/utils/searchParser'
+import { HOURS_WORDS } from '@/app/utils/searchHours'
+import { entriesFor, isFiller, parseSearch, simplify, type ParsedSearch, type Token } from '@/app/utils/searchParser'
 import { correctWord } from '@/app/utils/searchSpelling'
 import { cleanQuery, describesItselfAs, matchesText, nameContains, withoutSpaces } from '@/app/utils/searchText'
 import type { ShopHours, TermKind } from '@/app/utils/searchVocabulary'
 
-export type SearchResult = { shops: TShop[]; note: string | null; isWaitingForHours: boolean }
+export type SearchResult = { shops: TShop[]; note: string | null; isAboutHours: boolean; isWaitingForHours: boolean }
 type Outcome = { shops: TShop[]; note: string | null }
 type Context = { shops: TShop[]; hours: ShopHours }
 
@@ -14,8 +15,8 @@ const isKind = (group: Token[], kind: TermKind) => group.every(token => token.te
 const canBeRuledOut = (token: Token) => token.terms.every(({ kind }) => kind === 'place' || kind === 'street' || kind === 'hours')
 
 const satisfies = (shop: TShop, token: Token, hours: ShopHours) => {
-  const fits = token.terms.every(term => term.matches(shop, hours))
-  return token.isNegated ? !fits : fits || nameContains(shop, token.phrase)
+  if (token.isNegated) return token.terms.some(term => term.rulesOut?.(shop, hours) ?? !term.matches(shop, hours))
+  return token.terms.every(term => term.matches(shop, hours)) || nameContains(shop, token.phrase)
 }
 
 const inEveryGroup = (shop: TShop, groups: Token[][], hours: ShopHours) =>
@@ -35,6 +36,10 @@ const findGroups = ({ shops, hours }: Context, groups: Token[][], fitsRest: (sho
   return merged === groups ? [] : candidates.filter(shop => inEveryGroup(shop, merged, hours))
 }
 
+const ruledOutNames = (rest: string[]) => rest.includes('no') && rest.length > 1
+
+const fitsNames = (shop: TShop, rest: string[]) => !ruledOutNames(rest) && matchesText(shop, rest.join(' '))
+
 const findByName = ({ shops }: Context, query: string): Outcome => ({
   shops: shops.filter(shop => matchesText(shop, cleanQuery(query))),
   note: null,
@@ -48,7 +53,7 @@ const findEverything = ({ shops }: Context, query: string, { rest }: ParsedSearc
 })
 
 const findParsed = (context: Context, { groups, rest }: ParsedSearch): Outcome => {
-  const found = findGroups(context, groups, shop => matchesText(shop, rest.join(' ')))
+  const found = findGroups(context, groups, shop => fitsNames(shop, rest))
   return { shops: found, note: describeSearch(found, { groups, rest }, context.hours) }
 }
 
@@ -74,8 +79,10 @@ const findInDescriptions = (context: Context, { groups, rest }: ParsedSearch): O
   return { shops: found, note: describeSearch(found, { groups, rest }, context.hours, { isFromDescriptions: true }) }
 }
 
+const DIRECTION = /^(?:[nsew]|north|south|east|west)$/
+
 const findIgnoringUnknownWords = (context: Context, { groups, rest }: ParsedSearch): Outcome => {
-  const isKnown = (word: string) => word === 'no' || context.shops.some(shop => matchesText(shop, word))
+  const isKnown = (word: string) => word === 'no' || DIRECTION.test(word) || context.shops.some(shop => matchesText(shop, word))
   const known = rest.filter(isKnown)
   const unknown = rest.filter(word => !isKnown(word))
   if (groups.length === 0 || unknown.length === 0 || rest.includes('no')) return { shops: [], note: null }
@@ -91,7 +98,7 @@ const findAsTyped = (context: Context, query: string): Outcome => {
       : [
           () => findByName(context, query),
           () => findEverything(context, query, parsed),
-          () => findByName(context, parsed.rest.join(' ') || query),
+          () => (ruledOutNames(parsed.rest) ? { shops: [], note: null } : findByName(context, parsed.rest.join(' ') || query)),
           () => findIgnoringSpaces(context, query),
           () => findInDescriptions(context, parsed),
         ]
@@ -111,13 +118,13 @@ const firstWithShops = (strategies: (() => Outcome)[]): Outcome => {
 const knownWords = (shops: TShop[]) => {
   const names = shops.flatMap(({ properties }) => [properties.name, properties.neighborhood])
   const phrases = entriesFor(shops).map(({ phrase }) => phrase)
-  return new Set([...names, ...phrases].flatMap(text => cleanQuery(text).split(' ')))
+  return new Set([...names, ...phrases, ...HOURS_WORDS].flatMap(text => cleanQuery(text).split(' ')))
 }
 
 const correctTypos = ({ shops }: Context, query: string) => {
   const known = knownWords(shops)
   const isRealWord = (word: string) => isFiller(word) || shops.some(shop => describesItselfAs(shop, word))
-  return cleanQuery(query)
+  return simplify(cleanQuery(query))
     .split(' ')
     .map(word => (isRealWord(word) ? word : correctWord(word, known)))
     .join(' ')
@@ -125,7 +132,7 @@ const correctTypos = ({ shops }: Context, query: string) => {
 
 const findCorrected = (context: Context, query: string): Outcome => {
   const corrected = correctTypos(context, query)
-  if (corrected === cleanQuery(query)) return { shops: [], note: null }
+  if (corrected === simplify(cleanQuery(query))) return { shops: [], note: null }
   const { shops } = findAsTyped(context, corrected)
   return { shops, note: shops.length > 0 ? `Showing results for “${corrected}”` : null }
 }
@@ -145,13 +152,21 @@ const unanswerable = (tokens: Token[]): Outcome => ({
   note: `Listings don’t say when a shop has no ${tokens.map(({ phrase }) => phrase).join(' or ')}`,
 })
 
-const hasNamesOnBothSides = ({ groups, rest }: ParsedSearch, sides: string[]) =>
-  sides.length > 1 && groups.length === 0 && rest.length > 1
+const isStreetAddress = (query: string, { groups }: ParsedSearch) => {
+  const [number, ...words] = query.split(' ')
+  const phrases = groups.flat().filter(token => isKind([token], 'street')).map(({ phrase }) => phrase)
+  const isZip = groups.flat().some(({ phrase }) => phrase === number)
+  const startsWithStreet = [words, DIRECTION.test(words[0]) ? words.slice(1) : words].some(street =>
+    phrases.some(phrase => street.join(' ').startsWith(phrase)),
+  )
+  return /^\d+$/.test(number) && !isZip && startsWithStreet
+}
 
-const STREET_NUMBER = /^\d+\s/
+const CLOSING_WORDS = ['closed', 'closes', 'closing']
 
-const isStreetAddress = (query: string, { groups }: ParsedSearch) =>
-  STREET_NUMBER.test(query) && groups.some(group => isKind(group, 'street'))
+const asksAboutClosing = ({ rest }: ParsedSearch) => rest.some(word => CLOSING_WORDS.includes(word))
+
+const suggestClosingSearch: Outcome = { shops: [], note: 'Try “closed on Mondays” or “closes by 3 PM”' }
 
 function runSearch(context: Context, query: string): Outcome {
   const cleaned = cleanQuery(query)
@@ -160,9 +175,10 @@ function runSearch(context: Context, query: string): Outcome {
   if (isStreetAddress(cleaned, parsed)) return findByName(context, cleaned)
   const negated = unanswerableTokens(parsed)
   if (negated.length > 0) return unanswerable(negated)
+  if (asksAboutClosing(parsed)) return suggestClosingSearch
   const sides = cleaned.split(/\s+or\s+/)
   return firstWithShops([
-    ...(hasNamesOnBothSides(parsed, sides) ? [() => findEither(context, sides)] : []),
+    ...(parsed.hasNameChoice && sides.length > 1 ? [() => findEither(context, sides)] : []),
     () => findAsTyped(context, cleaned),
     () => findCorrected(context, cleaned),
     () => findIgnoringUnknownWords(context, parsed),
@@ -177,8 +193,11 @@ type Search = { shops: TShop[]; query: string; hours: ShopHours | null; minute: 
 let latest: (Search & { result: SearchResult }) | null = null
 
 const search = ({ shops, query, hours }: Search): SearchResult => {
-  if (!hours && needsHours(shops, query)) return { shops: [], note: null, isWaitingForHours: true }
-  return { ...runSearch({ shops, hours: hours ?? {} }, query), isWaitingForHours: false }
+  const outcome = runSearch({ shops, hours: hours ?? {} }, query)
+  const isAboutHours =
+    needsHours(shops, query) || (outcome.shops.length === 0 && needsHours(shops, correctTypos({ shops, hours: {} }, query)))
+  if (isAboutHours && !hours) return { shops: [], note: null, isAboutHours, isWaitingForHours: true }
+  return { ...outcome, isAboutHours, isWaitingForHours: false }
 }
 
 export const searchShops = (shops: TShop[], query: string, hours: ShopHours | null = null): SearchResult => {

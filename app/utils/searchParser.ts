@@ -1,11 +1,11 @@
 import type { TShop } from '@/types/shop-types'
-import { extractHours } from '@/app/utils/searchHours'
-import { cleanQuery } from '@/app/utils/searchText'
-import { termsFor, type SearchTerm } from '@/app/utils/searchVocabulary'
+import { extractHours, type HoursMatch } from '@/app/utils/searchHours'
+import { cleanQuery, NEGATIONS } from '@/app/utils/searchText'
+import { termsFor, type SearchTerm, type ShopHours } from '@/app/utils/searchVocabulary'
 import { phraseRegex } from '@/app/utils/utils'
 
 export type Token = { phrase: string; terms: SearchTerm[]; isNegated: boolean }
-export type ParsedSearch = { groups: Token[][]; rest: string[] }
+export type ParsedSearch = { groups: Token[][]; rest: string[]; hasNameChoice?: boolean }
 type Entry = { phrase: string; regex: RegExp; terms: SearchTerm[] }
 
 const FILLER_WORDS = new Set(
@@ -16,8 +16,6 @@ const FILLER_WORDS = new Set(
     'something somewhere spots whos morning mornings afternoon afternoons between that thats the their them there these they this to today top township try up us ' +
     'w want we what whats when where which who will with within would you your').split(' '),
 )
-
-const NEGATIONS = new Set(['no', 'not', 'without', 'except', 'excluding', 'besides', 'isnt', "isn't"])
 
 const PLACEHOLDER = /^§(\d+)$/
 
@@ -62,62 +60,71 @@ const replacePhrases = (text: string, entries: Entry[], tokens: Token[]) => {
   return rest
 }
 
-const hoursToken = (text: string, tokens: Token[]) => {
-  const { rest, match } = extractHours(text)
-  if (!match) return text
-  const { label, phrases, matches } = match
+const hoursToken = ({ phrase, label, isNegated, matches, rulesOut }: HoursMatch): Token => {
+  const rowsFor = (shop: TShop, hours: ShopHours) => hours[shop.properties.uuid] ?? []
   const term: SearchTerm = {
     kind: 'hours',
     label,
-    phrases,
-    matches: (shop, hours) => matches(hours[shop.properties.uuid] ?? []),
+    phrases: [phrase],
+    matches: (shop, hours) => matches(rowsFor(shop, hours)),
+    rulesOut: (shop, hours) => rulesOut(rowsFor(shop, hours)),
   }
-  tokens.push({ phrase: phrases.join(' '), terms: [term], isNegated: /(?<![a-z])not(?![a-z])\s*$/.test(rest) })
-  return `${rest.replace(/(?<![a-z])not\s*$/, '')} §0`
+  return { phrase, terms: [term], isNegated }
 }
 
-const DIRECTIONS = new Set(['north', 'south', 'east', 'west', 'n', 's', 'e', 'w'])
 const SUBJECTS = new Set(['coffee', 'cafe', 'cafes', 'shop', 'shops', 'place', 'places'])
+
+const isLocation = (token: Token) => token.terms.every(({ kind }) => kind === 'place' || kind === 'street')
+
+const isSameKind = (a: Token, b: Token) => (isLocation(a) ? isLocation(b) : a.terms[0].kind === b.terms[0].kind)
 
 const groupTokens = (words: string[], tokens: Token[]): ParsedSearch => {
   const groups: Token[][] = []
   const rest: string[] = []
   let isNegated = false
   let isAlternative = false
+  let isAfterName = false
+  let hasNameChoice = false
+  const addToken = (token: Token) => {
+    const previous = groups[groups.length - 1]?.slice(-1)[0]
+    const alsoRuledOut = isAlternative && previous?.isNegated && isSameKind(previous, token)
+    const added = { ...token, isNegated: alsoRuledOut || token.isNegated !== isNegated }
+    if (isAlternative && previous && !alsoRuledOut) groups[groups.length - 1].push(added)
+    else groups.push([added])
+  }
   for (const word of words) {
     const index = word.match(PLACEHOLDER)?.[1]
     if (index !== undefined) {
-      const token = { ...tokens[Number(index)] }
-      token.isNegated ||= isNegated
-      if (token.terms[0].kind === 'street' && DIRECTIONS.has(rest[rest.length - 1])) rest.pop()
-      if (isAlternative && groups.length > 0) groups[groups.length - 1].push(token)
-      else groups.push([token])
-      isNegated = isAlternative = false
-    } else if (NEGATIONS.has(word)) {
+      addToken(tokens[Number(index)])
+      isNegated = isAlternative = isAfterName = false
+    } else if (NEGATIONS.includes(word)) {
       isNegated = true
     } else if (word === 'or') {
       isAlternative = true
+      hasNameChoice ||= isAfterName
     } else if (SUBJECTS.has(word)) {
       isNegated = false
     } else if (!isFiller(word)) {
       rest.push(...(isNegated ? ['no', word] : [word]))
+      hasNameChoice ||= isAlternative
       isNegated = isAlternative = false
+      isAfterName = true
     }
   }
-  return { groups, rest: isNegated ? [...rest, 'no'] : rest }
+  return { groups, rest: isNegated ? [...rest, 'no'] : rest, hasNameChoice }
 }
 
-const simplify = (text: string) =>
+export const simplify = (text: string) =>
   text
     .replace(/(?<![a-z])outside of(?![a-z])/g, 'not')
+    .replace(/(?<![a-z])(?:do|does|is|are|has|have)(?:n'?t| not)(?: (?:have|has|offer|serve|sell))?(?![a-z])/g, 'no')
+    .replace(/(?<![a-z])(no|not|without) (?:a|an|any) /g, '$1 ')
     .replace(/(?<![a-z])(a|good|nice|great|best|cute|cozy|study|work) spot(?! of)(?![a-z])/g, '$1')
     .replace(/(?<![a-z])spot (?=(?:for|to|with|near|in) )/g, '')
 
 export const parseSearch = (query: string, shops: TShop[]): ParsedSearch => {
-  const tokens: Token[] = []
-  const withHours = hoursToken(simplify(cleanQuery(query)), tokens)
-  const text = replacePhrases(withHours, entriesFor(shops), tokens)
-  return groupTokens(text.split(' ').filter(Boolean), tokens)
+  const { text, matches } = extractHours(simplify(cleanQuery(query)))
+  const tokens = matches.map(hoursToken)
+  const withTokens = replacePhrases(text, entriesFor(shops), tokens)
+  return groupTokens(withTokens.split(' ').filter(Boolean), tokens)
 }
-
-export const asksAboutHours = (query: string) => extractHours(cleanQuery(query)).match !== null

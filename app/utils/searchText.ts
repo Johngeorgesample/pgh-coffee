@@ -1,9 +1,15 @@
 import type { TShop } from '@/types/shop-types'
 import { collapseWhitespace, doesShopMatchFilter, normalizeSearchText, phraseRegex, rememberByText } from '@/app/utils/utils'
 
+export const NEGATIONS = ['no', 'not', 'without', 'except', 'excluding', 'besides', 'isnt', "isn't"]
+
+export const DAY = '(?:sun|mon|tues?|wed(?:nes)?|thu(?:rs?)?|fri|sat(?:ur)?)(?:days?)?|weds'
+const HYPHENATED_DAYS = new RegExp(`(?<![a-z])(${DAY})\\s*[-–—]\\s*(${DAY})(?![a-z])`, 'gi')
+
 export const cleanQuery = (query: string) =>
   collapseWhitespace(
-    normalizeSearchText(query)
+    normalizeSearchText(query.replace(HYPHENATED_DAYS, '$1 to $2'))
+      .replace(/(?<![a-z0-9])w\/o(?![a-z0-9])/g, 'without')
       .replace(/[,/?!;()"“”§]/g, ' ')
       .replace(/:(?!\d)/g, ' '),
   )

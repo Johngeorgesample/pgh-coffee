@@ -7,7 +7,7 @@ const PREFIXES: [TermKind, string, string][] = [
   ['amenity', 'with', ' and '],
   ['mention', 'that mention', ' and '],
   ['roaster', 'serving', ' and '],
-  ['hours', 'open', ' and '],
+  ['hours', '', ' and '],
   ['street', 'on', ' or '],
   ['place', 'in', ' or '],
 ]
@@ -19,17 +19,32 @@ const kindOf = (group: Token[]) => group[0].terms[0].kind
 const labelOf = (group: Token[]) =>
   unique(group.map(token => unique(token.terms.map(({ label }) => label)).join(' and '))).join(' or ')
 
+const clauseOf = (token: Token) => {
+  const [{ kind }] = token.terms
+  const label = labelOf([token])
+  if (token.isNegated) return kind === 'hours' ? `not ${label}` : `outside ${label}`
+  const [, prefix] = PREFIXES.find(([prefixKind]) => prefixKind === kind) ?? []
+  return `${prefix} ${label}`.trim()
+}
+
+const isMixed = (group: Token[]) =>
+  group.some(({ terms, isNegated }) => terms[0].kind !== kindOf(group) || isNegated !== group[0].isNegated)
+
+const mixedClauses = (groups: Token[][]) => groups.filter(isMixed).map(group => group.map(clauseOf).join(' or '))
+
 const clauses = (groups: Token[][], mentioned: string[]) =>
   PREFIXES.flatMap(([kind, prefix, joiner]) => {
-    const labels = groups.filter(group => kindOf(group) === kind && !group[0].isNegated).map(labelOf)
+    const labels = groups.filter(group => kindOf(group) === kind && !group[0].isNegated && !isMixed(group)).map(labelOf)
     if (kind === 'mention') labels.push(...mentioned)
-    return labels.length > 0 ? [`${prefix} ${unique(labels).join(joiner)}`] : []
+    return labels.length > 0 ? [`${prefix} ${unique(labels).join(joiner)}`.trim()] : []
   })
 
-const exclusions = (groups: Token[][]) =>
-  groups
-    .filter(group => group[0].isNegated)
-    .map(group => (kindOf(group) === 'hours' ? `not open ${labelOf(group)}` : `outside ${labelOf(group)}`))
+const exclusions = (groups: Token[][]) => {
+  const ruledOut = groups.filter(group => group[0].isNegated && !isMixed(group))
+  const hours = ruledOut.filter(group => kindOf(group) === 'hours').map(labelOf)
+  const locations = ruledOut.filter(group => kindOf(group) !== 'hours').map(labelOf)
+  return [...hours.map(label => `not ${label}`), ...(locations.length > 0 ? [`outside ${locations.join(' and ')}`] : [])]
+}
 
 const nameOnlyClauses = (found: TShop[], groups: Token[][], hours: ShopHours) =>
   groups
@@ -62,6 +77,7 @@ export const describeSearch = (
   const sentence = [
     quoted && !isFromDescriptions ? `${quoted} shops` : 'Shops',
     ...clauses(groups, quoted && isFromDescriptions ? [quoted] : []),
+    ...mixedClauses(groups),
     ...exclusions(groups),
   ].join(' ')
   return [sentence, ...inNames].join(', ')

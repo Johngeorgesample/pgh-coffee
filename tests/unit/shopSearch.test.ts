@@ -218,4 +218,132 @@ describe('natural language', () => {
     expect(names('open now')).toEqual(['Lark'])
     vi.useRealTimers()
   })
+
+  describe('hours, exclusions and choices', () => {
+    const nights = (days: number[], closes_at: string) =>
+      days.map(day_of_week => ({ day_of_week, opens_at: '10:00:00', closes_at, spans_midnight: true }))
+
+    const town = [
+      listing('Dawn', 'Shadyside', { amenities: ['free_wifi'], address: '12 N Highland Ave, Pittsburgh, PA 15206' }),
+      listing('Dusk', 'Downtown', { address: '34 S Highland Ave, Pittsburgh, PA 15206', amenities: ['onsite_parking'] }),
+      listing('Noon', 'Central Oakland', { address: '56 E Carson St, Pittsburgh, PA 15203', amenities: ['no_restroom'] }),
+      listing('Mystery', 'Ross', { address: '715 East St, Pittsburgh, PA 15212' }),
+      listing('802 Bean Company', 'Bloomfield', { address: '802 Liberty Ave, Pittsburgh, PA 15224', amenities: ['free_wifi', 'onsite_parking', 'dogs_inside'] }),
+    ]
+    const weekdaysOnly = everyDay('07:00:00', '15:00:00').slice(1, 6)
+    const townHours = {
+      Dawn: weekdaysOnly,
+      Dusk: [...everyDay('10:00:00', '21:00:00').slice(0, 5), ...nights([5, 6], '02:00:00')],
+      Noon: everyDay('08:00:00', '17:00:00').filter(({ day_of_week }) => day_of_week !== 1),
+      '802 Bean Company': everyDay('08:00:00', '22:00:00').slice(0, 6),
+    }
+    const run = (query: string) => searchShops(town, query, townHours)
+    const found = (query: string) => run(query).shops.map(({ properties }) => properties.name)
+
+    test.each([
+      ['not open on mondays oakland', ['Noon']],
+      ['not open on mondays downtown', []],
+      ['not open late downtown', []],
+      ['closed mondays', ['Noon']],
+      ['closed mon', ['Noon']],
+      ['closed downtown on mondays', []],
+      ['not closed on mondays', ['Dawn', 'Dusk', '802 Bean Company']],
+      ['closed on weekends', ['Dawn']],
+      ['open every day except monday', ['Noon']],
+      ['not open on sundays', ['Dawn']],
+      ['closes at 3pm', ['Dawn']],
+      ['closes by 5', ['Dawn', 'Noon']],
+      ['closed', []],
+      ['closes early downtown', []],
+    ])('"%s" is about being closed', (query, expected) => {
+      expect(found(query)).toEqual(expected)
+    })
+
+    test.each([
+      ['open 24 hours', []],
+      ['open 24/7', []],
+      ['open at 1am saturday', ['Dusk']],
+      ['open at 12am friday', ['Dusk']],
+      ['open at midnight', []],
+      ['open mon-fri', ['Dawn', 'Dusk', '802 Bean Company']],
+      ['open monday to friday', ['Dawn', 'Dusk', '802 Bean Company']],
+      ['open sat and sun', ['Dusk', 'Noon']],
+      ['open tues', ['Dawn', 'Dusk', 'Noon', '802 Bean Company']],
+      ['open thurs past 9', ['802 Bean Company']],
+      ['open saturday or sunday', ['Dusk', 'Noon', '802 Bean Company']],
+      ['open late friday or saturday', ['Dusk', '802 Bean Company']],
+      ['open tommorow', ['Dawn', 'Dusk', 'Noon', '802 Bean Company']],
+    ])('"%s" reads days and times', (query, expected) => {
+      vi.useFakeTimers()
+      vi.setSystemTime(new Date('2026-11-10T17:00:00Z'))
+      expect(found(query)).toEqual(expected)
+      vi.useRealTimers()
+    })
+
+    test('finds a shop that never closes', () => {
+      const always = everyDay('00:00:00', '00:00:00').map(row => ({ ...row, spans_midnight: true }))
+      const names = searchShops(town, 'open 24 hours', { ...townHours, Mystery: always }).shops.map(({ properties }) => properties.name)
+      expect(names).toEqual(['Mystery'])
+    })
+
+    test('a time "tonight" is about today only', () => {
+      vi.useFakeTimers()
+      vi.setSystemTime(new Date('2026-11-13T17:00:00Z'))
+      expect(found('open past 11 tonight')).toEqual(['Dusk'])
+      expect(found('open at 9 tonight')).toEqual(['Dusk', '802 Bean Company'])
+      vi.useRealTimers()
+    })
+
+    test.each([
+      ['not downtown or oakland', ['Dawn', 'Mystery', '802 Bean Company']],
+      ['wifi not downtown or shadyside', ['802 Bean Company']],
+      ['open past 9 or parking', ['Dusk', '802 Bean Company']],
+      ['parking or open past 9', ['Dusk', '802 Bean Company']],
+      ['wifi or open past 9 shadyside', ['Dawn']],
+      ['not noon', []],
+      ['wifi not dawn', []],
+      ['noon or wifi', ['Dawn', 'Noon', '802 Bean Company']],
+      ['wifi or noon', ['Dawn', 'Noon', '802 Bean Company']],
+    ])('"%s" keeps "not" and "or" with the right words', (query, expected) => {
+      expect(found(query)).toEqual(expected)
+    })
+
+    test.each([
+      ['on east carson', ['Noon']],
+      ['north highland ave', ['Dawn']],
+      ['s highland avenue', ['Dusk']],
+      ['highland ave', ['Dawn', 'Dusk']],
+      ['west liberty ave', []],
+      ['east st', ['Mystery']],
+      ['802 bean company liberty ave', ['802 Bean Company']],
+      ['15203 carson street', ['Noon']],
+      ['5 dog friendly cafes on liberty', ['802 Bean Company']],
+      ['56 carson st', []],
+    ])('"%s" finds the right end of the right street', (query, expected) => {
+      expect(found(query)).toEqual(expected)
+    })
+
+    test.each([
+      ['no restroom', ['Noon']],
+      ['without a bathroom', ['Noon']],
+      ["doesn't have a restroom", ['Noon']],
+      ["don't have parking", []],
+      ['wifi w/o parking', []],
+      ["wifi that isn't in shadyside", ['802 Bean Company']],
+    ])('"%s" is a request to go without', (query, expected) => {
+      expect(found(query)).toEqual(expected)
+    })
+
+    test('describes exclusions and mixed choices', () => {
+      expect(run('not downtown or oakland').note).toBe('Shops outside Downtown and Oakland')
+      expect(run('parking or open past 9').note).toBe('Shops with parking or open past 9 PM most days')
+      expect(run('closed mondays').note).toBe('Shops not open on Mondays')
+      expect(run('closes at 3pm').note).toBe('Shops closing at 3 PM most days')
+    })
+
+    test('waits for hours whenever the search turns out to need them', () => {
+      expect(searchShops(town, 'work spot hours', null).isWaitingForHours).toBe(true)
+      expect(searchShops(town, 'open tommorow', null).isWaitingForHours).toBe(true)
+    })
+  })
 })
