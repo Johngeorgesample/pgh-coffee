@@ -65,6 +65,7 @@ export const isPast = (ymd: string) => ymd < pittsburghToday()
  */
 const baseSynonymMap: Record<string, string[]> = {
   '&': ['and', '+'],
+  'no.': ['number'],
   'café': ['cafe', 'caffe'],
   'coffee': ['cofee'],
   'espresso': ['expresso'],
@@ -74,6 +75,8 @@ const baseSynonymMap: Record<string, string[]> = {
   'ghost': ['trace'],
   'boredom': ['heatcheck'],
   '19': ['nineteen'],
+  'abbey': ['abby'],
+  'tazza': ['taza'],
   'hilltop': ['thomas', 'fisk'],
   'centred': ['centered'],
   'klvn': ['kelvin'],
@@ -86,7 +89,7 @@ const baseSynonymMap: Record<string, string[]> = {
   'kaibur': ['kyber'],
   'jazmin': ['jasmine'],
   'mediterra': ['meditera'],
-  'lawrenceville': ['lville', 'lawerenceville', 'laurenceville'],
+  'lawrenceville': ['lville', 'larryville', 'lawerenceville', 'laurenceville'],
   'sewickley': ['sewickly'],
   'coraopolis': ['corapolis'],
   'allegheny': ['allegany'],
@@ -101,7 +104,8 @@ const phraseSynonymGroups = [
   ['shadyside', 'shady side'],
   ['downtown', 'central business district', 'cbd'],
   ['mt. lebanon', 'mount lebanon', 'mt lebanon', 'lebo'],
-  ['squirrel hill', 'squirrelhill'],
+  ['east liberty', 'eliberty', 'sliberty'],
+  ['squirrel hill', 'squirrelhill', 'sq hill'],
   ['bloomfield', 'bloom field'],
   ['de fer', 'defer'],
   ['commonplace', 'common place'],
@@ -119,6 +123,7 @@ const phraseSynonymGroups = [
   ['roll up', 'rollup'],
   ['rosaflorida', 'rosa florida'],
   ['61b', '61 b'],
+  ["rock 'n' joe", 'rock and joe'],
 ]
 
 /**
@@ -168,7 +173,7 @@ export const getSynonyms = (term: string): string[] => {
 
 const stripApostrophes = (text: string) => text.replace(/'/g, '')
 
-const collapseWhitespace = (text: string) => text.trim().replace(/\s+/g, ' ')
+export const collapseWhitespace = (text: string) => text.trim().replace(/\s+/g, ' ')
 
 /**
  * Normalizes text for search by converting to lowercase, removing diacritical
@@ -185,7 +190,7 @@ export const normalizeSearchText = (text: string): string => {
 
 const MAX_FILTER_VARIANTS = 64
 
-const phraseRegex = (phrase: string) =>
+export const phraseRegex = (phrase: string) =>
   new RegExp(`(?<![a-z0-9])${phrase.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(?![a-z0-9])`, 'i')
 
 const phraseSubstitutions = (variant: string) =>
