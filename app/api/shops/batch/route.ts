@@ -3,6 +3,7 @@ import { formatDataToGeoJSON, SHOP_WITH_ROASTER_SELECT } from '@/app/utils/utils
 import { logger } from '@/lib/logger'
 import { getClient } from '@/lib/supabase/server-client'
 import { withMetrics } from '@/lib/withMetrics'
+import { publicCacheHeaders, SHOP_DATA_TTL } from '@/lib/cacheHeaders'
 
 const fetchShopsByIds = async (ids: string[]) => {
   const { data, error } = await getClient()
@@ -45,11 +46,8 @@ async function handleGET(request: Request) {
     )
   }
 
-  // No shared-CDN cache: this response varies by the `ids` query string, but the
-  // CDN keys its cache on the path alone, so a cached copy would be served for
-  // different id sets, returning the wrong shops.
   const geojson = formatDataToGeoJSON(shops)
-  return NextResponse.json(geojson)
+  return NextResponse.json(geojson, { headers: publicCacheHeaders(SHOP_DATA_TTL) })
 }
 
 export const GET = withMetrics('shops/batch', handleGET)

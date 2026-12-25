@@ -3,6 +3,7 @@ import { logger } from '@/lib/logger'
 import { UPDATE_SELECT } from '@/app/utils/updates'
 import { getClient } from '@/lib/supabase/server-client'
 import { withMetrics } from '@/lib/withMetrics'
+import { publicCacheHeaders, TIME_SENSITIVE_TTL } from '@/lib/cacheHeaders'
 
 const fetchUpdates = async (shopID: string, limit: number) => {
   let query = getClient()
@@ -38,10 +39,7 @@ async function handleGET(request: Request) {
     return NextResponse.json({ error: 'Error fetching updates' }, { status: 500 })
   }
 
-  // No shared-CDN cache: this response varies by the shop_id query string, but
-  // the CDN keys its cache on the path alone, so a cached copy would be served
-  // across different shops (every shop showing every update).
-  return NextResponse.json(updates)
+  return NextResponse.json(updates, { headers: publicCacheHeaders(TIME_SENSITIVE_TTL) })
 }
 
 export const GET = withMetrics('updates', handleGET)

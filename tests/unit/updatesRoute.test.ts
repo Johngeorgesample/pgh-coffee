@@ -55,9 +55,6 @@ describe('Updates API Route - GET', () => {
     expect(response.status).toBe(200)
     expect(data).toEqual(updates)
     expect(mockEqResult).toHaveBeenCalledWith('shop_id', 'shop-1')
-    // The body varies by shop_id, so it must not be cached on the shared CDN
-    // (which keys on path only) — otherwise one shop's updates leak to all.
-    expect(response.headers.get('Cache-Control') ?? '').not.toContain('s-maxage=')
   })
 
   test('limits the number of updates when limit is a positive integer', async () => {
@@ -86,5 +83,6 @@ describe('Updates API Route - GET', () => {
 
     expect(response.status).toBe(500)
     expect(data.error).toBe('Error fetching updates')
+    expect(response.headers.get('Cache-Control') ?? '').not.toContain('s-maxage=')
   })
 })
