@@ -4,7 +4,7 @@ import ShopSeed from '@/app/(map)/shops/[slug]/ShopSeed'
 
 const h = vi.hoisted(() => ({
   shopState: { currentShop: {} as any, setCurrentShop: vi.fn() },
-  panelState: { setPanelContent: vi.fn() },
+  panelState: { setPanelContent: vi.fn(), stashFilters: vi.fn() },
 }))
 
 vi.mock('@/stores/coffeeShopsStore', () => ({ __esModule: true, default: { getState: () => h.shopState } }))
