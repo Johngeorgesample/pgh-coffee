@@ -1,3 +1,4 @@
+// @vitest-environment node
 import { renderToString } from 'react-dom/server'
 import { expect, it, vi } from 'vitest'
 import ShareProfileCard from '@/app/account/components/ShareProfileCard'
