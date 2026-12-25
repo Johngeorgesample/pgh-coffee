@@ -20,7 +20,7 @@ export default function AccountError({
         <AlertTriangle className="h-12 w-12 text-gray-300 mb-4" />
         <h3 className="text-lg font-medium text-gray-900 mb-2">Something went wrong</h3>
         <p className="text-gray-500 max-w-sm mb-6">
-          We couldn&apos;t load this part of your account. Please try again.
+          This part of your account didn&apos;t load. Please try again.
         </p>
         <button
           type="button"

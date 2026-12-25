@@ -20,7 +20,7 @@ export default function Error({
       <Coffee className="h-12 w-12 text-gray-300 mb-4" />
       <h2 className="text-lg font-medium text-gray-900 mb-2">Something went wrong</h2>
       <p className="text-gray-500 max-w-sm mb-6">
-        We hit a snag loading this page. Please try again.
+        This page hit a snag while loading. Please try again.
       </p>
       <div className="flex gap-3">
         <button

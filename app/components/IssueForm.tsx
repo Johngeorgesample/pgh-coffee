@@ -15,7 +15,7 @@ const inputClasses =
 
 const DETAILS_PLACEHOLDER: Record<string, string> = {
   hours: 'e.g. Closes at 3pm on Sundays, not 6pm',
-  other: 'What should we know?',
+  other: 'What needs fixing?',
 }
 
 export default function IssueForm({ shop, onSuccess }: IProps) {
@@ -39,7 +39,7 @@ export default function IssueForm({ shop, onSuccess }: IProps) {
     const formData = new FormData(event.currentTarget)
 
     if (requires && !String(formData.get(requires) ?? '').trim()) {
-      setError('Please tell us what to fix.')
+      setError('Please say what to fix.')
       return
     }
 
