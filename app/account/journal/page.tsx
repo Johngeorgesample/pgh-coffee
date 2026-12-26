@@ -3,18 +3,8 @@
 import { useJsonResource } from '@/hooks/useJsonResource'
 import Link from 'next/link'
 import { Star } from 'lucide-react'
-import { ADVENT_LINEUP, AdventDay, adventCoffeeId } from '@/data/advent'
+import { Cup, joinLineup } from '@/app/utils/adventRecap'
 import type { SavedCup } from '@/app/components/advent/TastingJournal'
-
-type Cup = { day: AdventDay; entry: SavedCup }
-
-const joinLineup = (saved: SavedCup[]) => {
-  const byId = new Map(saved.map(cup => [cup.coffee_id, cup]))
-  return ADVENT_LINEUP.flatMap(day => {
-    const entry = byId.get(adventCoffeeId(day.day))
-    return entry ? [{ day, entry }] : []
-  })
-}
 
 const Stars = ({ n }: { n: number }) => (
   <span className="inline-flex" aria-label={`${n} out of 5`}>

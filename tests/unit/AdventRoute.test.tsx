@@ -5,6 +5,7 @@ import AdventRoute from '@/app/components/advent/AdventRoute'
 
 const push = vi.fn()
 const prefetch = vi.fn()
+vi.mock('@/app/components/advent/AdventRecap', () => ({ default: () => <p>Recap</p> }))
 vi.mock('next/navigation', () => ({ useRouter: () => ({ push, prefetch }) }))
 vi.mock('@/public/advent/top.webp', () => ({ default: { src: '/advent/top.webp', width: 2819, height: 800 } }))
 vi.mock('@/public/advent/left.webp', () => ({ default: { src: '/advent/left.webp', width: 2882, height: 800 } }))
@@ -128,5 +129,34 @@ describe('AdventRoute', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Open anyway' }))
     expect(push).toHaveBeenCalledWith('/advent/4')
     expect(screen.getAllByRole('link').find(a => a.getAttribute('href') === '/advent/4')).toBeUndefined()
+  })
+
+  it('stops calling the last jar today once Christmas is over', () => {
+    startOn('2026-12-25T12:00:00-05:00')
+    const { unmount } = render(<AdventRoute />)
+    expect(screen.getByText('Today · Day 25')).toBeInTheDocument()
+    unmount()
+
+    vi.setSystemTime(new Date('2026-12-26T12:00:00-05:00'))
+    render(<AdventRoute />)
+    expect(screen.queryByText(/^Today/)).not.toBeInTheDocument()
+    expect(screen.getAllByRole('link').some(a => a.getAttribute('href') === '/advent/25')).toBe(true)
+  })
+
+  it.each([
+    ['2026-12-25T23:59:00-05:00', false],
+    ['2026-12-26T00:01:00-05:00', true],
+    ['2027-01-15T12:00:00-05:00', true],
+  ])('holds the recap until Christmas is over: %s', (now, shown) => {
+    startOn(now)
+    render(<AdventRoute />)
+    expect(screen.queryAllByText('Recap')).toHaveLength(shown ? 1 : 0)
+  })
+
+  it('opens every jar after Christmas for someone who never picked an order', () => {
+    startOn('2026-12-26T12:00:00-05:00', '')
+    render(<AdventRoute />)
+    expect(screen.queryByText('Still sealed')).not.toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'Opened' })).toBeInTheDocument()
   })
 })

@@ -2,6 +2,7 @@
 
 import { useRouter } from 'next/navigation'
 import { useEffect, useState } from 'react'
+import AdventRecap from '@/app/components/advent/AdventRecap'
 import BeforeOpening from '@/app/components/advent/BeforeOpening'
 import ChooseOrder from '@/app/components/advent/ChooseOrder'
 import DevPanel from '@/app/components/advent/DevPanel'
@@ -11,7 +12,7 @@ import SealedJars from '@/app/components/advent/SealedJars'
 import TodayCard from '@/app/components/advent/TodayCard'
 import SectionHead from '@/app/components/advent/SectionHead'
 import WhosInTheBox from '@/app/components/advent/WhosInTheBox'
-import { currentDate, daysOpen, daysUntilOpening } from '@/app/utils/advent'
+import { adventOver, currentDate, daysOpen, daysUntilOpening } from '@/app/utils/advent'
 import { storageGet, storageSet } from '@/app/utils/storage'
 import { ORDERS, Order, findOrder, jarHref, jarsInOrder } from '@/data/advent-orders'
 
@@ -48,7 +49,8 @@ const useRoute = () => {
   const [now, setNow] = useState<Date | null>(null)
   useEffect(() => setNow(currentDate()), [])
   const open = now ? daysOpen(now) : 0
-  const stops = jarsInOrder(order ?? ORDERS[0]).map(stop => ({ ...stop, hidden: !order || stop.step > open }))
+  const over = now !== null && adventOver(now)
+  const stops = jarsInOrder(order ?? ORDERS[0]).map(stop => ({ ...stop, hidden: (!order && !over) || stop.step > open }))
   const countdown = now && open === 0 ? daysUntilOpening(now) : null
   return {
     ready: now !== null,
@@ -58,27 +60,36 @@ const useRoute = () => {
     choose,
     stops,
     open,
-    today: order ? stops[open - 1] : undefined,
+    today: order && !over ? stops[open - 1] : undefined,
+    over,
     countdown,
   }
 }
 
 export default function AdventRoute() {
-  const { ready, order, started, visited, choose, stops, open, today, countdown } = useRoute()
+  const { ready, order, started, visited, choose, stops, open, today, over, countdown } = useRoute()
   const router = useRouter()
   const jars = stops.map(({ step, entry, hidden }) => ({ step, day: entry.day, sealed: hidden }))
   const opened = stops
     .filter(stop => !stop.hidden && stop.step !== today?.step)
     .map(stop => ({ ...stop, missed: stop.step < started && !visited.includes(stop.entry.day) }))
 
+  const heading = order && open > 0 && <h2 className="font-serif text-3xl tracking-tight text-gray-950">{order.label} order</h2>
+
   return (
     <section className="mx-auto grid max-w-7xl gap-12 px-6 py-16 lg:grid-cols-[minmax(0,1fr)_360px]">
-      <div>
-        {order && open > 0 && <h2 className="font-serif text-3xl tracking-tight text-gray-950">{order.label} order</h2>}
+      {over && (
+        <div className="min-w-0 lg:col-span-full">
+          {heading}
+          <AdventRecap stops={stops} />
+        </div>
+      )}
+      <div className="min-w-0">
+        {!over && heading}
         {ready && (
-          <div key={order?.id}>
+          <div key={order?.id} className={over ? '[&>:first-child]:mt-0' : ''}>
             {countdown !== null && <BeforeOpening days={countdown} />}
-            {!order && open > 0 && <ChooseOrder step={open} onChoose={next => choose(next, open)} />}
+            {!order && open > 0 && !over && <ChooseOrder step={open} onChoose={next => choose(next, open)} />}
             {today && (
               <section data-reveal className="mt-10 animate-rise motion-reduce:animate-none">
                 <SectionHead title="Today's coffee" />
