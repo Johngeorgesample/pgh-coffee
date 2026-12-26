@@ -1,12 +1,21 @@
-const SIZES = ['text-6xl sm:text-8xl', 'text-5xl sm:text-7xl', 'text-4xl sm:text-6xl']
+import { KICKER } from './styles'
+
+const SERIF_CHAR_WIDTH = 0.49
+const WIDE_LETTER_EXTRA = 0.35
+const USABLE_WIDTH = 90
+const TALLEST = '36cqw, 13rem'
+
+const widthInEms = (note: string) => note.length * SERIF_CHAR_WIDTH + (note.match(/[mw]/gi)?.length ?? 0) * WIDE_LETTER_EXTRA
+
+const fitted = (note: string) => `min(${USABLE_WIDTH / widthInEms(note)}cqw, ${TALLEST})`
 
 export default function Palate({ notes }: { notes: string[] }) {
   return (
     <>
-      <p className="text-lg text-white">You kept tasting</p>
-      <ul className="mt-4 space-y-2 font-serif tracking-tight wrap-break-word text-yellow-300">
-        {notes.map((note, i) => (
-          <li key={note} className={SIZES[i]}>{note}</li>
+      <p className={KICKER}>You kept tasting</p>
+      <ul className="font-serif leading-[0.95] tracking-tight">
+        {notes.map(note => (
+          <li key={note} style={{ fontSize: fitted(note) }} className="whitespace-nowrap">{note}</li>
         ))}
       </ul>
     </>

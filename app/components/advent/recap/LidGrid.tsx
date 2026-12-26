@@ -7,7 +7,7 @@ type Stop = { step: number; entry: AdventDay; href: string }
 
 export default function LidGrid({ stops }: { stops: Stop[] }) {
   return (
-    <ul className="mx-auto mt-8 grid max-w-md grid-cols-5 gap-3">
+    <ul className="mt-8 grid grid-cols-5 gap-3 sm:grid-cols-[repeat(13,minmax(0,1fr))]">
       {stops.map(({ step, entry, href }) => (
         <li key={entry.day}>
           <Link href={href} aria-label={`Day ${step}`} className={`block ${PRESS}`}>
