@@ -1,8 +1,9 @@
 'use client'
 
 import { useRef, useState } from 'react'
+import { Align, alignFor } from './align'
 import EmptySlot from './EmptySlot'
-import LidPopover, { Align, Ask, Warn } from './LidPopover'
+import LidPopover, { Ask, Warn } from './LidPopover'
 import { LID, Label } from './LockedLid'
 
 type Stage = 'closed' | 'ask' | 'warn' | 'leaving'
@@ -21,13 +22,6 @@ const STAGE_ANIMATION: Record<Stage, string> = {
   ask: '',
   warn: 'animate-buzz motion-reduce:animate-none',
   leaving: 'animate-unscrew motion-reduce:animate-none',
-}
-
-const alignFor = (el: HTMLElement) => {
-  const box = el.getBoundingClientRect()
-  const row = el.closest('ul')!.getBoundingClientRect()
-  const center = (box.left + box.width / 2 - row.left) / row.width
-  return center < 0.2 ? 'left' : center > 0.8 ? 'right' : 'center'
 }
 
 const useStage = (armed: boolean, onReveal: () => void, onClose: () => void, onPrefetch: () => void) => {

@@ -14,10 +14,9 @@ const shop = (uuid: string, companyID: string | null) =>
   ({ uuid, company: companyID ? { id: companyID } : null }) as DbShop
 
 describe('recapOf', () => {
-  it('breaks a tie for top cup toward a roaster they had never heard of', () => {
-    const { top, tiedWithTop } = recap(saved(3, 5, { heard_of_roaster: true }), saved(7, 5, { heard_of_roaster: false }), saved(9, 4))
-    expect(top.day.day).toBe(7)
-    expect(tiedWithTop).toBe(1)
+  it('keeps every cup tied for the top, leading with a roaster they had never heard of', () => {
+    const { top } = recap(saved(3, 5, { heard_of_roaster: true }), saved(7, 5, { heard_of_roaster: false }), saved(9, 4))
+    expect(top.map(cup => cup.day.day)).toEqual([7, 3])
   })
 
   it('counts and suggests a roaster with two jars once', () => {
@@ -25,7 +24,7 @@ describe('recapOf', () => {
     const { roasterName } = repeated[0]
     const jars = repeated.filter(day => day.roasterName === roasterName)
     const { newRoasters, next } = recap(...jars.map(({ day }) => saved(day, 5, { heard_of_roaster: false })))
-    expect(newRoasters).toBe(1)
+    expect(newRoasters).toEqual([roasterName])
     expect(next).toHaveLength(1)
   })
 

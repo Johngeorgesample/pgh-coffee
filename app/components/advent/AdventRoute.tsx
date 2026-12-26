@@ -77,7 +77,7 @@ export default function AdventRoute() {
 
   return (
     <section className="mx-auto grid max-w-7xl gap-12 px-6 py-16 lg:grid-cols-[minmax(0,1fr)_360px]">
-      <div>
+      <div className="min-w-0">
         {order && open > 0 && <h2 className="font-serif text-3xl tracking-tight text-gray-950">{order.label} order</h2>}
         {ready && (
           <div key={order?.id}>

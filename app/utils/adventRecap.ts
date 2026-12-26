@@ -12,13 +12,15 @@ export const joinLineup = (saved: SavedCup[]): Cup[] => {
   })
 }
 
-const mostCommon = (values: string[], limit: number) => {
+const PALATE_NOTES = 3
+
+const mostCommon = (values: string[]) => {
   const counts = new Map<string, { value: string; count: number }>()
   values.forEach(value => {
     const key = value.trim().toLowerCase()
     counts.set(key, { value: counts.get(key)?.value ?? value, count: (counts.get(key)?.count ?? 0) + 1 })
   })
-  return Array.from(counts.values()).sort((a, b) => b.count - a.count).slice(0, limit).map(({ value }) => value)
+  return Array.from(counts.values()).sort((a, b) => b.count - a.count).slice(0, PALATE_NOTES).map(({ value }) => value)
 }
 
 const isNewToThem = ({ entry }: Cup) => entry.heard_of_roaster === false
@@ -34,13 +36,10 @@ const SUGGESTIONS = 3
 
 export const recapOf = (cups: Cup[]) => {
   const ranked = [...cups].sort(byRatingThenNew)
-  const top = ranked[0]
   return {
-    top,
-    tiedWithTop: ranked.filter(cup => cup.entry.rating === top?.entry.rating).length - 1,
-    newRoasters: onePerRoaster(cups.filter(isNewToThem)).length,
-    palate: mostCommon(cups.flatMap(cup => cup.entry.tasted), 3),
-    method: mostCommon(cups.flatMap(cup => cup.entry.method || []), 1)[0],
+    top: ranked.filter(cup => cup.entry.rating === ranked[0].entry.rating),
+    newRoasters: onePerRoaster(cups.filter(isNewToThem)).map(cup => cup.day.roasterName),
+    palate: mostCommon(cups.flatMap(cup => cup.entry.tasted)),
     next: onePerRoaster(ranked.filter(cup => cup.entry.rating >= LIKED && cup.day.roasterSlug)).slice(0, SUGGESTIONS),
   }
 }

@@ -11,8 +11,10 @@ export const AdventCTA = () => {
   const plausible = useAnalytics()
   const [teaser, setTeaser] = useState<string | null>(() => adventTeaser(new Date()))
   useEffect(() => {
-    const next = adventTeaser(currentDate())
-    setTeaser(prev => (prev === next ? prev : next))
+    const refresh = () => setTeaser(adventTeaser(currentDate()))
+    refresh()
+    const id = setInterval(refresh, 60_000)
+    return () => clearInterval(id)
   }, [])
 
   if (!teaser) return null
