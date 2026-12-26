@@ -47,6 +47,7 @@ export const recapOf = (cups: Cup[]) => {
 export type RoasterWithShops = { company_id: string | null; shops: DbShop[] }
 
 export const nextShop = ({ company_id, shops }: RoasterWithShops, visited: Set<string>): DbShop | undefined => {
-  const unvisited = shops.filter(shop => !visited.has(shop.uuid))
-  return unvisited.find(shop => company_id && shop.company?.id === company_id) ?? unvisited[0]
+  const isNew = (shop: DbShop) => !visited.has(shop.uuid)
+  const own = shops.filter(shop => company_id && shop.company?.id === company_id)
+  return own.find(isNew) ?? own[0] ?? shops.find(isNew)
 }

@@ -38,11 +38,20 @@ describe('recapOf', () => {
 })
 
 describe('nextShop', () => {
-  const roaster = { company_id: 'own', shops: [shop('stockist', 'other'), shop('flagship', 'own')] }
+  const roaster = { company_id: 'own', shops: [shop('stockist', 'other'), shop('flagship', 'own'), shop('second', 'own')] }
 
-  it("prefers the roaster's own shop, then a cafe serving it, then nothing", () => {
+  it("prefers one of the roaster's own shops they have not been to", () => {
     expect(nextShop(roaster, new Set())?.uuid).toBe('flagship')
-    expect(nextShop(roaster, new Set(['flagship']))?.uuid).toBe('stockist')
-    expect(nextShop(roaster, new Set(['flagship', 'stockist']))).toBeUndefined()
+    expect(nextShop(roaster, new Set(['flagship']))?.uuid).toBe('second')
+  })
+
+  it("sends them back to the roaster's own shop rather than to a cafe that serves it", () => {
+    expect(nextShop(roaster, new Set(['flagship', 'second']))?.uuid).toBe('flagship')
+  })
+
+  it('falls back to an unvisited cafe, then nothing, for a roaster with no shop of its own', () => {
+    const wholesaler = { company_id: null, shops: [shop('first', 'other'), shop('next', null)] }
+    expect(nextShop(wholesaler, new Set(['first']))?.uuid).toBe('next')
+    expect(nextShop(wholesaler, new Set(['first', 'next']))).toBeUndefined()
   })
 })
