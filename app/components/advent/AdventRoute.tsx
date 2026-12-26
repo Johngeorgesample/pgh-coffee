@@ -14,7 +14,6 @@ import SectionHead from '@/app/components/advent/SectionHead'
 import WhosInTheBox from '@/app/components/advent/WhosInTheBox'
 import { adventOver, currentDate, daysOpen, daysUntilOpening } from '@/app/utils/advent'
 import { storageGet, storageSet } from '@/app/utils/storage'
-import { ADVENT_DAYS } from '@/data/advent'
 import { ORDERS, Order, findOrder, jarHref, jarsInOrder } from '@/data/advent-orders'
 
 export const ORDER_KEY = 'advent:order'
@@ -75,12 +74,20 @@ export default function AdventRoute() {
     .filter(stop => !stop.hidden && stop.step !== today?.step)
     .map(stop => ({ ...stop, missed: stop.step < started && !visited.includes(stop.entry.day) }))
 
+  const heading = order && open > 0 && <h2 className="font-serif text-3xl tracking-tight text-gray-950">{order.label} order</h2>
+
   return (
     <section className="mx-auto grid max-w-7xl gap-12 px-6 py-16 lg:grid-cols-[minmax(0,1fr)_360px]">
+      {over && (
+        <div className="min-w-0 lg:col-span-full">
+          {heading}
+          <AdventRecap stops={stops} />
+        </div>
+      )}
       <div className="min-w-0">
-        {order && open > 0 && <h2 className="font-serif text-3xl tracking-tight text-gray-950">{order.label} order</h2>}
+        {!over && heading}
         {ready && (
-          <div key={order?.id}>
+          <div key={order?.id} className={over ? '[&>:first-child]:mt-0' : ''}>
             {countdown !== null && <BeforeOpening days={countdown} />}
             {!order && open > 0 && !over && <ChooseOrder step={open} onChoose={next => choose(next, open)} />}
             {today && (
@@ -91,7 +98,6 @@ export default function AdventRoute() {
                 </div>
               </section>
             )}
-            {open === ADVENT_DAYS && <AdventRecap stops={stops} />}
             {opened.length > 0 && <OpenedJars stops={opened} />}
             {jars.some(jar => jar.sealed) && (
               <SealedJars
