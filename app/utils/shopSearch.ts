@@ -13,9 +13,12 @@ const FILLER_WORDS = new Set(
 
 const NEGATION = /(?<!\S)(?:no|not|without)(?!\S)/g
 
-const PHRASES = Array.from(new Set(SEARCH_TERMS.flatMap(term => term.phrases))).sort((a, b) => b.length - a.length)
+const unique = <T,>(items: T[]) => Array.from(new Set(items))
 
-const termsForPhrase = (phrase: string) => SEARCH_TERMS.filter(term => term.phrases.includes(phrase))
+const phrasesOf = (terms: SearchTerm[]) =>
+  unique(terms.flatMap(term => term.phrases)).sort((a, b) => b.length - a.length)
+
+const PHRASES = phrasesOf(SEARCH_TERMS)
 
 const cleanQuery = (query: string) => collapseWhitespace(normalizeSearchText(query).replace(/[,/?!;:()"“”]/g, ' '))
 
@@ -34,16 +37,28 @@ const isOrConnector = (text: string) =>
 const hasNegation = (text: string, unmatched: string) =>
   Array.from(unmatched.matchAll(NEGATION)).some(({ 0: word, index }) => index + word.length < text.length)
 
-const parseSearch = (query: string): ParsedSearch => {
+const neighborhoodTerms = (shops: TShop[]): SearchTerm[] => {
+  const neighborhoods = unique(shops.map(shop => shop.properties.neighborhood)).filter(Boolean)
+  const taken = new Set(PHRASES)
+  return unique([...neighborhoods.map(areaForNeighborhood), ...neighborhoods]).map(label => {
+    const phrases = unique(placeNames(cleanQuery(label))).filter(phrase => !taken.has(phrase))
+    phrases.forEach(phrase => taken.add(phrase))
+    const included = neighborhoods.filter(name => name === label || areaForNeighborhood(name) === label)
+    return { kind: 'place', label, neighborhoods: included, phrases }
+  })
+}
+
+const parseSearch = (query: string, shops: TShop[]): ParsedSearch => {
   const text = cleanQuery(query)
+  const vocabulary = /\bor\b/.test(text) ? [...SEARCH_TERMS, ...neighborhoodTerms(shops)] : SEARCH_TERMS
   let rest = text
   const recognised: (Recognised & { start: number; end: number })[] = []
-  for (const phrase of PHRASES) {
+  for (const phrase of phrasesOf(vocabulary)) {
     const regex = phraseRegex(phrase)
     for (let match = regex.exec(rest); match; match = regex.exec(rest)) {
       const start = match.index
       const end = start + phrase.length
-      recognised.push({ phrase, terms: termsForPhrase(phrase), start, end })
+      recognised.push({ phrase, terms: vocabulary.filter(term => term.phrases.includes(phrase)), start, end })
       // Keep offsets into the original query so connectors survive phrase matching.
       rest = rest.slice(0, start) + ' '.repeat(phrase.length) + rest.slice(end)
     }
@@ -63,7 +78,6 @@ const parseSearch = (query: string): ParsedSearch => {
   return { groups, rest: withoutFiller(collapseWhitespace(rest.replace(NEGATION, ' '))), isNegated: hasNegation(text, rest) }
 }
 
-const unique = <T,>(items: T[]) => Array.from(new Set(items))
 const labelsOf = (terms: SearchTerm[]) => unique(terms.map(term => term.label)).join(' and ')
 
 const describe = ({ groups, rest }: ParsedSearch) => {
@@ -126,8 +140,7 @@ export const isNearMeSearch = (query: string) => {
   return /\bnear me\b/.test(text) && !withoutFiller(text)
 }
 
-const findByMeaning = (shops: TShop[], query: string) => {
-  const parsed = parseSearch(query)
+const findByMeaning = (shops: TShop[], query: string, parsed: ParsedSearch) => {
   const literalMatcher = parsed.groups.length > 0 ? nameMatcher : textMatcher
   const named = shops.filter(literalMatcher(cleanQuery(query)))
   if (parsed.groups.length === 0 && named.length > 0) {
@@ -146,8 +159,7 @@ const isNameOnlyMatch = (shop: TShop, { phrase, terms }: Recognised) =>
 const isNameSearch = (found: TShop[], recognised: Recognised[]) =>
   found.length > 0 && found.every(shop => recognised.some(({ phrase }) => nameContains(shop, phrase)))
 
-const isNaturalSearch = (found: TShop[], query: string) => {
-  const { groups, rest, isNegated } = parseSearch(query)
+const isNaturalSearch = (found: TShop[], query: string, { groups, rest, isNegated }: ParsedSearch) => {
   const recognised = groups.flat()
   if (isNegated) return true
   if (recognised.length === 0) return !rest && isGenericSearch(query)
@@ -155,8 +167,7 @@ const isNaturalSearch = (found: TShop[], query: string) => {
   return mentionsAmenity && (!rest || found.length > 0) && !isNameSearch(found, recognised)
 }
 
-const explain = (found: TShop[], query: string) => {
-  const parsed = parseSearch(query)
+const explain = (found: TShop[], parsed: ParsedSearch) => {
   const recognised = parsed.groups.flat()
   if (recognised.length === 0 || parsed.isNegated || isNameSearch(found, recognised)) return null
   const inNames = unique(recognised.filter(part => found.some(shop => isNameOnlyMatch(shop, part))).map(part => part.phrase))
@@ -221,21 +232,27 @@ const correctTypos = (shops: TShop[], query: string) => {
 
 type SearchResult = { shops: TShop[]; note: string | null; isNatural: boolean }
 
-const searchCorrected = (shops: TShop[], query: string): SearchResult => {
+const searchByMeaning = (shops: TShop[], query: string): SearchResult => {
+  const parsed = parseSearch(query, shops)
+  const found = findByMeaning(shops, query, parsed)
+  return { shops: found, note: explain(found, parsed), isNatural: isNaturalSearch(found, query, parsed) }
+}
+
+const searchCorrected = (shops: TShop[], query: string): SearchResult | null => {
   const corrected = correctTypos(shops, query)
-  const found = corrected === cleanQuery(query) ? [] : findByMeaning(shops, corrected)
-  return found.length > 0
-    ? { shops: found, note: `Showing results for “${corrected}”`, isNatural: isNaturalSearch(found, corrected) }
-    : { shops: found, note: explain(found, query), isNatural: isNaturalSearch(found, query) }
+  if (corrected === cleanQuery(query)) return null
+  const result = searchByMeaning(shops, corrected)
+  return result.shops.length > 0 ? { ...result, note: `Showing results for “${corrected}”` } : null
 }
 
 const runSearch = (shops: TShop[], query: string): SearchResult => {
   if (!cleanQuery(query)) return { shops, note: null, isNatural: false }
   if (isNearMeSearch(query)) return { shops: [], note: null, isNatural: false }
-  const found = findByMeaning(shops, query)
-  if (found.length > 0) return { shops: found, note: explain(found, query), isNatural: isNaturalSearch(found, query) }
+  const result = searchByMeaning(shops, query)
+  if (result.shops.length > 0) return result
   const spaceless = findIgnoringSpaces(shops, query)
-  return spaceless.length > 0 ? { shops: spaceless, note: null, isNatural: false } : searchCorrected(shops, query)
+  if (spaceless.length > 0) return { shops: spaceless, note: null, isNatural: false }
+  return searchCorrected(shops, query) ?? result
 }
 
 let latest: { shops: TShop[]; query: string; result: SearchResult } | null = null

@@ -140,6 +140,14 @@ describe('searchShops', () => {
     ])
   })
 
+  test.each([
+    ['pastries in shadyside or lebo', ['Commonplace Coffee, Shadyside', 'Orbis Caffe, Mt. Lebanon'], 'Shops with pastries in Shadyside or Mt. Lebanon'],
+    ['lawrenceville or drive thru', ['Spot of Coffee, Central Lawrenceville', 'Afters Cafe, Upper Lawrenceville', 'Compass Point, Ross'], 'Shops (in Lawrenceville or with a drive-thru)'],
+  ])('"%s" accepts either side when one is a neighborhood', (query, expected, note) => {
+    expect(found(query)).toEqual(expected)
+    expect(searchShops(shops, query).note).toBe(note)
+  })
+
   test.each(['coffee shops in pittsburgh pa', 'coffee shops in Pittsburgh, PA'])('"%s" lists everything', query => {
     expect(found(query)).toHaveLength(shops.length)
   })
