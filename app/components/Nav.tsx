@@ -6,8 +6,8 @@ import Link from 'next/link'
 import { PlusIcon, Menu } from 'lucide-react'
 import { useAuth } from '@/app/components/AuthProvider'
 import usePanelStore from '@/stores/panelStore'
-import { ExploreContent } from './ExploreContent'
 
+const ExploreContent = dynamic(() => import('./ExploreContent').then(m => m.ExploreContent))
 const MobileNavDrawer = dynamic(() => import('./MobileNavDrawer'), { ssr: false })
 
 export default function Nav() {
