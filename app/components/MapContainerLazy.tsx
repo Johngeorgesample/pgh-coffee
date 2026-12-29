@@ -2,6 +2,7 @@
 
 import dynamic from 'next/dynamic'
 import { useEffect, useState } from 'react'
+import ShopMapPreview from './ShopMapPreview'
 
 const MapContainer = dynamic(() => import('./MapContainer'), {
   ssr: false,
@@ -30,6 +31,7 @@ const INTERACTION_EVENTS = ['pointerdown', 'touchstart', 'keydown'] as const
 
 export default function MapContainerLazy({ currentShopCoordinates, sheetPresented = true }: MapContainerLazyProps) {
   const [ready, setReady] = useState(false)
+  const [previewing, setPreviewing] = useState(false)
   const hasCoordinates = Boolean(currentShopCoordinates?.[0] && currentShopCoordinates?.[1])
 
   useEffect(() => {
@@ -38,11 +40,12 @@ export default function MapContainerLazy({ currentShopCoordinates, sheetPresente
     const desktopQuery = typeof window.matchMedia === 'function' ? window.matchMedia('(min-width: 1024px)') : null
     const isLargeViewport = !desktopQuery || desktopQuery.matches
 
-    // On mobile, the bottom sheet covers the map on initial load. Deferring
+    // On mobile, the bottom sheet covers most of the map on initial load. Deferring
     // Mapbox (~357 KB JS + WebGL init) until the first user interaction, sheet
     // dismissal, or a resize into the desktop layout keeps the main thread
     // responsive during initial load.
-    if (!isLargeViewport && sheetPresented && !hasCoordinates) {
+    if (!isLargeViewport && sheetPresented) {
+      setPreviewing(hasCoordinates)
       const activate = () => setReady(true)
       const activateOnDesktop = (event: MediaQueryListEvent) => event.matches && activate()
       INTERACTION_EVENTS.forEach(event =>
@@ -64,7 +67,20 @@ export default function MapContainerLazy({ currentShopCoordinates, sheetPresente
     return () => window.clearTimeout(timer)
   }, [ready, sheetPresented, hasCoordinates])
 
-  if (!ready) return <MapPlaceholder />
+  const showPreview = previewing && sheetPresented && hasCoordinates
 
-  return <MapContainer currentShopCoordinates={currentShopCoordinates} />
+  return (
+    <>
+      {ready ? (
+        <MapContainer
+          currentShopCoordinates={currentShopCoordinates}
+          startAtShop={showPreview}
+          onSettled={() => setPreviewing(false)}
+        />
+      ) : (
+        <MapPlaceholder />
+      )}
+      {showPreview && <ShopMapPreview coordinates={currentShopCoordinates} />}
+    </>
+  )
 }
