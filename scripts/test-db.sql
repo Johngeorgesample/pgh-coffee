@@ -2,8 +2,8 @@
 --
 -- Mirrors the Supabase role model (anon, authenticated, service_role + default
 -- public-schema grants gated by RLS), the `auth` schema stubs (`auth.users`,
--- `auth.uid()`, `auth.role()`), and the live baseline `public` tables described
--- in DATA_MODEL.md and merged migrations.
+-- `auth.uid()`, `auth.role()`), and the live baseline `public` tables and
+-- merged migrations.
 --
 -- Typical usage (via scripts/test-migration.sh):
 --   scripts/test-migration.sh migrations/my-change.sql
@@ -78,7 +78,7 @@ GRANT EXECUTE ON FUNCTION auth.uid() TO anon, authenticated, service_role;
 GRANT EXECUTE ON FUNCTION auth.role() TO anon, authenticated, service_role;
 
 -- ---------------------------------------------------------------------------
--- Core `public` tables (see DATA_MODEL.md)
+-- Core `public` tables
 -- ---------------------------------------------------------------------------
 
 CREATE TABLE IF NOT EXISTS companies (
@@ -107,6 +107,7 @@ CREATE TABLE IF NOT EXISTS roaster (
   instagram         text,
   description       text,
   logo              text,
+  logo_dark_bg      boolean NOT NULL DEFAULT false,
   is_local          boolean NOT NULL DEFAULT true,
   is_verified       boolean NOT NULL DEFAULT false,
   verified_at       timestamptz,
@@ -212,6 +213,59 @@ ALTER TABLE amenity_reports ENABLE ROW LEVEL SECURITY;
 DO $$ BEGIN
   CREATE POLICY "Public insert amenity_reports" ON amenity_reports FOR INSERT TO public WITH CHECK (true);
 EXCEPTION WHEN duplicate_object THEN NULL; END $$;
+
+CREATE TABLE IF NOT EXISTS moderation (
+  uuid         uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  name         text NOT NULL,
+  address      text NOT NULL,
+  neighborhood text,
+  website      text,
+  latitude     double precision,
+  longitude    double precision,
+  inserted_at  timetz DEFAULT now()
+);
+ALTER TABLE moderation ENABLE ROW LEVEL SECURITY;
+DO $$ BEGIN
+  CREATE POLICY "Public insert moderation" ON moderation FOR INSERT TO public WITH CHECK (true);
+EXCEPTION WHEN duplicate_object THEN NULL; END $$;
+
+CREATE TABLE IF NOT EXISTS curated_lists (
+  id          text PRIMARY KEY,
+  title       text NOT NULL,
+  description text,
+  header      text,
+  featured    boolean NOT NULL DEFAULT false,
+  created_by  text
+);
+ALTER TABLE curated_lists ENABLE ROW LEVEL SECURITY;
+DO $$ BEGIN
+  CREATE POLICY "Public read curated_lists" ON curated_lists FOR SELECT TO public USING (true);
+EXCEPTION WHEN duplicate_object THEN NULL; END $$;
+
+CREATE TABLE IF NOT EXISTS curated_list_shops (
+  list_id text NOT NULL REFERENCES curated_lists(id) ON DELETE CASCADE,
+  shop_id uuid NOT NULL REFERENCES shops(uuid) ON DELETE CASCADE,
+  PRIMARY KEY (list_id, shop_id)
+);
+ALTER TABLE curated_list_shops ENABLE ROW LEVEL SECURITY;
+DO $$ BEGIN
+  CREATE POLICY "Public read curated_list_shops" ON curated_list_shops FOR SELECT TO public USING (true);
+EXCEPTION WHEN duplicate_object THEN NULL; END $$;
+
+CREATE OR REPLACE VIEW curated_lists_with_shops AS
+  SELECT
+    cl.id,
+    cl.title,
+    cl.description,
+    cl.header,
+    cl.featured,
+    cl.created_by,
+    coalesce(json_agg(s.*) FILTER (WHERE s.uuid IS NOT NULL), '[]'::json) AS shops
+  FROM curated_lists cl
+  LEFT JOIN curated_list_shops cls ON cls.list_id = cl.id
+  LEFT JOIN shops s ON s.uuid = cls.shop_id
+  GROUP BY cl.id;
+GRANT SELECT ON curated_lists_with_shops TO anon, authenticated;
 
 CREATE TABLE IF NOT EXISTS user_favorites (
   id         uuid PRIMARY KEY DEFAULT gen_random_uuid(),
@@ -360,14 +414,15 @@ CREATE TRIGGER on_auth_user_created
   FOR EACH ROW EXECUTE FUNCTION handle_new_user();
 
 CREATE TABLE IF NOT EXISTS user_tasting_notes (
-  user_id    uuid NOT NULL REFERENCES auth.users(id) ON DELETE CASCADE,
-  coffee_id  text NOT NULL,
-  rating     smallint NOT NULL CHECK (rating BETWEEN 1 AND 5),
-  tasted     text[] NOT NULL DEFAULT '{}',
-  method     text,
-  body       text,
-  created_at timestamptz NOT NULL DEFAULT now(),
-  updated_at timestamptz NOT NULL DEFAULT now(),
+  user_id          uuid NOT NULL REFERENCES auth.users(id) ON DELETE CASCADE,
+  coffee_id        text NOT NULL,
+  rating           smallint NOT NULL CHECK (rating BETWEEN 1 AND 5),
+  tasted           text[] NOT NULL DEFAULT '{}',
+  method           text,
+  body             text,
+  heard_of_roaster boolean,
+  created_at       timestamptz NOT NULL DEFAULT now(),
+  updated_at       timestamptz NOT NULL DEFAULT now(),
   PRIMARY KEY (user_id, coffee_id)
 );
 ALTER TABLE user_tasting_notes ENABLE ROW LEVEL SECURITY;

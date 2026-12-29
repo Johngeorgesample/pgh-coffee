@@ -1,12 +1,9 @@
 import type { Config } from '@netlify/functions'
-import { createClient } from '@supabase/supabase-js'
 import { metrics } from '@/lib/metrics'
+import { getClient } from '@/lib/supabase/server-client'
 
 export default async function handler() {
-  const supabase = createClient(
-    process.env.SUPABASE_URL as string,
-    process.env.SUPABASE_ANON_KEY as string,
-  )
+  const supabase = getClient()
 
   const { data, error } = await supabase
     .from('shops')
