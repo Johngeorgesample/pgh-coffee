@@ -1,22 +1,35 @@
-import { buildStaticMapUrl } from '@/app/utils/maps'
+import { shiftSouth } from '@/app/utils/ogMap'
+import { MAP_CONSTANTS } from './map/mapLayerStyles'
+import { sheetOffset } from './map/sheetOffset'
+import StaticMap from './map/StaticMap'
 
-export default function ShopMapPreview({ coordinates: [lng, lat] }: { coordinates: [number, number] }) {
-  const src = buildStaticMapUrl(lng, lat)
-  if (!src) return null
+const PHONE = { width: 640, height: 920, pinTop: 170 }
+const TABLET = { width: 1024, height: 1280, pinTop: 240 }
 
+interface ShopMapProps {
+  coordinates: [number, number]
+  size: typeof PHONE
+  className: string
+}
+
+function ShopMap({ coordinates: [lng, lat], size: { width, height, pinTop }, className }: ShopMapProps) {
+  const zoom = MAP_CONSTANTS.STATIC_PREVIEW_ZOOM
+  const view = { lng, lat: shiftSouth(lat, zoom, height / 2 - pinTop), zoom, width, height }
+
+  return (
+    <StaticMap view={view} className={className} style={{ top: `calc(50vh - 2rem - ${sheetOffset() + pinTop}px)` }} />
+  )
+}
+
+export default function ShopMapPreview({ coordinates }: { coordinates: [number, number] }) {
   return (
     <div
       data-testid="shop-map-preview"
       aria-hidden="true"
-      className="pointer-events-none absolute inset-x-0 top-0 h-[calc(40vh-4rem)] overflow-hidden bg-[#191a1a] lg:hidden"
+      className="pointer-events-none absolute inset-x-0 top-0 h-[calc(100vh-4rem)] overflow-hidden bg-[#292929] lg:hidden"
     >
-      <img
-        src={src}
-        alt=""
-        loading="lazy"
-        className="absolute left-1/2 top-1/2 h-full min-h-80 w-full min-w-[600px] -translate-x-1/2 -translate-y-1/2 object-cover"
-      />
-      <span className="absolute left-1/2 top-1/2 size-6 -translate-x-1/2 -translate-y-1/2 rounded-full bg-white" />
+      <ShopMap coordinates={coordinates} size={PHONE} className="sm:hidden" />
+      <ShopMap coordinates={coordinates} size={TABLET} className="max-sm:hidden" />
     </div>
   )
 }
