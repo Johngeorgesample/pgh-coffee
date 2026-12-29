@@ -28,7 +28,7 @@ const getQueryChains = (src: string, table: string): string[] => {
   const start = new RegExp(`\\.from\\(['"]${table}['"]\\)`, 'g')
   for (const match of Array.from(src.matchAll(start))) {
     const slice = src.slice(match.index, match.index + 320)
-    const endIdx = slice.search(/;|\n\s*\n/)
+    const endIdx = slice.search(/;|\n\s*\n|(?<!^)\.from\(\s*['"]/)
     chains.push(endIdx === -1 ? slice : slice.slice(0, endIdx))
   }
   return chains
