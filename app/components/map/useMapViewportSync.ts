@@ -4,6 +4,7 @@ import { RefObject, useCallback, useEffect, useRef, useState } from 'react'
 import type { MapRef } from 'react-map-gl'
 import { getFeatureBounds } from '@/app/utils/utils'
 import { useNearestShops } from '@/stores/coffeeShopsStore'
+import { sheetOffset } from './sheetOffset'
 import type { TFeatureCollection, TShop } from '@/types/shop-types'
 
 function fitToShops(map: ReturnType<MapRef['getMap']>, shops: TShop[]) {
@@ -40,6 +41,7 @@ export function useMapViewportSync({
 
     mapRef.current.flyTo({
       center: [currentLongitude, currentLatitude],
+      offset: [0, -sheetOffset()],
       zoom: mapRef.current.getZoom(),
       bearing: 0,
       pitch: 0,

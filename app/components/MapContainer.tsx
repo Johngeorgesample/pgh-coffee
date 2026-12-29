@@ -6,6 +6,8 @@ import { MapMouseEvent } from 'mapbox-gl'
 import type { MapLayerMouseEvent } from 'react-map-gl'
 import { useShopSelection, useShopsInView } from '@/hooks'
 import useShopsStore, { useDisplayedShops, useIsClosed } from '@/stores/coffeeShopsStore'
+import { shiftSouth } from '@/app/utils/ogMap'
+import { sheetOffset } from './map/sheetOffset'
 import MapChips from './MapChips'
 import ShopMapLayers from './map/ShopMapLayers'
 import MapPopups, { type HoverPopupInfo } from './map/MapPopups'
@@ -14,9 +16,16 @@ import { useMapViewportSync } from './map/useMapViewportSync'
 
 interface MapContainerProps {
   currentShopCoordinates: [number, number]
+  startAt?: [number, number] | null
+  onSettled?: () => void
 }
 
-export default function MapContainer({ currentShopCoordinates }: MapContainerProps) {
+const viewAboveSheet = ([longitude, latitude]: [number, number]) => {
+  const zoom = MAP_CONSTANTS.STATIC_PREVIEW_ZOOM
+  return { longitude, latitude: shiftSouth(latitude, zoom, sheetOffset()), zoom }
+}
+
+export default function MapContainer({ currentShopCoordinates, startAt, onSettled }: MapContainerProps) {
   const displayedShops = useDisplayedShops()
   const hoveredShop = useShopsStore(s => s.hoveredShop)
   const currentShop = useShopsStore(s => s.currentShop)
@@ -31,7 +40,8 @@ export default function MapContainer({ currentShopCoordinates }: MapContainerPro
   const selectedUuid = currentShop?.properties?.uuid
 
   const [popupInfo, setPopupInfo] = useState<HoverPopupInfo | null>(null)
-  const [zoomLevel, setZoomLevel] = useState<number>(MAP_CONSTANTS.INITIAL_VIEW.zoom)
+  const [initialView] = useState(() => (startAt ? viewAboveSheet(startAt) : MAP_CONSTANTS.INITIAL_VIEW))
+  const [zoomLevel, setZoomLevel] = useState<number>(initialView.zoom)
   const showAllPopups = zoomLevel > 15
 
   const { shopsInView, updateBounds } = useShopsInView(displayedShops.features, showAllPopups)
@@ -115,11 +125,11 @@ export default function MapContainer({ currentShopCoordinates }: MapContainerPro
   }
 
   return (
-    <div data-testid="map-container" className="relative w-full lg:w-2/3 overflow-hidden">
+    <div data-testid="map-container" className="relative w-full lg:w-2/3 overflow-hidden bg-[#292929]">
       <MapChips />
       <Map
         mapboxAccessToken={process.env.MAPBOX_ACCESS_TOKEN}
-        initialViewState={MAP_CONSTANTS.INITIAL_VIEW}
+        initialViewState={initialView}
         cursor="pointer"
         mapStyle="mapbox://styles/mapbox/dark-v11"
         onClick={handleMapClick}
@@ -129,6 +139,7 @@ export default function MapContainer({ currentShopCoordinates }: MapContainerPro
           updateBounds(e)
           syncOnLoad()
         }}
+        onIdle={onSettled}
         onZoomEnd={e => setZoomLevel(e.viewState.zoom)}
         onMoveEnd={updateBounds}
         interactiveLayerIds={[SHOP_POINT_LAYER_ID]}

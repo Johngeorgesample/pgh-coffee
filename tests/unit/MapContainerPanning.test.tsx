@@ -50,6 +50,15 @@ describe('MapContainer panning', () => {
     expect(flyTo).toHaveBeenCalledWith(expect.objectContaining({ center: [-79.99, 40.44] }))
   })
 
+  it('keeps the selected shop above the bottom sheet on mobile', () => {
+    render(<MapContainer currentShopCoordinates={[-79.99, 40.44]} />)
+
+    const [, y] = flyTo.mock.calls[0][0].offset
+    const pin = window.innerHeight / 2 + y
+    expect(pin).toBeGreaterThan(0)
+    expect(pin).toBeLessThan(window.innerHeight * 0.4)
+  })
+
   it('does not pan again when a re-render passes an equal coordinate array', () => {
     const { rerender } = render(<MapContainer currentShopCoordinates={[-79.99, 40.44]} />)
     flyTo.mockClear()

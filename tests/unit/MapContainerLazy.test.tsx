@@ -3,7 +3,11 @@ import { render, screen, waitFor, fireEvent } from '@testing-library/react'
 import MapContainerLazy from '@/app/components/MapContainerLazy'
 
 vi.mock('@/app/components/MapContainer', () => ({
-  default: () => <div data-testid="map-real">map</div>,
+  default: ({ onSettled }: { onSettled: () => void }) => (
+    <button data-testid="map-real" onClick={onSettled}>
+      map
+    </button>
+  ),
 }))
 
 // Capture the idle callback so the test controls when "first paint" idle fires.
@@ -59,6 +63,32 @@ describe('MapContainerLazy', () => {
     fireEvent.pointerDown(window)
 
     await waitFor(() => expect(screen.getByTestId('map-real')).toBeInTheDocument())
+  })
+
+  it('shows a static map on a mobile shop page until the real map has settled', async () => {
+    stubMobileViewport()
+
+    render(<MapContainerLazy currentShopCoordinates={[-79.93, 40.44]} sheetPresented />)
+
+    expect(idleCallback).toBeNull()
+    expect(screen.getByTestId('shop-map-preview')).toBeInTheDocument()
+
+    fireEvent.touchStart(window)
+    const map = await screen.findByTestId('map-real')
+    expect(screen.getByTestId('shop-map-preview')).toBeInTheDocument()
+
+    fireEvent.click(map)
+    expect(screen.queryByTestId('shop-map-preview')).not.toBeInTheDocument()
+  })
+
+  it('keeps the shop map up when the sheet closes before the real map is ready', () => {
+    stubMobileViewport()
+
+    const { rerender } = render(<MapContainerLazy currentShopCoordinates={[-79.93, 40.44]} sheetPresented />)
+    fireEvent.touchStart(window)
+    rerender(<MapContainerLazy currentShopCoordinates={[undefined!, undefined!]} sheetPresented={false} />)
+
+    expect(screen.getByTestId('shop-map-preview')).toBeInTheDocument()
   })
 
   it('mounts on mobile when the sheet is dismissed', async () => {
