@@ -1,13 +1,13 @@
 'use client'
 
 import { useEffect, useState } from 'react'
-import { PREVIEW_PARAM } from '@/app/utils/advent'
+import { PREVIEW_DAYS, PREVIEW_PARAM } from '@/app/utils/advent'
 import { storageGet, storageSet } from '@/app/utils/storage'
 import { ORDERS } from '@/data/advent-orders'
 
 const KEYS = ['advent:order', 'advent:started', 'advent:visited']
 
-const DAYS = Array.from({ length: 25 }, (_, i) => i + 1)
+const DAYS = Array.from({ length: PREVIEW_DAYS }, (_, i) => i + 1)
 
 const reloadWith = (edit: (params: URLSearchParams) => void) => {
   const url = new URL(window.location.href)

@@ -9,8 +9,10 @@ type Props = { entity: TSearchEntity; href: string; icon: React.ReactNode; panel
 export default function EntityRow({ entity, href, icon, panel, mode }: Props) {
   const setSearchValue = useShopsStore(s => s.setSearchValue)
   const setPanelContent = usePanelStore(s => s.setPanelContent)
+  const rememberFilters = usePanelStore(s => s.rememberFilters)
 
   const handleClick = () => {
+    rememberFilters()
     if (window.location.pathname !== href) return
     setPanelContent(panel, mode)
     setSearchValue('')

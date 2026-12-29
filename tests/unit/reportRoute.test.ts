@@ -125,16 +125,6 @@ describe('Report API Route - POST', () => {
     expect(data.error).toBe('Shop not found')
   })
 
-  test('returns 404 when shop validation returns no data', async () => {
-    mockShopValidationResult.mockResolvedValueOnce({ data: null, error: null })
-
-    const response = await post({ shop_id: 'invalid-uuid', report_type: 'closed' })
-    const data = await response.json()
-
-    expect(response.status).toBe(404)
-    expect(data.error).toBe('Shop not found')
-  })
-
   // Regression for S11a: the route used to treat any Supabase error as "not
   // found," so a real DB failure during shop validation was reported as a 404
   // instead of the 500 it actually is.

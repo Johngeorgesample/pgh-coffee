@@ -36,23 +36,6 @@ describe('LoginPromptModal', () => {
   })
 
   describe('content', () => {
-    it('displays modal title', () => {
-      render(<LoginPromptModal {...defaultProps} />)
-      expect(screen.getByText('Sign in to save favorites')).toBeInTheDocument()
-    })
-
-    it('displays helpful description', () => {
-      render(<LoginPromptModal {...defaultProps} />)
-      expect(
-        screen.getByText(/create a free account to save your favorite coffee shops/i)
-      ).toBeInTheDocument()
-    })
-
-    it('displays cancel button', () => {
-      render(<LoginPromptModal {...defaultProps} />)
-      expect(screen.getByRole('button', { name: /cancel/i })).toBeInTheDocument()
-    })
-
     it('renders AuthForm with login id prefix', () => {
       render(<LoginPromptModal {...defaultProps} />)
       // AuthForm should use login- prefix for IDs

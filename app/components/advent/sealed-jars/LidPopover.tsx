@@ -1,14 +1,7 @@
 'use client'
 
 import { ReactNode, useEffect, useRef } from 'react'
-
-export type Align = 'left' | 'center' | 'right'
-
-const POPOVER_ALIGN: Record<Align, string> = {
-  left: 'left-0 right-auto origin-bottom-left',
-  center: 'left-1/2 right-auto -translate-x-1/2 origin-bottom',
-  right: 'left-auto right-0 origin-bottom-right',
-}
+import { Align, POPOVER_ALIGN } from './align'
 
 const BUTTON =
   'rounded-lg border-2 border-gray-950 py-1 [@media(pointer:coarse)]:py-3 text-xs font-bold uppercase tracking-wide text-gray-950 transition-transform duration-150 ease-[cubic-bezier(0.23,1,0.32,1)] active:scale-[0.97]'

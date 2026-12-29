@@ -9,7 +9,7 @@ vi.mock('@/stores/coffeeShopsStore', () => ({
 }))
 vi.mock('@/stores/panelStore', () => ({
   __esModule: true,
-  default: (selector: (s: unknown) => unknown) => selector({ setPanelContent }),
+  default: (selector: (s: unknown) => unknown) => selector({ setPanelContent, rememberFilters: () => {} }),
 }))
 
 const renderRow = () =>

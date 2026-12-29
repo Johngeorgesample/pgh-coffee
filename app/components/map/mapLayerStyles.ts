@@ -8,6 +8,7 @@ export const MAP_CONSTANTS = {
     latitude: 40.440742,
     zoom: 12,
   },
+  STATIC_PREVIEW_ZOOM: 14,
   CIRCLE_PAINT: {
     SELECTED_COLOR: '#fff',
     DEFAULT_COLOR: '#FDE047',

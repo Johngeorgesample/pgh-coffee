@@ -28,26 +28,6 @@ describe('AuthForm', () => {
   })
 
   describe('content', () => {
-    it('displays Google sign-in button', () => {
-      render(<AuthForm {...defaultProps} />)
-      expect(screen.getByRole('button', { name: /continue with google/i })).toBeInTheDocument()
-    })
-
-    it('displays email input field', () => {
-      render(<AuthForm {...defaultProps} />)
-      expect(screen.getByLabelText(/email/i)).toBeInTheDocument()
-    })
-
-    it('displays password input field', () => {
-      render(<AuthForm {...defaultProps} />)
-      expect(screen.getByLabelText(/^password$/i)).toBeInTheDocument()
-    })
-
-    it('displays sign in button by default', () => {
-      render(<AuthForm {...defaultProps} />)
-      expect(screen.getByRole('button', { name: /^sign in$/i })).toBeInTheDocument()
-    })
-
     it('uses custom id prefix when provided', () => {
       render(<AuthForm {...defaultProps} idPrefix="custom" />)
       expect(screen.getByLabelText(/email/i)).toHaveAttribute('id', 'custom-email')

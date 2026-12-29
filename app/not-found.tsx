@@ -22,7 +22,7 @@ export default function NotFound() {
       <Coffee className="h-12 w-12 text-gray-300 mb-4" />
       <h2 className="text-lg font-medium text-gray-900 mb-2">Page not found</h2>
       <p className="text-gray-500 max-w-sm mb-6">
-        We couldn&apos;t find that one. It may have moved or closed up shop.
+        That one couldn&apos;t be found. It may have moved or closed up shop.
       </p>
       <Link
         href="/"

@@ -1,4 +1,4 @@
-import { useEffect } from 'react'
+import { useEffect, useRef } from 'react'
 import { useParams, usePathname } from 'next/navigation'
 import useShopsStore from '@/stores/coffeeShopsStore'
 import usePanelStore from '@/stores/panelStore'
@@ -15,11 +15,14 @@ export const useShopRouteSync = () => {
   // when we're actually on a shop page.
   const onShopRoute = pathname.startsWith('/shops/')
   const onAnotherDetailRoute = !onShopRoute && !!slug
+  const wasOnShopRoute = useRef(false)
 
   // Store actions are read via getState() rather than closed over so the effect
   // depends only on the route values — no exhaustive-deps suppression.
   useEffect(() => {
     const { currentShop, setCurrentShop } = useShopsStore.getState()
+    const leftShopRoute = wasOnShopRoute.current && !onShopRoute
+    wasOnShopRoute.current = onShopRoute
 
     // Leaving a shop route: always drop the selected shop (so the map marker
     // de-highlights) when one is set, but only reset the panel to explore when a
@@ -44,6 +47,7 @@ export const useShopRouteSync = () => {
     }
 
     if (!slug) {
+      if (leftShopRoute) usePanelStore.getState().returnToList()
       clearShopPanel()
       return
     }
@@ -53,6 +57,8 @@ export const useShopRouteSync = () => {
     if (currentShop?.properties && buildShopSlug(currentShop.properties) === slug) {
       return
     }
+
+    usePanelStore.getState().stashFilters()
 
     const controller = new AbortController()
     fetch(`/api/shops/by-slug/${encodeURIComponent(slug)}`, { signal: controller.signal })

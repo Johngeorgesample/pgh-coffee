@@ -17,6 +17,7 @@ export default function ShopSeed({ shop }: { shop: TShop }) {
     if (currentShop?.properties && buildShopSlug(currentShop.properties) === buildShopSlug(shop.properties)) {
       return
     }
+    usePanelStore.getState().stashFilters()
     setCurrentShop(shop)
     usePanelStore.getState().setPanelContent(<ShopDetails shop={shop} />, 'shop')
   }, [shop])
