@@ -51,6 +51,13 @@ describe('ShopSearch', () => {
     expect(screen.queryByText(/Nothing matches/)).toBeNull()
   })
 
+  it.each(['near me', 'coffee shops near me'])('offers current-location search for "%s"', searchValue => {
+    mockState = { searchValue, features: [], entities: noEntities, closed: [] }
+    render(<ShopSearch />)
+    expect(screen.getByRole('link', { name: 'Shops near you' })).toHaveAttribute('href', '/?near=me')
+    expect(screen.queryByText(/Nothing matches/)).toBeNull()
+  })
+
   it('offers nearby shops only when the search could be a place', () => {
     mockState = { searchValue: 'heinz hall', features: [], entities: noEntities, closed: [] }
     const { rerender } = render(<ShopSearch />)

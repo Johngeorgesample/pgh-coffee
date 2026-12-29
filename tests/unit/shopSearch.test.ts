@@ -12,6 +12,7 @@ const shops = [
   shop('Spot of Coffee', 'Central Lawrenceville', ['no_wifi']),
   shop('Afters Cafe', 'Upper Lawrenceville', ['free_wifi']),
   shop('Compass Point', 'Ross', ['free_wifi', 'drive_thru']),
+  shop('Cafe Conmigo', 'Wexford'),
   shop('Orbis Caffe', 'Mt. Lebanon', ['pastries']),
   shop('Uptown Coffee', 'Mt. Lebanon'),
   shop('Fig Tree', 'Bluff'),
@@ -27,7 +28,7 @@ describe('searchShops', () => {
     ['pastries', ['Big Dog Coffee, South Side Flats', 'Commonplace Coffee, Shadyside', 'Orbis Caffe, Mt. Lebanon']],
     ['drive-through', ['Compass Point, Ross']],
     ['the strip', ['La Prima, Strip District']],
-    ['north hills', ['Compass Point, Ross']],
+    ['north hills', ['Compass Point, Ross', 'Cafe Conmigo, Wexford']],
     ['wifi lawrenceville', ['Afters Cafe, Upper Lawrenceville']],
     ['pastries in the south hills', ['Orbis Caffe, Mt. Lebanon']],
     ['commonplace pastries', ['Commonplace Coffee, Shadyside']],
@@ -76,12 +77,37 @@ describe('searchShops', () => {
     expect(found(query)).toContain('Commonplace Coffee, Squirrel Hill South')
   })
 
-  test.each(['wifi & outlets', 'wifi + outlets', 'wifi or outlets', 'wifi/outlets', 'wifi, outlets?'])('"%s" reads like "wifi and outlets"', query => {
+  test.each(['wifi & outlets', 'wifi + outlets', 'wifi/outlets', 'wifi, outlets?'])('"%s" reads like "wifi and outlets"', query => {
     expect(found(query)).toEqual(found('wifi and outlets'))
   })
 
-  test.each(['coffee shops near me', 'coffee shops in pittsburgh pa', 'coffee shops in Pittsburgh, PA', 'coffee near me!'])('"%s" lists everything', query => {
+  test('explicit "or" matches either amenity, while "and" requires both', () => {
+    const options = [
+      shop('Wi-Fi only', 'Ross', ['free_wifi']),
+      shop('Power only', 'Ross', ['outlets_limited']),
+      shop('Both', 'Shadyside', ['free_wifi', 'outlets_limited']),
+      shop('Neither', 'Ross'),
+    ]
+    expect(searchShops(options, 'wifi or outlets')).toMatchObject({
+      shops: options.slice(0, 3),
+      note: 'Shops with Wi-Fi or outlets',
+    })
+    expect(searchShops(options, 'wifi and outlets').shops).toEqual([options[2]])
+    expect(searchShops(options, 'wifi or outlets in the north hills').shops).toEqual(options.slice(0, 2))
+  })
+
+  test('explicit "or" matches either region', () => {
+    expect(found('north hills or south hills')).toEqual([
+      'Compass Point, Ross', 'Cafe Conmigo, Wexford', 'Orbis Caffe, Mt. Lebanon', 'Uptown Coffee, Mt. Lebanon',
+    ])
+  })
+
+  test.each(['coffee shops in pittsburgh pa', 'coffee shops in Pittsburgh, PA'])('"%s" lists everything', query => {
     expect(found(query)).toHaveLength(shops.length)
+  })
+
+  test.each(['near me', 'coffee shops near me', 'coffee near me!'])('"%s" does not return the full catalog', query => {
+    expect(found(query)).toEqual([])
   })
 
   test.each(['ice cream', 'cranberry', 'starbucks', 'cake', 'toast', 'room', 'plum', 'bike'])('"%s" finds nothing instead of guessing', query => {
@@ -120,7 +146,7 @@ describe('search note', () => {
 })
 
 describe('telling a request from a place', () => {
-  test.each(['wifi', 'pastries in the south hills', 'no wifi', 'no pastries', 'coffee near me', 'wifi strip district', 'pastreis'])(
+  test.each(['wifi', 'pastries in the south hills', 'no wifi', 'no pastries', 'wifi strip district', 'pastreis'])(
     '"%s" is a request',
     query => {
       expect(searchShops(shops, query).isNatural).toBe(true)

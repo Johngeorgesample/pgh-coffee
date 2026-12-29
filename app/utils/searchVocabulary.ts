@@ -56,7 +56,7 @@ export const SEARCH_TERMS: SearchTerm[] = [
   amenity('cash only', ['cash_only'], ['cash only']),
 
   place('the North Hills', [
-    'Bellevue', 'Ben Avon', 'Bradford Woods', 'McCandless', 'Ross', 'Shaler', 'Treesdale', 'Warrendale', 'West View',
+    'Bellevue', 'Ben Avon', 'Bradford Woods', 'McCandless', 'Ross', 'Shaler', 'Treesdale', 'Warrendale', 'West View', 'Wexford',
   ], ['north hills', 'northhills']),
   place('the South Hills', [
     'Bethel Park', 'Brentwood', 'Bridgeville', 'Brookline', 'Castle Shannon', 'Dormont', 'Mt. Lebanon', 'Pleasant Hills',
