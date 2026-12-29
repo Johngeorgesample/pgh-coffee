@@ -3,7 +3,7 @@
   "version": "0.1.0",
   "private": true,
   "scripts": {
-    "predev": "node scripts/preflight.mjs",
+    "predev": "node scripts/preflight.mjs dev",
     "dev": "next dev --turbopack",
     "prebuild": "node scripts/preflight.mjs build",
     "build": "next build",
@@ -16,6 +16,8 @@
     "test": "vitest",
     "pretest:run": "node scripts/preflight.mjs",
     "test:run": "vitest run",
+    "pretest:changed": "node scripts/preflight.mjs",
+    "test:changed": "vitest run --changed origin/main",
     "prehours": "node scripts/preflight.mjs",
     "hours": "node scripts/crawl-hours.mjs",
     "resize": "node scripts/resize-images.mjs"
