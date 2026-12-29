@@ -1,7 +1,7 @@
 import type { TShop } from '@/types/shop-types'
 import { areaForNeighborhood } from '@/app/utils/neighborhoodAreas'
 import { SEARCH_TERMS, type SearchTerm } from '@/app/utils/searchVocabulary'
-import { collapseWhitespace, createShopFilter, normalizeSearchText, phraseRegex } from '@/app/utils/utils'
+import { collapseWhitespace, createShopFilter, normalizeSearchText, phraseRegex, placeNames } from '@/app/utils/utils'
 
 type Recognised = { phrase: string; terms: SearchTerm[] }
 type ParsedSearch = { groups: Recognised[][]; rest: string; isNegated: boolean }
@@ -116,8 +116,8 @@ const parsedMatcher = ({ groups, rest }: ParsedSearch) => {
   return (shop: TShop) => groups.every(group => group.some(part => satisfies(shop, part))) && matchesRest(shop)
 }
 
-const isInPlace = ({ properties: { neighborhood } }: TShop, place: string) =>
-  [neighborhood, areaForNeighborhood(neighborhood)].some(name => withoutSpaces(name) === withoutSpaces(place))
+const isInPlace = ({ properties: { neighborhood } }: TShop, names: Set<string>) =>
+  [neighborhood, areaForNeighborhood(neighborhood)].some(name => names.has(withoutSpaces(name)))
 
 const isGenericSearch = (query: string) => /\b(coffee|cafes?|shops?|places?|spots)\b/.test(cleanQuery(query))
 
@@ -131,7 +131,8 @@ const findByMeaning = (shops: TShop[], query: string) => {
   const literalMatcher = parsed.groups.length > 0 ? nameMatcher : textMatcher
   const named = shops.filter(literalMatcher(cleanQuery(query)))
   if (parsed.groups.length === 0 && named.length > 0) {
-    return shops.filter(shop => named.includes(shop) || isInPlace(shop, parsed.rest))
+    const names = new Set(placeNames(parsed.rest).map(withoutSpaces))
+    return shops.filter(shop => named.includes(shop) || isInPlace(shop, names))
   }
   if (parsed.isNegated) return named
   if (parsed.groups.length === 0 && !parsed.rest) return isGenericSearch(query) ? shops : []

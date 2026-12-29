@@ -212,6 +212,14 @@ const expandFilterPhrases = (normalizedFilter: string) => {
   return variants
 }
 
+export const placeNames = (name: string) =>
+  expandFilterPhrases(name).flatMap((variant) =>
+    variant.split(' ').reduce<string[]>(
+      (names, word) => names.flatMap((start) => getSynonyms(word).map((synonym) => `${start} ${synonym}`.trim())),
+      [''],
+    ),
+  )
+
 const wordRegex = (word: string) => {
   const normalizedWord = normalizeSearchText(word)
   const escapedWord = normalizedWord.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')

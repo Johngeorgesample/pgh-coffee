@@ -91,6 +91,15 @@ describe('searchShops', () => {
     expect(found('lawrenceville coffee')).toEqual(['Spot of Coffee, Central Lawrenceville', 'Afters Cafe, Upper Lawrenceville'])
   })
 
+  test.each([
+    ['lville coffee', 'Lawrenceville Coffee', 'Upper Lawrenceville'],
+    ['lebo coffee', 'Mt. Lebanon Coffee', 'Mt. Lebanon'],
+    ['mount washington coffee', 'Mt. Washington Coffee', 'Mt. Washington'],
+  ])('"%s" lists the whole neighborhood, not only namesakes', (query, namesake, neighborhood) => {
+    const options = [shop(namesake, 'Shadyside'), shop('Zed', neighborhood), shop('Elsewhere', 'Shadyside')]
+    expect(searchShops(options, query).shops).toEqual(options.slice(0, 2))
+  })
+
   test('a shop and place search does not widen to the whole neighborhood', () => {
     expect(found('spot of coffee lawrenceville')).toEqual(['Spot of Coffee, Central Lawrenceville'])
   })
