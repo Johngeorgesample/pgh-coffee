@@ -8,7 +8,7 @@ export default function ShopMapPreview({ coordinates: [lng, lat] }: { coordinate
     <div
       data-testid="shop-map-preview"
       aria-hidden="true"
-      className="pointer-events-none absolute inset-x-0 top-0 h-[calc(40vh-4rem)] overflow-hidden bg-[#191a1a] lg:hidden"
+      className="pointer-events-none absolute inset-x-0 top-0 h-[calc(40vh-4rem)] overflow-hidden bg-[#292929] lg:hidden"
     >
       <img
         src={src}

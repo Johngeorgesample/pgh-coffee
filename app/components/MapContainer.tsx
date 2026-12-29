@@ -122,7 +122,7 @@ export default function MapContainer({ currentShopCoordinates, startAtShop = fal
   }
 
   return (
-    <div data-testid="map-container" className="relative w-full lg:w-2/3 overflow-hidden">
+    <div data-testid="map-container" className="relative w-full lg:w-2/3 overflow-hidden bg-[#292929]">
       <MapChips />
       <Map
         mapboxAccessToken={process.env.MAPBOX_ACCESS_TOKEN}

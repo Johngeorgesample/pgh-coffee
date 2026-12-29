@@ -19,7 +19,7 @@ function MapPlaceholder() {
     <div
       data-testid="map-placeholder"
       aria-hidden="true"
-      className="w-full h-[calc(100vh-64px)] lg:w-2/3 overflow-hidden bg-[#191a1a]"
+      className="w-full h-[calc(100vh-64px)] lg:w-2/3 overflow-hidden bg-[#292929]"
     />
   )
 }
@@ -72,7 +72,6 @@ export default function MapContainerLazy({ currentShopCoordinates, sheetPresente
   }, [ready, sheetPresented, hasCoordinates, awaitingShop])
 
   const showShopPreview = preview === 'shop' && sheetPresented && hasCoordinates
-  const showHomePreview = preview === 'home' && sheetPresented
 
   return (
     <>
@@ -86,7 +85,7 @@ export default function MapContainerLazy({ currentShopCoordinates, sheetPresente
         <MapPlaceholder />
       )}
       {showShopPreview && <ShopMapPreview coordinates={currentShopCoordinates} />}
-      {showHomePreview && <HomeMapPreview />}
+      {preview === 'home' && <HomeMapPreview />}
     </>
   )
 }

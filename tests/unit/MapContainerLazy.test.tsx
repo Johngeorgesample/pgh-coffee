@@ -99,6 +99,15 @@ describe('MapContainerLazy', () => {
     expect(screen.queryByTestId('home-map-preview')).not.toBeInTheDocument()
   })
 
+  it('keeps the city map up when the sheet closes before the real map is ready', () => {
+    stubMobileViewport()
+
+    const { rerender } = render(<MapContainerLazy currentShopCoordinates={[0, 0]} sheetPresented />)
+    rerender(<MapContainerLazy currentShopCoordinates={[0, 0]} sheetPresented={false} />)
+
+    expect(screen.getByTestId('home-map-preview')).toBeInTheDocument()
+  })
+
   it('does not flash the city map while a shop page is still loading its shop', () => {
     pathname = '/shops/margaux'
     stubMobileViewport()
