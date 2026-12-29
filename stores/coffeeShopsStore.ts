@@ -2,7 +2,8 @@ import { useEffect, useMemo, useState } from 'react'
 import { create } from 'zustand'
 import { devtools } from 'zustand/middleware'
 import { TFeatureCollection, TShop } from '@/types/shop-types'
-import { doesShopMatchFilter, extractZipCode, isZipQuery } from '@/app/utils/utils'
+import { extractZipCode, isZipQuery } from '@/app/utils/utils'
+import { searchShops } from '@/app/utils/shopSearch'
 import { areaForNeighborhood } from '@/app/utils/neighborhoodAreas'
 import { isOpenNow, pittsburghNow, type HoursRow } from '@/app/utils/hours'
 import { nearestShops } from '@/app/utils/shopsByDistance'
@@ -167,21 +168,13 @@ export function useDisplayedShops(): TFeatureCollection {
 
     const trimmedZip = isZipQuery(searchValue) ? searchValue.trim() : null
 
-    const filtered = allShops.features.filter(shop => {
+    const candidates = areaFilter || trimmedZip ? allShops.features : searchShops(allShops.features, searchValue).shops
+
+    const filtered = candidates.filter(shop => {
       if (areaFilter) {
         if (areaForNeighborhood(shop.properties.neighborhood) !== areaFilter) return false
       } else if (trimmedZip) {
         if (extractZipCode(shop.properties.address) !== trimmedZip) return false
-      } else {
-        const extraSearchText = [
-          shop.properties.company?.name,
-          shop.properties.roaster?.inHouse ? shop.properties.roaster.name : undefined,
-        ]
-          .filter(Boolean)
-          .join(' ')
-        if (!doesShopMatchFilter(shop.properties.name, shop.properties.neighborhood, searchValue, extraSearchText)) {
-          return false
-        }
       }
       if (
         activeAmenityFilters.length > 0 &&
@@ -221,6 +214,20 @@ export function useDisplayedShops(): TFeatureCollection {
     currentShop?.properties?.name,
     overrideShops,
   ])
+}
+
+export function useSearchNote() {
+  const shops = useCoffeeShopsStore(s => s.allShops.features)
+  const searchValue = useCoffeeShopsStore(s => s.searchValue)
+  const areaFilter = useCoffeeShopsStore(s => s.areaFilter)
+  return areaFilter ? null : searchShops(shops, searchValue).note
+}
+
+export function useIsNaturalSearch() {
+  const shops = useCoffeeShopsStore(s => s.allShops.features)
+  const searchValue = useCoffeeShopsStore(s => s.searchValue)
+  const areaFilter = useCoffeeShopsStore(s => s.areaFilter)
+  return !areaFilter && searchShops(shops, searchValue).isNatural
 }
 
 export function useIsClosed() {

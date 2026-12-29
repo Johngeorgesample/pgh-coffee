@@ -65,6 +65,7 @@ export const isPast = (ymd: string) => ymd < pittsburghToday()
  */
 const baseSynonymMap: Record<string, string[]> = {
   '&': ['and', '+'],
+  'no.': ['number'],
   'café': ['cafe', 'caffe'],
   'coffee': ['cofee'],
   'espresso': ['expresso'],
@@ -74,6 +75,8 @@ const baseSynonymMap: Record<string, string[]> = {
   'ghost': ['trace'],
   'boredom': ['heatcheck'],
   '19': ['nineteen'],
+  'abbey': ['abby'],
+  'tazza': ['taza'],
   'hilltop': ['thomas', 'fisk'],
   'centred': ['centered'],
   'klvn': ['kelvin'],
@@ -86,7 +89,7 @@ const baseSynonymMap: Record<string, string[]> = {
   'kaibur': ['kyber'],
   'jazmin': ['jasmine'],
   'mediterra': ['meditera'],
-  'lawrenceville': ['lville', 'lawerenceville', 'laurenceville'],
+  'lawrenceville': ['lville', 'larryville', 'lawerenceville', 'laurenceville'],
   'sewickley': ['sewickly'],
   'coraopolis': ['corapolis'],
   'allegheny': ['allegany'],
@@ -101,7 +104,8 @@ const phraseSynonymGroups = [
   ['shadyside', 'shady side'],
   ['downtown', 'central business district', 'cbd'],
   ['mt. lebanon', 'mount lebanon', 'mt lebanon', 'lebo'],
-  ['squirrel hill', 'squirrelhill'],
+  ['east liberty', 'eliberty', 'sliberty'],
+  ['squirrel hill', 'squirrelhill', 'sq hill'],
   ['bloomfield', 'bloom field'],
   ['de fer', 'defer'],
   ['commonplace', 'common place'],
@@ -119,6 +123,7 @@ const phraseSynonymGroups = [
   ['roll up', 'rollup'],
   ['rosaflorida', 'rosa florida'],
   ['61b', '61 b'],
+  ["rock 'n' joe", 'rock and joe'],
 ]
 
 /**
@@ -168,7 +173,7 @@ export const getSynonyms = (term: string): string[] => {
 
 const stripApostrophes = (text: string) => text.replace(/'/g, '')
 
-const collapseWhitespace = (text: string) => text.trim().replace(/\s+/g, ' ')
+export const collapseWhitespace = (text: string) => text.trim().replace(/\s+/g, ' ')
 
 /**
  * Normalizes text for search by converting to lowercase, removing diacritical
@@ -185,7 +190,7 @@ export const normalizeSearchText = (text: string): string => {
 
 const MAX_FILTER_VARIANTS = 64
 
-const phraseRegex = (phrase: string) =>
+export const phraseRegex = (phrase: string) =>
   new RegExp(`(?<![a-z0-9])${phrase.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(?![a-z0-9])`, 'i')
 
 const phraseAlternatives = phraseSynonymGroups.flatMap((group) =>
@@ -207,18 +212,31 @@ const expandFilterPhrases = (normalizedFilter: string) => {
   return variants
 }
 
-const doesWordsMatch = (shopCardText: string, normalizedFilter: string) =>
-  normalizedFilter.split(' ').every((word) =>
-    getSynonyms(word).some((synonym) => {
-      const normalizedSynonym = normalizeSearchText(synonym)
-      const escapedSynonym = normalizedSynonym.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
-      const isAlphanumeric = /^[a-z0-9]+$/i.test(normalizedSynonym)
-      const regex = isAlphanumeric
-        ? new RegExp(`\\b${escapedSynonym}`, 'i')
-        : new RegExp(`(?<![a-z0-9])${escapedSynonym}`, 'i')
-      return regex.test(shopCardText)
-    }),
+export const placeNames = (name: string) =>
+  expandFilterPhrases(name).flatMap((variant) =>
+    variant.split(' ').reduce<string[]>(
+      (names, word) => names.flatMap((start) => getSynonyms(word).map((synonym) => `${start} ${synonym}`.trim())),
+      [''],
+    ),
   )
+
+const wordRegex = (word: string) => {
+  const normalizedWord = normalizeSearchText(word)
+  const escapedWord = normalizedWord.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+  const isAlphanumeric = /^[a-z0-9]+$/i.test(normalizedWord)
+  return new RegExp(isAlphanumeric ? `\\b${escapedWord}` : `(?<![a-z0-9])${escapedWord}`, 'i')
+}
+
+const createWordsMatcher = (normalizedFilter: string) => {
+  const variants = expandFilterPhrases(normalizedFilter).map((variant) => variant.split(' '))
+  const regexes = new Map(variants.flat().map((word) => [word, getSynonyms(word).map(wordRegex)]))
+  return (shopCardText: string) => {
+    const matched = new Set(
+      Array.from(regexes.keys()).filter((word) => regexes.get(word)!.some((regex) => regex.test(shopCardText))),
+    )
+    return variants.some((words) => words.every((word) => matched.has(word)))
+  }
+}
 
 const ZIP_CODE_RE = /^\d{5}$/
 const ADDRESS_ZIP_RE = /\b(\d{5})\b/
@@ -236,34 +254,32 @@ export const looksLikeAddressOrZip = (query: string) => {
 }
 
 /**
- * Checks if a shop matches the given search filter.
+ * Builds a check for whether a shop matches the given search filter.
  * Uses word boundary matching and synonym expansion for accurate filtering.
  * Matches the beginning of words (e.g., "common" matches "commonplace").
  */
+export const createShopFilter = (filter?: string) => {
+  const normalizedFilter = collapseWhitespace(normalizeSearchText(filter ?? ''))
+  if (!normalizedFilter) return () => true
+
+  const strippedFilter = collapseWhitespace(stripApostrophes(normalizedFilter))
+  const matches = createWordsMatcher(normalizedFilter)
+  const matchesStripped = strippedFilter === normalizedFilter ? matches : createWordsMatcher(strippedFilter)
+
+  return (shopName: string, shopNeighborhood: string, extraSearchText?: string): boolean => {
+    const shopCardText = normalizeSearchText(
+      `${shopNeighborhood} ${shopName}${extraSearchText ? ` ${extraSearchText}` : ''}`,
+    )
+    return matches(shopCardText) || (strippedFilter !== '' && matchesStripped(stripApostrophes(shopCardText)))
+  }
+}
+
 export const doesShopMatchFilter = (
   shopName: string,
   shopNeighborhood: string,
   filter?: string,
   extraSearchText?: string,
-): boolean => {
-  if (!filter) return true
-
-  const normalizedFilter = collapseWhitespace(normalizeSearchText(filter))
-  if (!normalizedFilter) return true
-
-  const shopCardText = normalizeSearchText(
-    `${shopNeighborhood} ${shopName}${extraSearchText ? ` ${extraSearchText}` : ''}`,
-  )
-  if (expandFilterPhrases(normalizedFilter).some(variant => doesWordsMatch(shopCardText, variant))) {
-    return true
-  }
-
-  const strippedFilter = collapseWhitespace(stripApostrophes(normalizedFilter))
-  if (!strippedFilter) return false
-
-  const strippedShopCardText = stripApostrophes(shopCardText)
-  return expandFilterPhrases(strippedFilter).some(variant => doesWordsMatch(strippedShopCardText, variant))
-}
+): boolean => createShopFilter(filter)(shopName, shopNeighborhood, extraSearchText)
 
 export const getFeatureBounds = (shops: TShop[]) => {
   const lngs = shops.map(shop => shop.geometry.coordinates[0])

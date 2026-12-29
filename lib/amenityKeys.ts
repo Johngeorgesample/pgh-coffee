@@ -4,6 +4,7 @@ export const AMENITY_KEYS = [
   'onsite_parking',
   'street_parking',
   'garage_nearby',
+  'drive_thru',
   'pastries',
   'snacks',
   'full_food_menu',
