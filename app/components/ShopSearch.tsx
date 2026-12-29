@@ -7,7 +7,7 @@ import useShopsStore, { useDisplayedShops, useIsClosed, useIsNaturalSearch, useS
 import ShopList from '@/app/components/ShopList'
 import EntitySearchResults from '@/app/components/EntitySearchResults'
 import { useMatchedEntities } from '@/hooks/useMatchedEntities'
-import { NEAR_ME } from '@/hooks/useNearRouteSync'
+import { NEAR_ME, retryNear } from '@/hooks/useNearRouteSync'
 import { useSearchTracking } from '@/hooks/useSearchTracking'
 import { isNearMeSearch, mentionsNearMe } from '@/app/utils/shopSearch'
 import { looksLikeAddressOrZip } from '@/app/utils/utils'
@@ -31,6 +31,7 @@ export default function ShopSearch() {
   const shopCount = listedShops.length
   const setSearchValue = useShopsStore(s => s.setSearchValue)
   const nearMe = !areaFilter && mentionsNearMe(searchValue)
+  const nearTarget = nearMe ? NEAR_ME : searchValue
   const onlyNearMe = nearMe && isNearMeSearch(searchValue)
   const isEmpty = shopsLoaded && isSearching && !onlyNearMe && shopCount === 0 && entityCount === 0
   const searchNote = useSearchNote()
@@ -50,8 +51,11 @@ export default function ShopSearch() {
         {!isSearching && <AmenityFilterList />}
         {isSearching && (nearMe || !isNaturalSearch) && (
           <Link
-            href={`/?near=${nearMe ? NEAR_ME : encodeURIComponent(searchValue)}`}
-            onClick={() => setSearchValue('')}
+            href={`/?near=${encodeURIComponent(nearTarget)}`}
+            onClick={() => {
+              setSearchValue('')
+              retryNear(nearTarget)
+            }}
             className={
               isAddressPrompt
                 ? 'mb-2 flex w-full items-center gap-2 rounded-xl border border-amber-200 bg-amber-50 px-3 py-3 text-left font-medium text-gray-900 hover:bg-amber-100'
