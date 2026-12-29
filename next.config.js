@@ -12,6 +12,11 @@ const nextConfig = {
         hostname: '*.supabase.co',
         pathname: '/storage/v1/object/public/**',
       },
+      {
+        protocol: 'https',
+        hostname: 'api.mapbox.com',
+        pathname: '/styles/v1/mapbox/dark-v11/static/**',
+      },
     ],
   },
   rewrites: async () => [{ source: '/api-docs', destination: '/api-docs/index.html' }],

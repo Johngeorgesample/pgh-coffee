@@ -10,11 +10,15 @@ vi.mock('@/app/components/MapContainer', () => ({
   ),
 }))
 
+let pathname = '/'
+vi.mock('next/navigation', () => ({ usePathname: () => pathname }))
+
 // Capture the idle callback so the test controls when "first paint" idle fires.
 let idleCallback: (() => void) | null = null
 
 beforeEach(() => {
   idleCallback = null
+  pathname = '/'
   vi.stubGlobal('matchMedia', vi.fn().mockReturnValue({ matches: true }))
   vi.stubGlobal('requestIdleCallback', (cb: () => void) => {
     idleCallback = cb
@@ -79,6 +83,29 @@ describe('MapContainerLazy', () => {
 
     fireEvent.click(map)
     expect(screen.queryByTestId('shop-map-preview')).not.toBeInTheDocument()
+  })
+
+  it('shows the city map on mobile until the real map has settled', async () => {
+    stubMobileViewport()
+
+    render(<MapContainerLazy currentShopCoordinates={[0, 0]} sheetPresented />)
+    expect(screen.getByTestId('home-map-preview')).toBeInTheDocument()
+
+    fireEvent.touchStart(window)
+    const map = await screen.findByTestId('map-real')
+    expect(screen.getByTestId('home-map-preview')).toBeInTheDocument()
+
+    fireEvent.click(map)
+    expect(screen.queryByTestId('home-map-preview')).not.toBeInTheDocument()
+  })
+
+  it('does not flash the city map while a shop page is still loading its shop', () => {
+    pathname = '/shops/margaux'
+    stubMobileViewport()
+
+    render(<MapContainerLazy currentShopCoordinates={[0, 0]} sheetPresented />)
+
+    expect(screen.queryByTestId('home-map-preview')).not.toBeInTheDocument()
   })
 
   it('mounts on mobile when the sheet is dismissed', async () => {
