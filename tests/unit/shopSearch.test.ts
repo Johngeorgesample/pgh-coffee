@@ -48,6 +48,12 @@ describe('searchShops', () => {
     expect(found('commonplace without wifi')).toEqual([])
   })
 
+  test('"lots of outlets" leaves out shops with limited outlets', () => {
+    const options = [shop('Plenty', 'Ross', ['outlets_abundant']), shop('Few', 'Ross', ['outlets_limited'])]
+    expect(searchShops(options, 'lots of outlets').shops).toEqual([options[0]])
+    expect(searchShops(options, 'outlets').shops).toEqual(options)
+  })
+
   test('a shop name that contains an amenity word finds only that shop', () => {
     expect(found('big dog')).toEqual(['Big Dog Coffee, South Side Flats'])
   })

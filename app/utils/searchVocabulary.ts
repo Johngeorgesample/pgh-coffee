@@ -28,8 +28,9 @@ export const SEARCH_TERMS: SearchTerm[] = [
   amenity('Wi-Fi', ['free_wifi'], ['wifi', 'wi fi', 'wify', 'internet', ...LAPTOP_PHRASES]),
   amenity('no Wi-Fi', ['no_wifi'], ['no wifi', 'no wi fi', 'without wifi']),
   amenity('outlets', ['outlets_abundant', 'outlets_limited'], [
-    'outlets', 'outlet', 'lots of outlets', 'power outlets', 'plugs', 'plug', 'charging', ...LAPTOP_PHRASES,
+    'outlets', 'outlet', 'power outlets', 'plugs', 'plug', 'charging', ...LAPTOP_PHRASES,
   ]),
+  amenity('lots of outlets', ['outlets_abundant'], ['lots of outlets', 'plenty of outlets', 'abundant outlets']),
   amenity('pastries', ['pastries'], ['pastries', 'pastry', 'baked goods', 'croissant', 'croissants']),
   amenity('a full food menu', ['full_food_menu'], [
     'full food menu', 'full menu', 'food menu', 'food', 'lunch', 'breakfast', 'brunch', 'sandwich', 'sandwiches',
