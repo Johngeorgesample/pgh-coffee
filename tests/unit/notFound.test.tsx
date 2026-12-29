@@ -19,7 +19,7 @@ beforeAll(() => {
     addEventListener: vi.fn(),
     removeEventListener: vi.fn(),
   })
-  globalThis.fetch = vi.fn().mockResolvedValue({ ok: true, json: async () => ({}) })
+  globalThis.fetch = vi.fn().mockResolvedValue({ ok: true, json: async () => ({ type: 'FeatureCollection', features: [] }) })
 })
 
 afterEach(() => {
