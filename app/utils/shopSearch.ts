@@ -1,7 +1,7 @@
 import type { TShop } from '@/types/shop-types'
 import { areaForNeighborhood } from '@/app/utils/neighborhoodAreas'
 import { SEARCH_TERMS, type SearchTerm } from '@/app/utils/searchVocabulary'
-import { collapseWhitespace, doesShopMatchFilter, normalizeSearchText, phraseRegex } from '@/app/utils/utils'
+import { collapseWhitespace, createShopFilter, normalizeSearchText, phraseRegex } from '@/app/utils/utils'
 
 type Recognised = { phrase: string; terms: SearchTerm[] }
 type ParsedSearch = { groups: Recognised[][]; rest: string; isNegated: boolean }
@@ -85,21 +85,30 @@ const describe = ({ groups, rest }: ParsedSearch) => {
 const businessNames = ({ properties: { company, roaster } }: TShop) =>
   [company?.name, roaster?.inHouse ? roaster.name : undefined].filter(Boolean).join(' ')
 
-const matchesText = (shop: TShop, text: string) =>
-  doesShopMatchFilter(shop.properties.name, shop.properties.neighborhood, text, businessNames(shop))
+const textMatcher = (text: string) => {
+  const matches = createShopFilter(text)
+  return (shop: TShop) => matches(shop.properties.name, shop.properties.neighborhood, businessNames(shop))
+}
 
 const satisfiesTerm = ({ properties }: TShop, term: SearchTerm) =>
   term.kind === 'place'
     ? term.neighborhoods.includes(properties.neighborhood)
     : term.anyOf.some(key => properties.amenities?.includes(key))
 
-const nameContains = (shop: TShop, phrase: string) => phraseRegex(phrase).test(cleanQuery(shop.properties.name))
+const nameMatcher = (phrase: string) => {
+  const regex = phraseRegex(phrase)
+  return (shop: TShop) => regex.test(cleanQuery(shop.properties.name))
+}
+
+const nameContains = (shop: TShop, phrase: string) => nameMatcher(phrase)(shop)
 
 const satisfies = (shop: TShop, { phrase, terms }: Recognised) =>
   nameContains(shop, phrase) || terms.every(term => satisfiesTerm(shop, term))
 
-const matchesParsed = (shop: TShop, { groups, rest }: ParsedSearch) =>
-  groups.every(group => group.some(part => satisfies(shop, part))) && matchesText(shop, rest)
+const parsedMatcher = ({ groups, rest }: ParsedSearch) => {
+  const matchesRest = textMatcher(rest)
+  return (shop: TShop) => groups.every(group => group.some(part => satisfies(shop, part))) && matchesRest(shop)
+}
 
 const isInPlace = ({ properties: { neighborhood } }: TShop, place: string) =>
   [neighborhood, areaForNeighborhood(neighborhood)].some(name => withoutSpaces(name) === withoutSpaces(place))
@@ -113,14 +122,15 @@ export const isNearMeSearch = (query: string) => {
 
 const findByMeaning = (shops: TShop[], query: string) => {
   const parsed = parseSearch(query)
-  const literal = parsed.groups.length > 0 ? nameContains : matchesText
-  const named = shops.filter(shop => literal(shop, cleanQuery(query)))
+  const literalMatcher = parsed.groups.length > 0 ? nameMatcher : textMatcher
+  const named = shops.filter(literalMatcher(cleanQuery(query)))
   if (parsed.groups.length === 0 && named.length > 0) {
     return shops.filter(shop => named.includes(shop) || isInPlace(shop, parsed.rest))
   }
   if (parsed.isNegated) return named
   if (parsed.groups.length === 0 && !parsed.rest) return isGenericSearch(query) ? shops : []
-  return shops.filter(shop => named.includes(shop) || matchesParsed(shop, parsed))
+  const matches = parsedMatcher(parsed)
+  return shops.filter(shop => named.includes(shop) || matches(shop))
 }
 
 const isNameOnlyMatch = (shop: TShop, { phrase, terms }: Recognised) =>
@@ -206,7 +216,7 @@ type SearchResult = { shops: TShop[]; note: string | null; isNatural: boolean }
 
 const searchCorrected = (shops: TShop[], query: string): SearchResult => {
   const corrected = correctTypos(shops, query)
-  const found = findByMeaning(shops, corrected)
+  const found = corrected === cleanQuery(query) ? [] : findByMeaning(shops, corrected)
   return found.length > 0
     ? { shops: found, note: `Showing results for “${corrected}”`, isNatural: isNaturalSearch(found, corrected) }
     : { shops: found, note: explain(found, query), isNatural: isNaturalSearch(found, query) }
