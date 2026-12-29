@@ -31,6 +31,7 @@ export const SEARCH_TERMS: SearchTerm[] = [
     'outlets', 'outlet', 'power outlets', 'plugs', 'plug', 'charging', ...LAPTOP_PHRASES,
   ]),
   amenity('lots of outlets', ['outlets_abundant'], ['lots of outlets', 'plenty of outlets', 'abundant outlets']),
+  amenity('limited outlets', ['outlets_limited'], ['limited outlets', 'few outlets']),
   amenity('pastries', ['pastries'], ['pastries', 'pastry', 'baked goods', 'croissant', 'croissants']),
   amenity('a full food menu', ['full_food_menu'], [
     'full food menu', 'full menu', 'food menu', 'food', 'lunch', 'breakfast', 'brunch', 'sandwich', 'sandwiches',
@@ -39,6 +40,7 @@ export const SEARCH_TERMS: SearchTerm[] = [
   amenity('dogs allowed', ['dogs_inside', 'dogs_patio'], [
     'dog friendly', 'dogs allowed', 'dogs', 'dog', 'pet friendly', 'pets',
   ]),
+  amenity('dogs allowed inside', ['dogs_inside'], ['dogs inside', 'dogs allowed inside', 'dogs indoors']),
   amenity('dogs on the patio', ['dogs_patio'], ['dog friendly patio', 'dogs on patio', 'dog patio']),
   amenity('outdoor seating', ['patio_seating', 'sidewalk_seating'], [
     'outdoor seating', 'outside seating', 'outdoor', 'outdoors', 'outside', 'sit outside',
@@ -48,13 +50,19 @@ export const SEARCH_TERMS: SearchTerm[] = [
   amenity('spacious seating', ['seating_spacious'], [
     'spacious seating', 'spacious', 'lots of seating', 'lots of seats', 'big seating', 'big space', 'roomy',
   ]),
+  amenity('moderate seating', ['seating_moderate'], ['moderate seating']),
+  amenity('tight seating', ['seating_tight'], ['tight seating', 'limited seating']),
   amenity('parking', ['onsite_parking', 'street_parking', 'garage_nearby'], ['parking', 'car park']),
   amenity('onsite parking', ['onsite_parking'], ['onsite parking', 'on site parking', 'parking lot']),
   amenity('street parking', ['street_parking'], ['street parking']),
-  amenity('a garage nearby', ['garage_nearby'], ['parking garage', 'garage parking', 'garage']),
+  amenity('a garage nearby', ['garage_nearby'], ['parking garage', 'garage parking', 'nearby garage', 'garage nearby', 'garage']),
   amenity('a restroom', ['restroom'], ['restroom', 'restrooms', 'bathroom', 'bathrooms', 'toilet', 'toilets']),
+  amenity('no restroom', ['no_restroom'], [
+    'no restroom', 'no restrooms', 'no bathroom', 'no bathrooms', 'without restroom', 'without a restroom',
+  ]),
   amenity('a drive-thru', ['drive_thru'], ['drive thru', 'drive through', 'drivethru', 'drive up']),
   amenity('cash only', ['cash_only'], ['cash only']),
+  amenity('card only', ['card_only'], ['card only', 'cards only', 'cashless']),
 
   place('the North Hills', [
     'Bellevue', 'Ben Avon', 'Bradford Woods', 'McCandless', 'Ross', 'Shaler', 'Treesdale', 'Warrendale', 'West View', 'Wexford',

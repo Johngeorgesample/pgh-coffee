@@ -1,5 +1,6 @@
 import { describe, expect, test } from 'vitest'
 import { searchShops } from '@/app/utils/shopSearch'
+import { AMENITY_KEYS, amenityMap } from '@/lib/amenities'
 import { TShop } from '@/types/shop-types'
 
 const shop = (name: string, neighborhood: string, amenities: string[] = []) =>
@@ -52,6 +53,11 @@ describe('searchShops', () => {
     const options = [shop('Plenty', 'Ross', ['outlets_abundant']), shop('Few', 'Ross', ['outlets_limited'])]
     expect(searchShops(options, 'lots of outlets').shops).toEqual([options[0]])
     expect(searchShops(options, 'outlets').shops).toEqual(options)
+  })
+
+  test.each(AMENITY_KEYS.map(key => [amenityMap[key].label, key]))('the site label "%s" finds only shops tagged %s', (label, key) => {
+    const onePerAmenity = AMENITY_KEYS.map(amenity => shop('Zed', 'Ross', [amenity]))
+    expect(searchShops(onePerAmenity, label).shops.map(({ properties }) => properties.amenities)).toEqual([[key]])
   })
 
   test('a shop name that contains an amenity word finds only that shop', () => {
