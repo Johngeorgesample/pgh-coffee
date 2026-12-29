@@ -11,7 +11,7 @@ const FILLER_WORDS = new Set(
     'on or pa pgh pittsburgh place places public shop shops somewhere spots that the to township w with').split(' '),
 )
 
-const NEGATIONS = ['no', 'not', 'without']
+const NEGATION = /(?<!\S)(?:no|not|without)(?!\S)/g
 
 const PHRASES = Array.from(new Set(SEARCH_TERMS.flatMap(term => term.phrases))).sort((a, b) => b.length - a.length)
 
@@ -27,18 +27,19 @@ const withoutFiller = (text: string) =>
     .filter(word => /[a-z0-9]/.test(word) && !FILLER_WORDS.has(word))
     .join(' ')
 
+const hasNegation = (text: string, unmatched: string) =>
+  Array.from(unmatched.matchAll(NEGATION)).some(({ 0: word, index }) => index + word.length < text.length)
+
 const parseSearch = (query: string): ParsedSearch => {
   const text = cleanQuery(query)
   let rest = text
   const recognised: (Recognised & { start: number; end: number })[] = []
-  let isNegated = false
   for (const phrase of PHRASES) {
     const regex = phraseRegex(phrase)
     for (let match = regex.exec(rest); match; match = regex.exec(rest)) {
       const start = match.index
       const end = start + phrase.length
       recognised.push({ phrase, terms: termsForPhrase(phrase), start, end })
-      isNegated ||= NEGATIONS.some(negation => phraseRegex(`${negation} ${phrase}`).test(rest))
       // Keep offsets into the original query so connectors survive phrase matching.
       rest = rest.slice(0, start) + ' '.repeat(phrase.length) + rest.slice(end)
     }
@@ -54,7 +55,8 @@ const parseSearch = (query: string): ParsedSearch => {
     }
     previousEnd = part.end
   }
-  return { groups, rest: withoutFiller(collapseWhitespace(rest)), isNegated }
+  if (groups.length === 0) return { groups, rest: withoutFiller(text), isNegated: false }
+  return { groups, rest: withoutFiller(collapseWhitespace(rest.replace(NEGATION, ' '))), isNegated: hasNegation(text, rest) }
 }
 
 const unique = <T,>(items: T[]) => Array.from(new Set(items))

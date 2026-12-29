@@ -60,6 +60,16 @@ describe('searchShops', () => {
     expect(searchShops(onePerAmenity, label).shops.map(({ properties }) => properties.amenities)).toEqual([[key]])
   })
 
+  test('filler words after "no" do not turn it into a yes', () => {
+    expect(found('no free wifi')).toEqual(['Spot of Coffee, Central Lawrenceville'])
+    expect(found('no good pastries')).toEqual([])
+    expect(found('shadyside without any pastries')).toEqual([])
+  })
+
+  test('an unfinished "no" does not hide results while typing', () => {
+    expect(found('pastries no')).toEqual(found('pastries'))
+  })
+
   test('a shop name that contains an amenity word finds only that shop', () => {
     expect(found('big dog')).toEqual(['Big Dog Coffee, South Side Flats'])
   })
