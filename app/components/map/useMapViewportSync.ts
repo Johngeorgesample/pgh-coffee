@@ -4,12 +4,8 @@ import { RefObject, useCallback, useEffect, useRef, useState } from 'react'
 import type { MapRef } from 'react-map-gl'
 import { getFeatureBounds } from '@/app/utils/utils'
 import { useNearestShops } from '@/stores/coffeeShopsStore'
+import { sheetOffset } from './sheetOffset'
 import type { TFeatureCollection, TShop } from '@/types/shop-types'
-
-const SHEET_VIEWPORT_FRACTION = 0.6
-
-const offsetAboveSheet = (): [number, number] =>
-  window.matchMedia('(min-width: 1024px)').matches ? [0, 0] : [0, (-window.innerHeight * SHEET_VIEWPORT_FRACTION) / 2]
 
 function fitToShops(map: ReturnType<MapRef['getMap']>, shops: TShop[]) {
   const located = shops.filter(({ geometry: { coordinates: [lng, lat] } }) => lng !== 0 && lat !== 0)
@@ -45,7 +41,7 @@ export function useMapViewportSync({
 
     mapRef.current.flyTo({
       center: [currentLongitude, currentLatitude],
-      offset: offsetAboveSheet(),
+      offset: [0, -sheetOffset()],
       zoom: mapRef.current.getZoom(),
       bearing: 0,
       pitch: 0,

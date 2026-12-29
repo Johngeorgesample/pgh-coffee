@@ -6,6 +6,8 @@ import { MapMouseEvent } from 'mapbox-gl'
 import type { MapLayerMouseEvent } from 'react-map-gl'
 import { useShopSelection, useShopsInView } from '@/hooks'
 import useShopsStore, { useDisplayedShops, useIsClosed } from '@/stores/coffeeShopsStore'
+import { shiftSouth } from '@/app/utils/ogMap'
+import { sheetOffset } from './map/sheetOffset'
 import MapChips from './MapChips'
 import ShopMapLayers from './map/ShopMapLayers'
 import MapPopups, { type HoverPopupInfo } from './map/MapPopups'
@@ -14,11 +16,16 @@ import { useMapViewportSync } from './map/useMapViewportSync'
 
 interface MapContainerProps {
   currentShopCoordinates: [number, number]
-  startAtShop?: boolean
+  startAt?: [number, number] | null
   onSettled?: () => void
 }
 
-export default function MapContainer({ currentShopCoordinates, startAtShop = false, onSettled }: MapContainerProps) {
+const viewAboveSheet = ([longitude, latitude]: [number, number]) => {
+  const zoom = MAP_CONSTANTS.STATIC_PREVIEW_ZOOM
+  return { longitude, latitude: shiftSouth(latitude, zoom, sheetOffset()), zoom }
+}
+
+export default function MapContainer({ currentShopCoordinates, startAt, onSettled }: MapContainerProps) {
   const displayedShops = useDisplayedShops()
   const hoveredShop = useShopsStore(s => s.hoveredShop)
   const currentShop = useShopsStore(s => s.currentShop)
@@ -33,11 +40,7 @@ export default function MapContainer({ currentShopCoordinates, startAtShop = fal
   const selectedUuid = currentShop?.properties?.uuid
 
   const [popupInfo, setPopupInfo] = useState<HoverPopupInfo | null>(null)
-  const [initialView] = useState(() =>
-    startAtShop
-      ? { longitude: currentShopCoordinates[0], latitude: currentShopCoordinates[1], zoom: MAP_CONSTANTS.STATIC_PREVIEW_ZOOM }
-      : MAP_CONSTANTS.INITIAL_VIEW,
-  )
+  const [initialView] = useState(() => (startAt ? viewAboveSheet(startAt) : MAP_CONSTANTS.INITIAL_VIEW))
   const [zoomLevel, setZoomLevel] = useState<number>(initialView.zoom)
   const showAllPopups = zoomLevel > 15
 

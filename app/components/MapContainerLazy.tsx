@@ -33,9 +33,10 @@ const INTERACTION_EVENTS = ['pointerdown', 'touchstart', 'keydown'] as const
 
 export default function MapContainerLazy({ currentShopCoordinates, sheetPresented = true }: MapContainerLazyProps) {
   const [ready, setReady] = useState(false)
-  const [preview, setPreview] = useState<'shop' | 'home' | null>(null)
+  const [preview, setPreview] = useState<[number, number] | 'home' | null>(null)
   const awaitingShop = usePathname().startsWith('/shops/')
-  const hasCoordinates = Boolean(currentShopCoordinates?.[0] && currentShopCoordinates?.[1])
+  const [lng, lat] = currentShopCoordinates
+  const shopPreview = preview === 'home' ? null : preview
 
   useEffect(() => {
     if (ready) return
@@ -48,7 +49,7 @@ export default function MapContainerLazy({ currentShopCoordinates, sheetPresente
     // dismissal, or a resize into the desktop layout keeps the main thread
     // responsive during initial load.
     if (!isLargeViewport && sheetPresented) {
-      if (hasCoordinates) setPreview('shop')
+      if (lng && lat) setPreview([lng, lat])
       else setPreview(awaitingShop ? null : 'home')
       const activate = () => setReady(true)
       const activateOnDesktop = (event: MediaQueryListEvent) => event.matches && activate()
@@ -69,22 +70,20 @@ export default function MapContainerLazy({ currentShopCoordinates, sheetPresente
     }
     const timer = window.setTimeout(() => setReady(true), 200)
     return () => window.clearTimeout(timer)
-  }, [ready, sheetPresented, hasCoordinates, awaitingShop])
-
-  const showShopPreview = preview === 'shop' && sheetPresented && hasCoordinates
+  }, [ready, sheetPresented, lng, lat, awaitingShop])
 
   return (
     <>
       {ready ? (
         <MapContainer
           currentShopCoordinates={currentShopCoordinates}
-          startAtShop={showShopPreview}
+          startAt={shopPreview}
           onSettled={() => setPreview(null)}
         />
       ) : (
         <MapPlaceholder />
       )}
-      {showShopPreview && <ShopMapPreview coordinates={currentShopCoordinates} />}
+      {shopPreview && <ShopMapPreview coordinates={shopPreview} />}
       {preview === 'home' && <HomeMapPreview />}
     </>
   )
