@@ -81,6 +81,16 @@ describe('MapContainerLazy', () => {
     expect(screen.queryByTestId('shop-map-preview')).not.toBeInTheDocument()
   })
 
+  it('keeps the shop map up when the sheet closes before the real map is ready', () => {
+    stubMobileViewport()
+
+    const { rerender } = render(<MapContainerLazy currentShopCoordinates={[-79.93, 40.44]} sheetPresented />)
+    fireEvent.touchStart(window)
+    rerender(<MapContainerLazy currentShopCoordinates={[undefined!, undefined!]} sheetPresented={false} />)
+
+    expect(screen.getByTestId('shop-map-preview')).toBeInTheDocument()
+  })
+
   it('mounts on mobile when the sheet is dismissed', async () => {
     stubMobileViewport()
 

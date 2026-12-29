@@ -17,7 +17,7 @@ function MapPlaceholder() {
     <div
       data-testid="map-placeholder"
       aria-hidden="true"
-      className="w-full h-[calc(100vh-64px)] lg:w-2/3 overflow-hidden bg-[#191a1a]"
+      className="w-full h-[calc(100vh-64px)] lg:w-2/3 overflow-hidden bg-[#292929]"
     />
   )
 }
@@ -31,8 +31,8 @@ const INTERACTION_EVENTS = ['pointerdown', 'touchstart', 'keydown'] as const
 
 export default function MapContainerLazy({ currentShopCoordinates, sheetPresented = true }: MapContainerLazyProps) {
   const [ready, setReady] = useState(false)
-  const [previewing, setPreviewing] = useState(false)
-  const hasCoordinates = Boolean(currentShopCoordinates?.[0] && currentShopCoordinates?.[1])
+  const [previewedShop, setPreviewedShop] = useState<[number, number] | null>(null)
+  const [lng, lat] = currentShopCoordinates
 
   useEffect(() => {
     if (ready) return
@@ -45,7 +45,7 @@ export default function MapContainerLazy({ currentShopCoordinates, sheetPresente
     // dismissal, or a resize into the desktop layout keeps the main thread
     // responsive during initial load.
     if (!isLargeViewport && sheetPresented) {
-      setPreviewing(hasCoordinates)
+      setPreviewedShop(lng && lat ? [lng, lat] : null)
       const activate = () => setReady(true)
       const activateOnDesktop = (event: MediaQueryListEvent) => event.matches && activate()
       INTERACTION_EVENTS.forEach(event =>
@@ -65,22 +65,20 @@ export default function MapContainerLazy({ currentShopCoordinates, sheetPresente
     }
     const timer = window.setTimeout(() => setReady(true), 200)
     return () => window.clearTimeout(timer)
-  }, [ready, sheetPresented, hasCoordinates])
-
-  const showPreview = previewing && sheetPresented && hasCoordinates
+  }, [ready, sheetPresented, lng, lat])
 
   return (
     <>
       {ready ? (
         <MapContainer
           currentShopCoordinates={currentShopCoordinates}
-          startAtShop={showPreview}
-          onSettled={() => setPreviewing(false)}
+          startAt={previewedShop}
+          onSettled={() => setPreviewedShop(null)}
         />
       ) : (
         <MapPlaceholder />
       )}
-      {showPreview && <ShopMapPreview coordinates={currentShopCoordinates} />}
+      {previewedShop && <ShopMapPreview coordinates={previewedShop} />}
     </>
   )
 }
