@@ -188,13 +188,13 @@ const MAX_FILTER_VARIANTS = 64
 const phraseRegex = (phrase: string) =>
   new RegExp(`(?<![a-z0-9])${phrase.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(?![a-z0-9])`, 'i')
 
+const phraseAlternatives = phraseSynonymGroups.flatMap((group) =>
+  group.map((phrase) => ({ regex: phraseRegex(phrase), alternatives: group.filter((alt) => alt !== phrase) })),
+)
+
 const phraseSubstitutions = (variant: string) =>
-  phraseSynonymGroups.flatMap((group) =>
-    group.flatMap((phrase) => {
-      const regex = phraseRegex(phrase)
-      if (!regex.test(variant)) return []
-      return group.filter((alt) => alt !== phrase).map((alt) => variant.replace(regex, alt))
-    }),
+  phraseAlternatives.flatMap(({ regex, alternatives }) =>
+    regex.test(variant) ? alternatives.map((alt) => variant.replace(regex, alt)) : [],
   )
 
 const expandFilterPhrases = (normalizedFilter: string) => {
