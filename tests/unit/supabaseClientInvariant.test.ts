@@ -5,7 +5,7 @@ import { describe, expect, it } from 'vitest'
 const ROOT = join(__dirname, '..', '..')
 const SCAN_DIRS = ['app', 'lib', 'hooks', 'stores', 'netlify']
 const ALLOWED_FACTORY = join('lib', 'supabase', 'server-client.ts')
-const DIRECT_SUPABASE_IMPORT = /import\s+(?!type\b)[^;]*\bcreateClient\b[^;]*from\s+['"]@supabase\/supabase-js['"]/
+const DIRECT_SUPABASE_IMPORT = /import\s+(?!type\b)[^{};'"]*\{[^}]*\bcreateClient\b[^}]*\}\s*from\s+['"]@supabase\/supabase-js['"]/
 
 const sourceFiles = (dir: string): string[] =>
   readdirSync(dir).flatMap((entry) => {
