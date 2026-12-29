@@ -13,10 +13,11 @@ export const useURLNeighborhoodSync = () => {
   const syncFromURL = () => {
     const neighborhood = new URLSearchParams(window.location.search).get('neighborhood')
     if (neighborhood) setAreaFilter(areaForNeighborhood(neighborhood))
-    else setSearchValue('')
+    else if (useCoffeeShopsStore.getState().areaFilter) setSearchValue('')
   }
 
   useEffect(() => {
+    setSearchValue('')
     syncFromURL()
     window.addEventListener('popstate', syncFromURL)
     return () => window.removeEventListener('popstate', syncFromURL)

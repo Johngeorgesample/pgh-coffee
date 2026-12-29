@@ -40,10 +40,7 @@ npm install
 
 4. **Make the environment file.**
 
-- Copy `.env.example` to `.env`.
-- Put your Mapbox access token in `MAPBOX_ACCESS_TOKEN`.
-- Put your Supabase project URL in `NEXT_PUBLIC_SUPABASE_URL`.
-- Put your Supabase anonymous key in `NEXT_PUBLIC_SUPABASE_ANON_KEY`.
+- Copy `.env.example` to `.env.local` and fill in your Mapbox and Supabase values (both `SUPABASE_*` and `NEXT_PUBLIC_SUPABASE_*` pairs).
 
 5. **Start the development server.**
 
@@ -58,7 +55,13 @@ The application is available at <http://localhost:3000>.
 This project uses [Vitest](https://vitest.dev/) for the tests.
 The `/tests/unit` directory contains the test files.
 
-To run all the tests, do this:
+To run all tests once:
+
+```bash
+npm run test:run
+```
+
+Or in watch mode:
 
 ```bash
 npm test

@@ -3,6 +3,7 @@
 import { useRef, useState } from 'react'
 import { useAnalytics } from '@/hooks'
 import { Photo } from '@/types/shop-types'
+import ShopPhoto from './ShopPhoto'
 
 const BUCKET_URL = 'https://uljutxoijtvtcxvatqso.supabase.co/storage/v1/object/public/shop-photos'
 
@@ -95,17 +96,17 @@ function PhotoGallery({ photos, shopName }: PhotoGridProps) {
           <button
             key={key}
             onClick={() => handleImageClick(index)}
-            className={`shrink-0 overflow-hidden rounded-lg transition-all duration-300 hover:opacity-90 focus:outline-none focus:ring-2 focus:ring-amber-500 ${
+            className={`relative shrink-0 overflow-hidden rounded-lg transition-all duration-300 hover:opacity-90 focus:outline-none focus:ring-2 focus:ring-amber-500 ${
               expandedIndex === index ? 'h-52 w-72 ring-2 ring-amber-500' : 'h-28 w-36'
             }`}
             aria-label={`Toggle coffee shop photo ${index + 1}`}
             aria-pressed={expandedIndex === index}
           >
-            <img
+            <ShopPhoto
               src={url}
               alt={`${label} (${index + 1} of ${photos.length})`}
+              sizes={expandedIndex === index ? '288px' : '144px'}
               draggable={false}
-              className="h-full w-full object-cover"
             />
           </button>
         ))}
