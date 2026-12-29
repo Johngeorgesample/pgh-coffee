@@ -18,7 +18,7 @@ export function checkNodeVersion(currentVersion = process.version, required = re
 export function checkNodeModulesNotSymlink(cwd = process.cwd()) {
   try {
     if (lstatSync(join(cwd, "node_modules")).isSymbolicLink()) {
-      return "node_modules is a symlink, which Turbopack rejects. Replace it with `cp -Rc <main>/node_modules node_modules` or `npm ci`.";
+      return "node_modules is a symlink, which Turbopack rejects. Remove the link first, or both fixes write through it into the main checkout: `rm node_modules && cp -Rc <main>/node_modules node_modules` or `rm node_modules && npm ci`.";
     }
   } catch (err) {
     if (err && typeof err === "object" && "code" in err && err.code === "ENOENT") {
