@@ -9,7 +9,7 @@ import EntitySearchResults from '@/app/components/EntitySearchResults'
 import { useMatchedEntities } from '@/hooks/useMatchedEntities'
 import { NEAR_ME } from '@/hooks/useNearRouteSync'
 import { useSearchTracking } from '@/hooks/useSearchTracking'
-import { isNearMeSearch } from '@/app/utils/shopSearch'
+import { isNearMeSearch, mentionsNearMe } from '@/app/utils/shopSearch'
 import { looksLikeAddressOrZip } from '@/app/utils/utils'
 
 const AmenityFilterList = dynamic(() => import('./AmenityFilterList').then(m => ({ default: m.AmenityFilterList })), {
@@ -30,8 +30,9 @@ export default function ShopSearch() {
   const entityCount = isSearching ? entities.roasters.length + entities.companies.length : 0
   const shopCount = listedShops.length
   const setSearchValue = useShopsStore(s => s.setSearchValue)
-  const nearMe = !areaFilter && isNearMeSearch(searchValue)
-  const isEmpty = shopsLoaded && isSearching && !nearMe && shopCount === 0 && entityCount === 0
+  const nearMe = !areaFilter && mentionsNearMe(searchValue)
+  const onlyNearMe = nearMe && isNearMeSearch(searchValue)
+  const isEmpty = shopsLoaded && isSearching && !onlyNearMe && shopCount === 0 && entityCount === 0
   const searchNote = useSearchNote()
   const isNaturalSearch = useIsNaturalSearch()
   const isAddressPrompt = isEmpty && looksLikeAddressOrZip(searchValue)
@@ -40,7 +41,7 @@ export default function ShopSearch() {
     searchValue,
     shopCount,
     entityCount,
-    disabled: Boolean(areaFilter) || nearMe || !shopsLoaded || !entitiesLoaded,
+    disabled: Boolean(areaFilter) || onlyNearMe || !shopsLoaded || !entitiesLoaded,
   })
 
   return (

@@ -135,10 +135,9 @@ const isInPlace = ({ properties: { neighborhood } }: TShop, names: Set<string>) 
 
 const isGenericSearch = (query: string) => /\b(coffee|cafes?|shops?|places?|spots)\b/.test(cleanQuery(query))
 
-export const isNearMeSearch = (query: string) => {
-  const text = cleanQuery(query)
-  return /\bnear me\b/.test(text) && !withoutFiller(text)
-}
+export const mentionsNearMe = (query: string) => /\bnear me\b/.test(cleanQuery(query))
+
+export const isNearMeSearch = (query: string) => mentionsNearMe(query) && !withoutFiller(cleanQuery(query))
 
 const findByMeaning = (shops: TShop[], query: string, parsed: ParsedSearch) => {
   const literalMatcher = parsed.groups.length > 0 ? nameMatcher : textMatcher

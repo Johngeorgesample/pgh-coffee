@@ -58,6 +58,12 @@ describe('ShopSearch', () => {
     expect(screen.queryByText(/Nothing matches/)).toBeNull()
   })
 
+  it('keeps the current-location link when "near me" comes with an amenity', () => {
+    mockState = { searchValue: 'wifi near me', features: [], entities: noEntities, closed: [], isNatural: true }
+    render(<ShopSearch />)
+    expect(screen.getByRole('link', { name: 'Shops near you' })).toHaveAttribute('href', '/?near=me')
+  })
+
   it('offers nearby shops only when the search could be a place', () => {
     mockState = { searchValue: 'heinz hall', features: [], entities: noEntities, closed: [] }
     const { rerender } = render(<ShopSearch />)
