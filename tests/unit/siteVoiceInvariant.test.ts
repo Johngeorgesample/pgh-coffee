@@ -5,7 +5,10 @@ import { describe, expect, it } from 'vitest'
 
 const ROOT = join(__dirname, '..', '..')
 const SCAN_DIR = join(ROOT, 'app')
-const FIRST_PERSON_PLURAL = /\b(?:we|we're|we've|we'll|we'd|we’re|we’ve|we’ll|we’d|our|ours|us)\b/i
+const FIRST_PERSON_PLURAL = /\b(?:we|we're|we've|we'll|we'd|we’re|we’ve|we’ll|we’d|our|ours)\b/i
+const US_PRONOUN = /\b[Uu]s\b/
+
+const hasFirstPersonPlural = (text: string) => FIRST_PERSON_PLURAL.test(text) || US_PRONOUN.test(text)
 
 const decodeEntities = (text: string) =>
   text.replace(/&apos;|&#39;/g, "'").replace(/&quot;/g, '"').replace(/&amp;/g, '&')
@@ -24,7 +27,7 @@ export const findFirstPersonPluralCopy = (filePath: string, sourceText: string):
   const visit = (node: ts.Node) => {
     if (ts.isJsxText(node)) {
       const text = decodeEntities(node.getText(sf)).replace(/\s+/g, ' ').trim()
-      if (text && FIRST_PERSON_PLURAL.test(text)) {
+      if (hasFirstPersonPlural(text)) {
         const { line } = sf.getLineAndCharacterOfPosition(node.getStart(sf))
         hits.push(`${filePath}:${line + 1}: "${text}"`)
       }
@@ -40,6 +43,11 @@ describe('solo-project site voice invariant', () => {
   it('flags first-person plural copy in JSX text', () => {
     const sample = `export function Empty() { return <p>We don&apos;t have hours on file yet.</p> }`
     expect(findFirstPersonPluralCopy('sample.tsx', sample)).toHaveLength(1)
+  })
+
+  it('distinguishes the pronoun "us" from the country "US"', () => {
+    expect(findFirstPersonPluralCopy('sample.tsx', '<p>Tell us about it</p>')).toHaveLength(1)
+    expect(findFirstPersonPluralCopy('sample.tsx', '<p>Shipping across the US</p>')).toEqual([])
   })
 
   it('ignores code expressions like locale strings', () => {
