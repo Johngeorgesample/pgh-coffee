@@ -14,9 +14,11 @@ import { useMapViewportSync } from './map/useMapViewportSync'
 
 interface MapContainerProps {
   currentShopCoordinates: [number, number]
+  startAtShop?: boolean
+  onSettled?: () => void
 }
 
-export default function MapContainer({ currentShopCoordinates }: MapContainerProps) {
+export default function MapContainer({ currentShopCoordinates, startAtShop = false, onSettled }: MapContainerProps) {
   const displayedShops = useDisplayedShops()
   const hoveredShop = useShopsStore(s => s.hoveredShop)
   const currentShop = useShopsStore(s => s.currentShop)
@@ -31,7 +33,12 @@ export default function MapContainer({ currentShopCoordinates }: MapContainerPro
   const selectedUuid = currentShop?.properties?.uuid
 
   const [popupInfo, setPopupInfo] = useState<HoverPopupInfo | null>(null)
-  const [zoomLevel, setZoomLevel] = useState<number>(MAP_CONSTANTS.INITIAL_VIEW.zoom)
+  const [initialView] = useState(() =>
+    startAtShop
+      ? { longitude: currentShopCoordinates[0], latitude: currentShopCoordinates[1], zoom: MAP_CONSTANTS.STATIC_PREVIEW_ZOOM }
+      : MAP_CONSTANTS.INITIAL_VIEW,
+  )
+  const [zoomLevel, setZoomLevel] = useState<number>(initialView.zoom)
   const showAllPopups = zoomLevel > 15
 
   const { shopsInView, updateBounds } = useShopsInView(displayedShops.features, showAllPopups)
@@ -119,7 +126,7 @@ export default function MapContainer({ currentShopCoordinates }: MapContainerPro
       <MapChips />
       <Map
         mapboxAccessToken={process.env.MAPBOX_ACCESS_TOKEN}
-        initialViewState={MAP_CONSTANTS.INITIAL_VIEW}
+        initialViewState={initialView}
         cursor="pointer"
         mapStyle="mapbox://styles/mapbox/dark-v11"
         onClick={handleMapClick}
@@ -129,6 +136,7 @@ export default function MapContainer({ currentShopCoordinates }: MapContainerPro
           updateBounds(e)
           syncOnLoad()
         }}
+        onIdle={onSettled}
         onZoomEnd={e => setZoomLevel(e.viewState.zoom)}
         onMoveEnd={updateBounds}
         interactiveLayerIds={[SHOP_POINT_LAYER_ID]}
