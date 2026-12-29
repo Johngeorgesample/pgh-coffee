@@ -167,8 +167,7 @@ function resolve(shop, candidates) {
 }
 
 // ---- main ------------------------------------------------------------------
-async function fetchShops() {
-  const only = process.argv[2];
+async function fetchShops(only) {
   if (only && !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(only)) {
     throw new Error(`not a shop uuid: ${only}`);
   }
@@ -190,11 +189,15 @@ async function fetchShops() {
 async function main() {
   if (process.argv.includes("-h") || process.argv.includes("--help")) {
     console.log([
-      "Usage: npm run hours [-- <shop-uuid>]",
+      "Usage:",
+      "  npm run hours",
+      "  npm run --silent hours -- <shop-uuid> > /tmp/shop.sql",
       "",
-      "Bootstraps or refreshes shop opening hours from Google Places API (New)",
-      "and writes reviewable, gitignored SQL to migrations/hours-backfill.sql.",
-      "Read-only against the database; apply generated SQL by hand.",
+      "Bootstraps or refreshes shop opening hours from Google Places API (New).",
+      "A full crawl writes migrations/hours-backfill.sql and",
+      "migrations/hours-backfill-results.json (both gitignored).",
+      "A single-shop crawl prints SQL to stdout and leaves both files untouched.",
+      "Read-only against the database; review and apply generated SQL by hand.",
       "",
       "Requires GOOGLE_MAPS_API_KEY and SUPABASE_URL/SUPABASE_ANON_KEY in .env.local.",
     ].join("\n"));
@@ -206,7 +209,8 @@ async function main() {
     process.exit(1);
   }
   initEnv();
-  const shops = await fetchShops();
+  const only = process.argv[2];
+  const shops = await fetchShops(only);
   console.error(`Fetched ${shops.length} shops`);
 
   const results = [];
@@ -261,16 +265,21 @@ async function main() {
     await sleep(40);
   }
 
-  writeFileSync(OUT, renderSql(results));
-  console.error(`\nWrote ${OUT}`);
+  writeResults(results, only);
   // summary
   const byStatus = {};
   for (const r of results) byStatus[r.status] = (byStatus[r.status] || 0) + 1;
   console.error("STATUS SUMMARY:", JSON.stringify(byStatus));
+}
+
+function writeResults(results, only) {
+  if (only) return console.log(renderSql(results));
+  writeFileSync(OUT, renderSql(results));
   writeFileSync(
     OUT.replace(/\.sql$/, "-results.json"),
     JSON.stringify(results, null, 2)
   );
+  console.error(`\nWrote ${OUT}`);
 }
 
 export function renderSql(results) {
