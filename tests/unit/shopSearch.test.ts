@@ -118,6 +118,13 @@ describe('searchShops', () => {
     expect(searchShops(options, 'wifi or outlets in the north hills').shops).toEqual(options.slice(0, 2))
   })
 
+  test('"or" still means either when filler words follow it', () => {
+    expect(found('north hills or the south hills')).toEqual(found('north hills or south hills'))
+    expect(found('drive thru or good pastries')).toEqual([
+      'Big Dog Coffee, South Side Flats', 'Commonplace Coffee, Shadyside', 'Compass Point, Ross', 'Orbis Caffe, Mt. Lebanon',
+    ])
+  })
+
   test('explicit "or" matches either region', () => {
     expect(found('north hills or south hills')).toEqual([
       'Compass Point, Ross', 'Cafe Conmigo, Wexford', 'Orbis Caffe, Mt. Lebanon', 'Uptown Coffee, Mt. Lebanon',

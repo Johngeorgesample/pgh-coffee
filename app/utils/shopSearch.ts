@@ -21,11 +21,15 @@ const cleanQuery = (query: string) => collapseWhitespace(normalizeSearchText(que
 
 const withoutSpaces = (text: string) => cleanQuery(text).replace(/[^a-z0-9]/g, '')
 
-const withoutFiller = (text: string) =>
+const isMeaningful = (word: string) => /[a-z0-9]/.test(word) && !FILLER_WORDS.has(word)
+
+const withoutFiller = (text: string) => text.split(' ').filter(isMeaningful).join(' ')
+
+const isOrConnector = (text: string) =>
   text
     .split(' ')
-    .filter(word => /[a-z0-9]/.test(word) && !FILLER_WORDS.has(word))
-    .join(' ')
+    .filter(word => word === 'or' || isMeaningful(word))
+    .join(' ') === 'or'
 
 const hasNegation = (text: string, unmatched: string) =>
   Array.from(unmatched.matchAll(NEGATION)).some(({ 0: word, index }) => index + word.length < text.length)
@@ -48,7 +52,7 @@ const parseSearch = (query: string): ParsedSearch => {
   const groups: Recognised[][] = []
   let previousEnd = 0
   for (const part of recognised.sort((a, b) => a.start - b.start)) {
-    if (groups.length && /^\s+or(?:\s+with)?\s+$/.test(text.slice(previousEnd, part.start))) {
+    if (groups.length && isOrConnector(text.slice(previousEnd, part.start))) {
       groups[groups.length - 1].push(part)
     } else {
       groups.push([part])
