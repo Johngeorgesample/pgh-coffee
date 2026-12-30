@@ -16,7 +16,7 @@ const editDistance = (a: string, b: string) => {
 }
 
 const allowedTypos = (word: string) => {
-  if (word.length < 5) return 0
+  if (word.length < 5 || /\d/.test(word)) return 0
   return word.length < 8 ? 1 : 2
 }
 

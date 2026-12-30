@@ -477,4 +477,9 @@ describe('shop names made of search words', () => {
   ])('"%s" finds singular and plural mentions', (query, expected) => {
     expect(names(query)).toEqual(expected)
   })
+
+  test('a ZIP code is not corrected to a different one', () => {
+    expect(run('wifi 15218').note).toBe('Shops with Wi-Fi, ignoring “15218”')
+    expect(names('15218')).toEqual([])
+  })
 })
