@@ -450,3 +450,31 @@ describe('telling a longer request from a place', () => {
     expect(searchShops(shops, query, {}).isNatural).toBe(false)
   })
 })
+
+describe('shop names made of search words', () => {
+  const described = (name: string, neighborhood: string, description: string, amenities: string[] = []) => {
+    const plain = shop(name, neighborhood, amenities)
+    return { ...plain, properties: { ...plain.properties, uuid: name, address: '1 Main St, Pittsburgh, PA 15219', description } } as TShop
+  }
+
+  const town = [
+    described('No Fun Bakery', 'Bloomfield', 'Brownies and espresso.'),
+    described('Kids Corner', 'Ross', 'A small counter.'),
+    described('Friday Night Cafe', 'Dormont', 'One brownie a day.'),
+    described('Artisan Cafe', 'Shadyside', 'A slice of pie.', ['free_wifi']),
+    described('Lark', 'Downtown', 'Known for latte art, with a play area.', ['free_wifi']),
+    described('North Dogs', 'North Shore', 'A bakery.'),
+  ]
+  const late = [{ day_of_week: 5, opens_at: '08:00:00', closes_at: '23:00:00', spans_midnight: false }]
+  const hours = { Lark: late, 'Kids Corner': late }
+  const run = (query: string) => searchShops(town, query, hours)
+  const names = (query: string) => run(query).shops.map(({ properties }) => properties.name)
+
+  test.each([
+    ['brownies', ['No Fun Bakery', 'Friday Night Cafe']],
+    ['brownie', ['No Fun Bakery', 'Friday Night Cafe']],
+    ['pies', ['Artisan Cafe']],
+  ])('"%s" finds singular and plural mentions', (query, expected) => {
+    expect(names(query)).toEqual(expected)
+  })
+})

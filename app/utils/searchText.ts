@@ -16,12 +16,15 @@ export const cleanQuery = (query: string) =>
 
 export const withoutSpaces = (text: string) => cleanQuery(text).replace(/[^a-z0-9]/g, '')
 
-const singular = (word: string) => word.replace(/ies$/, 'y').replace(/([^s])s$/, '$1')
+const wordForms = (word: string) => {
+  if (word.endsWith('ies')) return `${word.slice(0, -3)}(?:y|ies?)`
+  if (word.endsWith('y')) return `${word.slice(0, -1)}(?:y|ies)`
+  return `${word.replace(/([^s])s$/, '$1')}(?:s|es)?`
+}
 
 const anyNumber = rememberByText((phrase: string) => {
-  const stem = singular(phrase).replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
-  const forms = stem.endsWith('y') ? `${stem.slice(0, -1)}(?:y|ies)` : `${stem}(?:s|es)?`
-  return new RegExp(`(?<![a-z0-9])${forms}(?![a-z0-9])`)
+  const escaped = phrase.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+  return new RegExp(`(?<![a-z0-9])${wordForms(escaped)}(?![a-z0-9])`)
 })
 
 const cleanedDescriptions = new WeakMap<TShop, string>()
