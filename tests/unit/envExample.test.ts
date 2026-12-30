@@ -3,7 +3,7 @@ import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
 
 const ROOT = join(__dirname, '..', '..')
-const SCAN_DIRS = ['app', 'lib', 'hooks', 'stores', 'scripts']
+const SCAN_DIRS = ['app', 'lib', 'hooks', 'stores', 'scripts', 'netlify']
 const SCAN_FILES = ['middleware.ts', 'instrumentation.ts', 'instrumentation-node.ts', 'next.config.js']
 const PLATFORM_VARS = ['NODE_ENV', 'NEXT_PHASE', 'NEXT_RUNTIME', 'CONTEXT', 'ANALYZE']
 const SOURCE_FILE = /\.(ts|tsx|js|mjs)$/

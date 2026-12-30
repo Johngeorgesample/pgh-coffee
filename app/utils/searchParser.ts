@@ -111,7 +111,8 @@ const groupTokens = (words: string[], tokens: Token[]): ParsedSearch => {
       isAfterName = true
     }
   }
-  return { groups, rest: isNegated ? [...rest, 'no'] : rest, hasNameChoice }
+  const isUnfinished = groups.length > 0 && NEGATIONS.includes(words[words.length - 1])
+  return { groups, rest: isNegated && !isUnfinished ? [...rest, 'no'] : rest, hasNameChoice }
 }
 
 export const simplify = (text: string) =>

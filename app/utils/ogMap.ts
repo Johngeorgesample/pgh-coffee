@@ -15,3 +15,8 @@ export function toMapPixel(view: MapView, lng: number, lat: number) {
 export function staticMapUrl(view: MapView, token: string) {
   return `https://api.mapbox.com/styles/v1/mapbox/dark-v11/static/${view.lng},${view.lat},${view.zoom},0/${view.width}x${view.height}@2x?attribution=false&logo=false&access_token=${token}`
 }
+
+export function shiftSouth(lat: number, zoom: number, pixels: number) {
+  const degreesPerPixel = 360 / (512 * 2 ** zoom)
+  return lat - pixels * degreesPerPixel * Math.cos((lat * Math.PI) / 180)
+}

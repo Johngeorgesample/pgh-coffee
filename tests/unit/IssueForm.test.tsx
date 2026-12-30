@@ -99,7 +99,7 @@ describe('IssueForm', () => {
     submit()
 
     await waitFor(() => {
-      expect(screen.getByRole('alert')).toHaveTextContent('Please tell us what to fix.')
+      expect(screen.getByRole('alert')).toHaveTextContent('Please say what to fix.')
     })
     expect(fetch).not.toHaveBeenCalled()
     expect(onSuccess).not.toHaveBeenCalled()

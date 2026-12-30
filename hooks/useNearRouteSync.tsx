@@ -26,6 +26,36 @@ function showNear(props: TNearProps) {
   useShopsStore.getState().setNearPoint(props.point)
 }
 
+let lookup: AbortController | null = null
+
+const cancelLookup = () => lookup?.abort()
+
+const startLookup = (near: string) => {
+  cancelLookup()
+  const controller = new AbortController()
+  lookup = controller
+  const show = (props: Omit<TNearProps, 'query'>) => {
+    if (!controller.signal.aborted) showNear({ query: near, ...props })
+  }
+  resolveNear(near, controller.signal)
+    .then(place =>
+      show(
+        place
+          ? { label: place.label, point: place.coordinates }
+          : { label: `Couldn't find “${near}” in Allegheny County.`, point: null },
+      ),
+    )
+    .catch(err => {
+      if (err.name === 'AbortError') return
+      console.error(err)
+      show({ label: near === NEAR_ME ? "Couldn't get your location." : `Couldn't look up “${near}”.`, point: null })
+    })
+}
+
+export const retryNear = (near: string) => {
+  if (new URLSearchParams(window.location.search).get('near') === near) startLookup(near)
+}
+
 export const useNearRouteSync = () => {
   const near = useSearchParams().get('near')
 
@@ -40,26 +70,10 @@ export const useNearRouteSync = () => {
     const existing = panelMode === 'near' ? panelNearProps(panelContent, near) : null
     if (existing) {
       useShopsStore.getState().setNearPoint(existing.point)
-      return
+      return cancelLookup
     }
 
-    const controller = new AbortController()
-    const show = (props: Omit<TNearProps, 'query'>) => {
-      if (!controller.signal.aborted) showNear({ query: near, ...props })
-    }
-    resolveNear(near, controller.signal)
-      .then(place =>
-        show(
-          place
-            ? { label: place.label, point: place.coordinates }
-            : { label: `Couldn't find “${near}” in Allegheny County.`, point: null },
-        ),
-      )
-      .catch(err => {
-        if (err.name === 'AbortError') return
-        console.error(err)
-        show({ label: near === NEAR_ME ? "Couldn't get your location." : `Couldn't look up “${near}”.`, point: null })
-      })
-    return () => controller.abort()
+    startLookup(near)
+    return cancelLookup
   }, [near])
 }

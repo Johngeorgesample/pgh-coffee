@@ -1,5 +1,6 @@
 import { describe, it, expect, vi } from 'vitest'
-import { render, screen } from '@testing-library/react'
+import { fireEvent, render, screen } from '@testing-library/react'
+import { currentPosition } from '@/app/utils/geocode'
 import ShopSearch from '@/app/components/ShopSearch'
 
 const noEntities = { roasters: [], companies: [] }
@@ -25,6 +26,7 @@ vi.mock('@/app/components/ShopList', () => ({
 vi.mock('@/app/components/EntitySearchResults', () => ({ default: () => null }))
 vi.mock('@/hooks/useMatchedEntities', () => ({ useMatchedEntities: () => mockState.entities }))
 vi.mock('@/hooks/useAnalytics', () => ({ useAnalytics: () => vi.fn() }))
+vi.mock('@/app/utils/geocode', () => ({ currentPosition: vi.fn(() => new Promise(() => {})), geocode: vi.fn() }))
 vi.mock('next/dynamic', () => ({ default: () => () => null }))
 
 describe('ShopSearch', () => {
@@ -59,6 +61,28 @@ describe('ShopSearch', () => {
     expect(screen.queryByText(/Nothing matches/)).toBeNull()
     screen.getByRole('button', { name: 'Try again' }).click()
     expect(fetchShopHours).toHaveBeenCalled()
+  })
+
+  it.each(['near me', 'coffee shops near me'])('offers current-location search for "%s"', searchValue => {
+    mockState = { searchValue, features: [], entities: noEntities, closed: [] }
+    render(<ShopSearch />)
+    expect(screen.getByRole('link', { name: 'Shops near you' })).toHaveAttribute('href', '/?near=me')
+    expect(screen.queryByText(/Nothing matches/)).toBeNull()
+  })
+
+  it('keeps the current-location link when "near me" comes with an amenity', () => {
+    mockState = { searchValue: 'wifi near me', features: [], entities: noEntities, closed: [], isNatural: true }
+    render(<ShopSearch />)
+    expect(screen.getByRole('link', { name: 'Shops near you' })).toHaveAttribute('href', '/?near=me')
+  })
+
+  it('looks up the location again when the page is already on nearby shops', () => {
+    window.history.replaceState(null, '', '/?near=me')
+    mockState = { searchValue: 'near me', features: [], entities: noEntities, closed: [], setSearchValue: vi.fn() }
+    render(<ShopSearch />)
+    fireEvent.click(screen.getByRole('link', { name: 'Shops near you' }))
+    window.history.replaceState(null, '', '/')
+    expect(currentPosition).toHaveBeenCalledOnce()
   })
 
   it('offers nearby shops only when the search could be a place', () => {

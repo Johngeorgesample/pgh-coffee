@@ -3,7 +3,7 @@ import type { TShop } from '@/types/shop-types'
 import type { HoursRow } from '@/app/utils/hours'
 import { areaForNeighborhood } from '@/app/utils/neighborhoodAreas'
 import { cleanQuery, describesItselfAs, mentions } from '@/app/utils/searchText'
-import { extractZipCode, phraseSynonymGroups } from '@/app/utils/utils'
+import { extractZipCode, placeNames } from '@/app/utils/utils'
 
 export type ShopHours = Record<string, HoursRow[]>
 export type TermKind = 'amenity' | 'mention' | 'roaster' | 'hours' | 'street' | 'place'
@@ -46,10 +46,12 @@ const LAPTOP_PHRASES = [
 
 const SEARCH_TERMS: SearchTerm[] = [
   amenity('Wi-Fi', ['free_wifi'], ['wifi', 'wi fi', 'wify', 'internet', ...LAPTOP_PHRASES]),
-  amenity('no Wi-Fi', ['no_wifi'], ['no wifi', 'no wi fi', 'without wifi']),
+  amenity('no Wi-Fi', ['no_wifi'], ['no wifi', 'no wi fi', 'no free wifi', 'without wifi']),
   amenity('outlets', ['outlets_abundant', 'outlets_limited'], [
-    'outlets', 'outlet', 'lots of outlets', 'power outlets', 'plugs', 'plug', 'charging', ...LAPTOP_PHRASES,
+    'outlets', 'outlet', 'power outlets', 'plugs', 'plug', 'charging', ...LAPTOP_PHRASES,
   ]),
+  amenity('lots of outlets', ['outlets_abundant'], ['lots of outlets', 'plenty of outlets', 'abundant outlets']),
+  amenity('limited outlets', ['outlets_limited'], ['limited outlets', 'few outlets']),
   amenity('pastries', ['pastries'], ['pastries', 'pastry', 'pastrys', 'baked goods']),
   amenity('a full food menu', ['full_food_menu'], ['full food menu', 'full menu', 'food menu']),
   amenity('food', ['full_food_menu'], ['food', 'eat', 'meal'], [
@@ -62,6 +64,7 @@ const SEARCH_TERMS: SearchTerm[] = [
   amenity('dogs allowed', ['dogs_inside', 'dogs_patio'], [
     'dog friendly', 'dogs allowed', 'dogs', 'dog', 'pet friendly', 'pets',
   ]),
+  amenity('dogs allowed inside', ['dogs_inside'], ['dogs inside', 'dogs allowed inside', 'dogs indoors']),
   amenity('dogs on the patio', ['dogs_patio'], ['dog friendly patio', 'dogs on patio', 'dog patio']),
   amenity('outdoor seating', ['patio_seating', 'sidewalk_seating'], [
     'outdoor seating', 'outside seating', 'outdoor', 'outdoors', 'outside', 'sit outside',
@@ -71,16 +74,19 @@ const SEARCH_TERMS: SearchTerm[] = [
   amenity('spacious seating', ['seating_spacious'], [
     'spacious seating', 'spacious', 'lots of seating', 'lots of seats', 'big seating', 'big space', 'roomy',
   ]),
+  amenity('moderate seating', ['seating_moderate'], ['moderate seating']),
+  amenity('tight seating', ['seating_tight'], ['tight seating', 'limited seating']),
   amenity('parking', ['onsite_parking', 'street_parking', 'garage_nearby'], ['parking', 'car park']),
   amenity('onsite parking', ['onsite_parking'], ['onsite parking', 'on site parking', 'parking lot']),
   amenity('street parking', ['street_parking'], ['street parking']),
-  amenity('a garage nearby', ['garage_nearby'], ['parking garage', 'garage parking', 'garage']),
+  amenity('a garage nearby', ['garage_nearby'], ['parking garage', 'garage parking', 'nearby garage', 'garage nearby', 'garage']),
   amenity('a restroom', ['restroom'], ['restroom', 'restrooms', 'bathroom', 'bathrooms', 'toilet', 'toilets']),
   amenity('no restroom', ['no_restroom'], ['no', 'without'].flatMap(word =>
     ['restroom', 'restrooms', 'bathroom', 'bathrooms', 'toilet', 'toilets', 'public restroom'].map(room => `${word} ${room}`),
   )),
   amenity('a drive-thru', ['drive_thru'], ['drive thru', 'drive through', 'drivethru', 'drive up']),
   amenity('cash only', ['cash_only'], ['cash only']),
+  amenity('card only', ['card_only'], ['card only', 'cards only', 'cashless']),
 
   mention('matcha', ['matcha']),
   mention('chai', ['chai']),
@@ -149,7 +155,7 @@ const SEARCH_TERMS: SearchTerm[] = [
   },
 
   place('the North Hills', [
-    'Bellevue', 'Ben Avon', 'Bradford Woods', 'McCandless', 'Ross', 'Shaler', 'Treesdale', 'Warrendale', 'West View',
+    'Bellevue', 'Ben Avon', 'Bradford Woods', 'McCandless', 'Ross', 'Shaler', 'Treesdale', 'Warrendale', 'West View', 'Wexford',
   ], ['north hills', 'northhills']),
   place('the South Hills', [
     'Bethel Park', 'Brentwood', 'Bridgeville', 'Brookline', 'Castle Shannon', 'Dormont', 'Mt. Lebanon', 'Pleasant Hills',
@@ -192,8 +198,7 @@ const unique = <T>(items: T[]) => Array.from(new Set(items))
 
 const placePhrases = (name: string) => {
   const phrase = cleanQuery(name)
-  const synonyms = phraseSynonymGroups.find(group => group.includes(phrase)) ?? []
-  return unique([phrase, phrase.replace(/^mt\. /, 'mt '), phrase.replace(/^mt\. /, 'mount '), phrase.replace(/'/g, ''), ...synonyms])
+  return unique([...placeNames(phrase), phrase.replace(/^mt\. /, 'mt '), phrase.replace(/'/g, '')])
 }
 
 const neighborhoodTerms = (shops: TShop[]) => {

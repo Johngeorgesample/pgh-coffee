@@ -24,9 +24,11 @@ export const daysUntilOpening = (now: Date) => {
 
 const LAST_DAY_OFFSET = -(ADVENT_DAYS - 1)
 
+export const adventOver = (now: Date) => daysUntilOpening(now) < LAST_DAY_OFFSET
+
 export const adventTeaser = (now: Date) => {
   const until = daysUntilOpening(now)
-  if (until < LAST_DAY_OFFSET) return null
+  if (adventOver(now)) return null
   if (until > 1) return `Opens in ${until} days`
   if (until === 1) return 'Opens tomorrow'
   return `Day ${daysOpen(now)} is open`
@@ -37,9 +39,11 @@ export const ADVENT_CTA_IMAGE_QUALITY = 70
 
 export const PREVIEW_PARAM = 'preview'
 
+export const PREVIEW_DAYS = ADVENT_DAYS + 1
+
 export const devDayDate = (search: string) => {
-  const day = parseDayParam(new URLSearchParams(search).get(PREVIEW_PARAM) ?? '')
-  return day ? new Date(`${ADVENT_YEAR}-12-${String(day).padStart(2, '0')}T12:00:00-05:00`) : null
+  const day = Number(new URLSearchParams(search).get(PREVIEW_PARAM))
+  return Number.isInteger(day) && day >= 1 && day <= PREVIEW_DAYS ? new Date(`${ADVENT_YEAR}-12-${String(day).padStart(2, '0')}T12:00:00-05:00`) : null
 }
 
 export const currentDate = () => devDayDate(window.location.search) ?? new Date()

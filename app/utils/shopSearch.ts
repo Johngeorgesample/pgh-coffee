@@ -57,6 +57,15 @@ const findParsed = (context: Context, { groups, rest }: ParsedSearch): Outcome =
   return { shops: found, note: describeSearch(found, { groups, rest }, context.hours) }
 }
 
+const NO_SHOPS: TShop[] = []
+
+export const mentionsNearMe = (query: string) => /\bnear me\b/.test(cleanQuery(query))
+
+export const isNearMeSearch = (query: string) => {
+  const { groups, rest } = parseSearch(query, NO_SHOPS)
+  return mentionsNearMe(query) && groups.length === 0 && rest.length === 0
+}
+
 const MIN_SPACELESS_LENGTH = 6
 
 const findIgnoringSpaces = ({ shops }: Context, query: string): Outcome => {
@@ -171,6 +180,7 @@ const suggestClosingSearch: Outcome = { shops: [], note: 'Try “closed on Monda
 function runSearch(context: Context, query: string): Outcome {
   const cleaned = cleanQuery(query)
   if (!cleaned) return { shops: context.shops, note: null }
+  if (isNearMeSearch(cleaned)) return { shops: [], note: null }
   const parsed = parseSearch(cleaned, context.shops)
   if (isStreetAddress(cleaned, parsed)) return findByName(context, cleaned)
   const negated = unanswerableTokens(parsed)

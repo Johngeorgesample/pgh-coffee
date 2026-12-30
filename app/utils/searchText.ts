@@ -1,5 +1,5 @@
 import type { TShop } from '@/types/shop-types'
-import { collapseWhitespace, doesShopMatchFilter, normalizeSearchText, phraseRegex, rememberByText } from '@/app/utils/utils'
+import { collapseWhitespace, createShopFilter, normalizeSearchText, phraseRegex, placeNames, rememberByText } from '@/app/utils/utils'
 
 export const NEGATIONS = ['no', 'not', 'without', 'except', 'excluding', 'besides', 'isnt', "isn't"]
 
@@ -40,11 +40,15 @@ export const describesItselfAs = (shop: TShop, phrase: string) => anyNumber(phra
 export const mentions = (shop: TShop, phrase: string) =>
   anyNumber(phrase).test(cleanedNames(shop.properties.name)) || describesItselfAs(shop, phrase)
 
+const namePatterns = rememberByText((phrase: string) => placeNames(phrase).map(phraseRegex))
+
 export const nameContains = (shop: TShop, phrase: string) =>
-  phraseRegex(phrase).test(cleanedNames(shop.properties.name))
+  namePatterns(phrase).some(regex => regex.test(cleanedNames(shop.properties.name)))
 
 const businessNames = ({ properties: { company, roaster } }: TShop) =>
   [company?.name, roaster?.inHouse ? roaster.name : undefined].filter(Boolean).join(' ')
 
+const shopFilter = rememberByText(createShopFilter)
+
 export const matchesText = (shop: TShop, text: string) =>
-  doesShopMatchFilter(shop.properties.name, shop.properties.neighborhood, text, businessNames(shop))
+  shopFilter(text)(shop.properties.name, shop.properties.neighborhood, businessNames(shop))

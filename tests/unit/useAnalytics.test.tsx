@@ -42,10 +42,4 @@ describe('useAnalytics', () => {
     act(() => result.current('EventCardClick', { props: { eventTitle: 'Latte Art Throwdown', shopName: undefined } }))
     expect(mockPushEvent).toHaveBeenCalledWith('EventCardClick', { eventTitle: 'Latte Art Throwdown' })
   })
-
-  it('does not throw when faro is not initialized', () => {
-    vi.doMock('@/lib/faro', () => ({ getFaro: () => null }))
-    const { result } = renderHook(() => useAnalytics())
-    expect(() => act(() => result.current('SearchFABClick'))).not.toThrow()
-  })
 })

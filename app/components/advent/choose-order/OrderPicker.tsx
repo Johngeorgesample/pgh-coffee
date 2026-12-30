@@ -32,7 +32,7 @@ const OrderPicker = ({ late, pick, setPick, onCancel, onConfirm }: TOrderPickerP
       Which order are you drinking in?
     </h2>
     <p className="mt-1.5 text-sm leading-snug text-gray-700">
-      Pick an order and we&rsquo;ll point you to today&rsquo;s jar. It&rsquo;s locked in after that, so you never land
+      Pick an order to find today&rsquo;s jar. It&rsquo;s locked in after that, so you never land
       on a jar you&rsquo;ve already opened.
     </p>
     {late && (

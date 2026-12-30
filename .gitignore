@@ -50,3 +50,6 @@ migrations/hours-backfill-results.json
 
 # Local Netlify folder
 .netlify
+
+# Supabase CLI temporary directory
+supabase/.temp/

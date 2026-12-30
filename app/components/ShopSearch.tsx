@@ -7,7 +7,9 @@ import useShopsStore, { useDisplayedShops, useIsClosed, useIsNaturalSearch, useS
 import ShopList from '@/app/components/ShopList'
 import EntitySearchResults from '@/app/components/EntitySearchResults'
 import { useMatchedEntities } from '@/hooks/useMatchedEntities'
+import { NEAR_ME, retryNear } from '@/hooks/useNearRouteSync'
 import { useSearchTracking } from '@/hooks/useSearchTracking'
+import { isNearMeSearch, mentionsNearMe } from '@/app/utils/shopSearch'
 import { looksLikeAddressOrZip } from '@/app/utils/utils'
 
 const AmenityFilterList = dynamic(() => import('./AmenityFilterList').then(m => ({ default: m.AmenityFilterList })), {
@@ -31,7 +33,10 @@ export default function ShopSearch() {
   const fetchShopHours = useShopsStore(s => s.fetchShopHours)
   const { note: searchNote, isLoading: isLoadingHours, hasFailed: hoursFailed } = useSearchNote()
   const isMissingHours = isLoadingHours || hoursFailed
-  const isEmpty = shopsLoaded && !isMissingHours && isSearching && shopCount === 0 && entityCount === 0
+  const nearMe = !areaFilter && mentionsNearMe(searchValue)
+  const nearTarget = nearMe ? NEAR_ME : searchValue
+  const onlyNearMe = nearMe && isNearMeSearch(searchValue)
+  const isEmpty = shopsLoaded && !isMissingHours && isSearching && !onlyNearMe && shopCount === 0 && entityCount === 0
   const isNaturalSearch = useIsNaturalSearch()
   const isAddressPrompt = isEmpty && looksLikeAddressOrZip(searchValue)
 
@@ -39,17 +44,20 @@ export default function ShopSearch() {
     searchValue,
     shopCount,
     entityCount,
-    disabled: Boolean(areaFilter) || isMissingHours || !shopsLoaded || !entitiesLoaded,
+    disabled: Boolean(areaFilter) || onlyNearMe || isMissingHours || !shopsLoaded || !entitiesLoaded,
   })
 
   return (
     <div className="flex h-full flex-col overflow-y-auto px-4 sm:px-6">
       <div className="mt-12">
         {!isSearching && <AmenityFilterList />}
-        {isSearching && !isNaturalSearch && (
+        {isSearching && (nearMe || !isNaturalSearch) && (
           <Link
-            href={`/?near=${encodeURIComponent(searchValue)}`}
-            onClick={() => setSearchValue('')}
+            href={`/?near=${encodeURIComponent(nearTarget)}`}
+            onClick={() => {
+              setSearchValue('')
+              retryNear(nearTarget)
+            }}
             className={
               isAddressPrompt
                 ? 'mb-2 flex w-full items-center gap-2 rounded-xl border border-amber-200 bg-amber-50 px-3 py-3 text-left font-medium text-gray-900 hover:bg-amber-100'
@@ -57,7 +65,7 @@ export default function ShopSearch() {
             }
           >
             <MapPinIcon className="size-4 shrink-0" />
-            <span className="truncate">Shops near &ldquo;{searchValue}&rdquo;</span>
+            <span className="truncate">{nearMe ? 'Shops near you' : <>Shops near &ldquo;{searchValue}&rdquo;</>}</span>
           </Link>
         )}
         {searchNote && <p className="mt-3 text-sm text-gray-600">{searchNote}</p>}

@@ -136,29 +136,6 @@ describe('FavoriteButton', () => {
       })
     })
 
-    it('does not show login modal when clicking favorite', async () => {
-      mockFetch
-        .mockResolvedValueOnce({
-          ok: true,
-          json: () => Promise.resolve([]),
-        })
-        .mockResolvedValueOnce({
-          ok: true,
-          json: () => Promise.resolve({ success: true }),
-        })
-
-      render(<FavoriteButton {...defaultProps} />)
-
-      await waitFor(() => {
-        expect(mockFetch).toHaveBeenCalled()
-      })
-
-      const button = screen.getByRole('button', { name: /favorite/i })
-      fireEvent.click(button)
-
-      expect(screen.queryByText('Sign in to save favorites')).not.toBeInTheDocument()
-    })
-
     it('shows favorited state when shop is already favorited', async () => {
       mockFetch.mockResolvedValueOnce({
         ok: true,

@@ -1,5 +1,6 @@
 import { describe, expect, test, vi } from 'vitest'
 import { searchShops } from '@/app/utils/shopSearch'
+import { AMENITY_KEYS, amenityMap } from '@/lib/amenities'
 import { TShop } from '@/types/shop-types'
 
 const shop = (name: string, neighborhood: string, amenities: string[] = []) =>
@@ -12,6 +13,7 @@ const shops = [
   shop('Spot of Coffee', 'Central Lawrenceville', ['no_wifi']),
   shop('Afters Cafe', 'Upper Lawrenceville', ['free_wifi']),
   shop('Compass Point', 'Ross', ['free_wifi', 'drive_thru']),
+  shop('Cafe Conmigo', 'Wexford'),
   shop('Orbis Caffe', 'Mt. Lebanon', ['pastries']),
   shop('Uptown Coffee', 'Mt. Lebanon'),
   shop('Fig Tree', 'Bluff'),
@@ -27,7 +29,7 @@ describe('searchShops', () => {
     ['pastries', ['Big Dog Coffee, South Side Flats', 'Commonplace Coffee, Shadyside', 'Orbis Caffe, Mt. Lebanon']],
     ['drive-through', ['Compass Point, Ross']],
     ['the strip', ['La Prima, Strip District']],
-    ['north hills', ['Compass Point, Ross']],
+    ['north hills', ['Compass Point, Ross', 'Cafe Conmigo, Wexford']],
     ['wifi lawrenceville', ['Afters Cafe, Upper Lawrenceville']],
     ['pastries in the south hills', ['Orbis Caffe, Mt. Lebanon']],
     ['commonplace pastries', ['Commonplace Coffee, Shadyside']],
@@ -45,6 +47,27 @@ describe('searchShops', () => {
     expect(found('no pastries')).toEqual([])
     expect(found('shadyside no pastries')).toEqual([])
     expect(found('commonplace without wifi')).toEqual([])
+  })
+
+  test('"lots of outlets" leaves out shops with limited outlets', () => {
+    const options = [shop('Plenty', 'Ross', ['outlets_abundant']), shop('Few', 'Ross', ['outlets_limited'])]
+    expect(searchShops(options, 'lots of outlets').shops).toEqual([options[0]])
+    expect(searchShops(options, 'outlets').shops).toEqual(options)
+  })
+
+  test.each(AMENITY_KEYS.map(key => [amenityMap[key].label, key]))('the site label "%s" finds only shops tagged %s', (label, key) => {
+    const onePerAmenity = AMENITY_KEYS.map(amenity => shop('Zed', 'Ross', [amenity]))
+    expect(searchShops(onePerAmenity, label).shops.map(({ properties }) => properties.amenities)).toEqual([[key]])
+  })
+
+  test('filler words after "no" do not turn it into a yes', () => {
+    expect(found('no free wifi')).toEqual(['Spot of Coffee, Central Lawrenceville'])
+    expect(found('no good pastries')).toEqual([])
+    expect(found('shadyside without any pastries')).toEqual([])
+  })
+
+  test('an unfinished "no" does not hide results while typing', () => {
+    expect(found('pastries no')).toEqual(found('pastries'))
   })
 
   test('a shop name that contains an amenity word finds only that shop', () => {
@@ -68,6 +91,15 @@ describe('searchShops', () => {
     expect(found('lawrenceville coffee')).toEqual(['Spot of Coffee, Central Lawrenceville', 'Afters Cafe, Upper Lawrenceville'])
   })
 
+  test.each([
+    ['lville coffee', 'Lawrenceville Coffee', 'Upper Lawrenceville'],
+    ['lebo coffee', 'Mt. Lebanon Coffee', 'Mt. Lebanon'],
+    ['mount washington coffee', 'Mt. Washington Coffee', 'Mt. Washington'],
+  ])('"%s" lists the whole neighborhood, not only namesakes', (query, namesake, neighborhood) => {
+    const options = [shop(namesake, 'Shadyside'), shop('Zed', neighborhood), shop('Elsewhere', 'Shadyside')]
+    expect(searchShops(options, query).shops).toEqual(options.slice(0, 2))
+  })
+
   test('a shop and place search does not widen to the whole neighborhood', () => {
     expect(found('spot of coffee lawrenceville')).toEqual(['Spot of Coffee, Central Lawrenceville'])
   })
@@ -80,8 +112,48 @@ describe('searchShops', () => {
     expect(found(query)).toEqual(found('wifi and outlets'))
   })
 
-  test.each(['coffee shops near me', 'coffee shops in pittsburgh pa', 'coffee shops in Pittsburgh, PA', 'coffee near me!'])('"%s" lists everything', query => {
+  test('explicit "or" matches either amenity, while "and" requires both', () => {
+    const options = [
+      shop('Wi-Fi only', 'Ross', ['free_wifi']),
+      shop('Power only', 'Ross', ['outlets_limited']),
+      shop('Both', 'Shadyside', ['free_wifi', 'outlets_limited']),
+      shop('Neither', 'Ross'),
+    ]
+    expect(searchShops(options, 'wifi or outlets')).toMatchObject({
+      shops: options.slice(0, 3),
+      note: 'Shops with Wi-Fi or outlets',
+    })
+    expect(searchShops(options, 'wifi and outlets').shops).toEqual([options[2]])
+    expect(searchShops(options, 'wifi or outlets in the north hills').shops).toEqual(options.slice(0, 2))
+  })
+
+  test('"or" still means either when filler words follow it', () => {
+    expect(found('north hills or the south hills')).toEqual(found('north hills or south hills'))
+    expect(found('drive thru or good pastries')).toEqual([
+      'Big Dog Coffee, South Side Flats', 'Commonplace Coffee, Shadyside', 'Compass Point, Ross', 'Orbis Caffe, Mt. Lebanon',
+    ])
+  })
+
+  test('explicit "or" matches either region', () => {
+    expect(found('north hills or south hills')).toEqual([
+      'Compass Point, Ross', 'Cafe Conmigo, Wexford', 'Orbis Caffe, Mt. Lebanon', 'Uptown Coffee, Mt. Lebanon',
+    ])
+  })
+
+  test.each([
+    ['pastries in shadyside or lebo', ['Commonplace Coffee, Shadyside', 'Orbis Caffe, Mt. Lebanon'], 'Shops with pastries in Shadyside or Mt. Lebanon'],
+    ['lawrenceville or drive thru', ['Spot of Coffee, Central Lawrenceville', 'Afters Cafe, Upper Lawrenceville', 'Compass Point, Ross'], 'Shops in Lawrenceville or with a drive-thru'],
+  ])('"%s" accepts either side when one is a neighborhood', (query, expected, note) => {
+    expect(found(query)).toEqual(expected)
+    expect(searchShops(shops, query).note).toBe(note)
+  })
+
+  test.each(['coffee shops in pittsburgh pa', 'coffee shops in Pittsburgh, PA'])('"%s" lists everything', query => {
     expect(found(query)).toHaveLength(shops.length)
+  })
+
+  test.each(['near me', 'coffee shops near me', 'coffee near me!'])('"%s" does not return the full catalog', query => {
+    expect(found(query)).toEqual([])
   })
 
   test.each(['ice cream', 'cranberry', 'starbucks', 'cake', 'toast', 'room', 'plum', 'bike'])('"%s" finds nothing instead of guessing', query => {
@@ -349,7 +421,7 @@ describe('natural language', () => {
 })
 
 describe('telling a request from a place', () => {
-  test.each(['wifi', 'pastries in the south hills', 'no wifi', 'no pastries', 'coffee near me', 'wifi strip district', 'pastreis'])(
+  test.each(['wifi', 'pastries in the south hills', 'no wifi', 'no pastries', 'wifi strip district', 'pastreis'])(
     '"%s" is a request',
     query => {
       expect(searchShops(shops, query).isNatural).toBe(true)

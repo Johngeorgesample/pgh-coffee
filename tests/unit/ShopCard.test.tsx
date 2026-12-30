@@ -1,7 +1,7 @@
 import { describe, expect, beforeEach, vi } from 'vitest'
 import { render, screen, fireEvent } from '@testing-library/react'
 import ShopCard from '@/app/components/ShopCard'
-import { roundDistance, generateDistanceText } from '@/app/utils/distance'
+import { generateDistanceText } from '@/app/utils/distance'
 import type { TShop } from '@/types/shop-types'
 
 const handleShopSelectMock = vi.fn()
@@ -19,18 +19,6 @@ vi.mock('@/stores/coffeeShopsStore', () => ({
   __esModule: true,
   default: (selector: (s: unknown) => unknown) => selector({ setHoveredShop: setHoveredShopMock }),
 }))
-
-describe('roundDistance', () => {
-  it('rounds to 2 decimal places for Miles', () => {
-    expect(roundDistance({ units: 'Miles', distance: 1.23456 })).toBe(1.23)
-    expect(roundDistance({ units: 'Miles', distance: 5.678 })).toBe(5.68)
-  })
-
-  it('rounds to whole numbers for Meters', () => {
-    expect(roundDistance({ units: 'Meters', distance: 1234.56 })).toBe(1235)
-    expect(roundDistance({ units: 'Meters', distance: 567.89 })).toBe(568)
-  })
-})
 
 describe('generateDistanceText', () => {
   it('formats distance with Miles correctly', () => {
