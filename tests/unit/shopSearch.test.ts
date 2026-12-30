@@ -478,11 +478,36 @@ describe('shop names made of search words', () => {
   const names = (query: string) => run(query).shops.map(({ properties }) => properties.name)
 
   test.each([
-    ['brownies', ['No Fun Bakery', 'Friday Night Cafe']],
-    ['brownie', ['No Fun Bakery', 'Friday Night Cafe']],
-    ['pies', ['Artisan Cafe']],
-  ])('"%s" finds singular and plural mentions', (query, expected) => {
+    ['no fun bakery', ['No Fun Bakery']],
+    ['no fun bak', ['No Fun Bakery']],
+    ['kids corner', ['Kids Corner']],
+    ['friday night cafe', ['Friday Night Cafe']],
+    ['friday night', ['Kids Corner', 'Friday Night Cafe', 'Lark']],
+    ['art', ['Artisan Cafe', 'Lark']],
+    ['no dogs', []],
+  ])('"%s" keeps shops whose name was typed', (query, expected) => {
     expect(names(query)).toEqual(expected)
+  })
+
+  test('a full shop name does not wait for hours', () => {
+    expect(searchShops(town, 'friday night cafe', null)).toMatchObject({ shops: [town[2]], isWaitingForHours: false, isNatural: false })
+  })
+
+  test('says why a shop that only matches by name is listed', () => {
+    expect(run('art').note).toBe('Shops that mention art, or matching “art”')
+  })
+
+  test.each([
+    ['lark or open sundays', ['Lark']],
+    ['open sundays or lark', ['Lark']],
+    ['lark or no parking', ['Lark']],
+    ['not lark or artisan', []],
+  ])('"%s" keeps the side that matches', (query, expected) => {
+    expect(names(query)).toEqual(expected)
+  })
+
+  test.each(['carnegie museum of art', "children's museum"])('"%s" could still be a place when a shop mentions part of it', query => {
+    expect(run(query)).toMatchObject({ shops: [{ properties: { name: 'Lark' } }], isNatural: false })
   })
 
   test('a ZIP code is not corrected to a different one', () => {
@@ -490,15 +515,11 @@ describe('shop names made of search words', () => {
     expect(names('15218')).toEqual([])
   })
 
-  test.each(['carnegie museum of art', "children's museum"])('"%s" could still be a place when a shop mentions part of it', query => {
-    expect(run(query)).toMatchObject({ shops: [{ properties: { name: 'Lark' } }], isNatural: false })
-  })
-
   test.each([
-    ['lark or open sundays', ['Lark']],
-    ['open sundays or lark', ['Lark']],
-    ['not lark or artisan', []],
-  ])('"%s" keeps the side that matches', (query, expected) => {
+    ['brownies', ['No Fun Bakery', 'Friday Night Cafe']],
+    ['brownie', ['No Fun Bakery', 'Friday Night Cafe']],
+    ['pies', ['Artisan Cafe']],
+  ])('"%s" finds singular and plural mentions', (query, expected) => {
     expect(names(query)).toEqual(expected)
   })
 })

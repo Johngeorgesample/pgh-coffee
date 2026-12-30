@@ -7,7 +7,7 @@ import { cleanQuery, describesItselfAs, matchesText, nameContains, NEGATIONS, wi
 import type { ShopHours, TermKind } from '@/app/utils/searchVocabulary'
 
 export type SearchResult = { shops: TShop[]; note: string | null; isNatural: boolean; isAboutHours: boolean; isWaitingForHours: boolean }
-type Outcome = { shops: TShop[]; note: string | null; corrected?: string; couldBePlace?: boolean }
+type Outcome = { shops: TShop[]; note: string | null; corrected?: string; couldBePlace?: boolean; isFullName?: boolean }
 type Context = { shops: TShop[]; hours: ShopHours }
 
 const isKind = (group: Token[], kind: TermKind) => group.every(token => token.terms.every(term => term.kind === kind))
@@ -180,19 +180,50 @@ const asksAboutClosing = ({ rest }: ParsedSearch) => rest.some(word => CLOSING_W
 
 const suggestClosingSearch: Outcome = { shops: [], note: 'Try “closed on Mondays” or “closes by 3 PM”' }
 
+const findNamesakes = ({ shops }: Context, cleaned: string) => {
+  const spellsOut = (shop: TShop) => ` ${cleanQuery(shop.properties.name)}`.includes(` ${cleaned}`)
+  return shops.filter(shop => (hasExclusion(cleaned) ? spellsOut(shop) : matchesText(shop, cleaned)))
+}
+
+const isOnlyLocations = (groups: Token[][]) => groups.every(group => isKind(group, 'place') || isKind(group, 'street'))
+
+const isFullName = (namesakes: TShop[], cleaned: string, { groups }: ParsedSearch) => {
+  const isAreaSearch = groups.length > 0 && isOnlyLocations(groups)
+  const squashed = withoutSpaces(cleaned)
+  return cleaned.includes(' ') && !isAreaSearch && namesakes.some(({ properties }) => withoutSpaces(properties.name) === squashed)
+}
+
+const includeNamesakes = ({ shops }: Context, outcome: Outcome, namesakes: TShop[], cleaned: string): Outcome => {
+  if (outcome.shops.length === 0) return { shops: namesakes, note: null, couldBePlace: true }
+  const found = new Set([...outcome.shops, ...namesakes])
+  if (found.size === outcome.shops.length) return outcome
+  const note = outcome.note && `${outcome.note}, or matching “${cleaned}”`
+  return { ...outcome, shops: shops.filter(shop => found.has(shop)), note }
+}
+
+const refusalFor = (parsed: ParsedSearch) => {
+  const negated = unanswerableTokens(parsed)
+  if (negated.length > 0) return unanswerable(negated)
+  return asksAboutClosing(parsed) ? suggestClosingSearch : null
+}
+
+const interpret = (context: Context, cleaned: string, parsed: ParsedSearch, guesses: (() => Outcome)[]): Outcome => {
+  const sides = cleaned.split(/\s+or\s+/)
+  const either = parsed.hasNameChoice && sides.length > 1 ? findEither(context, sides) : null
+  if (either && either.shops.length > 0) return either
+  return refusalFor(parsed) ?? firstWithShops([() => findAsTyped(context, cleaned), ...guesses])
+}
+
 function runSearch(context: Context, query: string): Outcome {
   const cleaned = cleanQuery(query)
   if (!cleaned) return { shops: context.shops, note: null }
   if (isNearMeSearch(cleaned)) return { shops: [], note: null }
   const parsed = parseSearch(cleaned, context.shops)
   if (isStreetAddress(cleaned, parsed)) return findByName(context, cleaned)
-  const negated = unanswerableTokens(parsed)
-  if (negated.length > 0) return unanswerable(negated)
-  if (asksAboutClosing(parsed)) return suggestClosingSearch
-  const sides = cleaned.split(/\s+or\s+/)
-  return firstWithShops([
-    ...(parsed.hasNameChoice && sides.length > 1 ? [() => findEither(context, sides)] : []),
-    () => findAsTyped(context, cleaned),
+  const namesakes = findNamesakes(context, cleaned)
+  if (isFullName(namesakes, cleaned, parsed)) return { shops: namesakes, note: null, couldBePlace: true, isFullName: true }
+  if (namesakes.length > 0) return includeNamesakes(context, interpret(context, cleaned, parsed, []), namesakes, cleaned)
+  return interpret(context, cleaned, parsed, [
     () => findCorrected(context, cleaned),
     () => findIgnoringUnknownWords(context, parsed),
   ])
@@ -208,8 +239,7 @@ const isNaturalSearch = (allShops: TShop[], found: TShop[], query: string) => {
   if (tokens.some(({ isNegated }) => isNegated) || ruledOutNames(rest)) return true
   if (hasNameChoice || groups.some(group => group.length > 1)) return isFullyRead
   if (tokens.length === 0) return rest.length === 0 && isGenericSearch(query)
-  const isOnlyLocations = groups.every(group => isKind(group, 'place') || isKind(group, 'street'))
-  return !isOnlyLocations && isFullyRead && !isNameSearch(found, groups)
+  return !isOnlyLocations(groups) && isFullyRead && !isNameSearch(found, groups)
 }
 
 type Search = { shops: TShop[]; query: string; hours: ShopHours | null; minute: number }
@@ -217,10 +247,14 @@ type Search = { shops: TShop[]; query: string; hours: ShopHours | null; minute: 
 let latest: (Search & { result: SearchResult }) | null = null
 
 const search = ({ shops, query, hours }: Search): SearchResult => {
-  const { corrected, couldBePlace, ...outcome } = runSearch({ shops, hours: hours ?? {} }, query)
+  const { corrected, couldBePlace, isFullName, ...outcome } = runSearch({ shops, hours: hours ?? {} }, query)
   const isAboutHours =
-    needsHours(shops, query) || (outcome.shops.length === 0 && needsHours(shops, correctTypos({ shops, hours: {} }, query)))
-  if (isAboutHours && !hours) return { shops: [], note: null, isNatural: true, isAboutHours, isWaitingForHours: true }
+    !isFullName &&
+    (needsHours(shops, query) || (outcome.shops.length === 0 && needsHours(shops, correctTypos({ shops, hours: {} }, query))))
+  if (isAboutHours && !hours) {
+    const namesakes = findNamesakes({ shops, hours: {} }, cleanQuery(query))
+    return { shops: namesakes, note: null, isNatural: true, isAboutHours, isWaitingForHours: true }
+  }
   const isNatural = !couldBePlace && (isAboutHours || isNaturalSearch(shops, outcome.shops, corrected ?? query))
   return { ...outcome, isNatural, isAboutHours, isWaitingForHours: false }
 }
