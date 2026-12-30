@@ -7,7 +7,7 @@ import { cleanQuery, describesItselfAs, matchesText, nameContains, NEGATIONS, wi
 import type { ShopHours, TermKind } from '@/app/utils/searchVocabulary'
 
 export type SearchResult = { shops: TShop[]; note: string | null; isNatural: boolean; isAboutHours: boolean; isWaitingForHours: boolean }
-type Outcome = { shops: TShop[]; note: string | null; corrected?: string }
+type Outcome = { shops: TShop[]; note: string | null; corrected?: string; couldBePlace?: boolean }
 type Context = { shops: TShop[]; hours: ShopHours }
 
 const isKind = (group: Token[], kind: TermKind) => group.every(token => token.terms.every(term => term.kind === kind))
@@ -96,7 +96,7 @@ const findIgnoringUnknownWords = (context: Context, { groups, rest }: ParsedSear
   const unknown = rest.filter(word => !isKnown(word))
   if (groups.length === 0 || unknown.length === 0 || rest.includes('no')) return { shops: [], note: null }
   const { shops, note } = findParsed(context, { groups, rest: known })
-  return { shops, note: `${note ?? 'Closest matches'}, ignoring “${unknown.join(' ')}”` }
+  return { shops, note: `${note ?? 'Closest matches'}, ignoring “${unknown.join(' ')}”`, couldBePlace: true }
 }
 
 const findAsTyped = (context: Context, query: string): Outcome => {
@@ -217,11 +217,11 @@ type Search = { shops: TShop[]; query: string; hours: ShopHours | null; minute: 
 let latest: (Search & { result: SearchResult }) | null = null
 
 const search = ({ shops, query, hours }: Search): SearchResult => {
-  const { corrected, ...outcome } = runSearch({ shops, hours: hours ?? {} }, query)
+  const { corrected, couldBePlace, ...outcome } = runSearch({ shops, hours: hours ?? {} }, query)
   const isAboutHours =
     needsHours(shops, query) || (outcome.shops.length === 0 && needsHours(shops, correctTypos({ shops, hours: {} }, query)))
   if (isAboutHours && !hours) return { shops: [], note: null, isNatural: true, isAboutHours, isWaitingForHours: true }
-  const isNatural = isAboutHours || isNaturalSearch(shops, outcome.shops, corrected ?? query)
+  const isNatural = !couldBePlace && (isAboutHours || isNaturalSearch(shops, outcome.shops, corrected ?? query))
   return { ...outcome, isNatural, isAboutHours, isWaitingForHours: false }
 }
 

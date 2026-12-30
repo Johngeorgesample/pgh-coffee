@@ -437,9 +437,16 @@ describe('telling a request from a place', () => {
 
 describe('telling a longer request from a place', () => {
   test.each([
-    'open late', 'open tommorow', 'matcha', 'not downtown', 'shadyside or oakland', 'commonplace or afters', 'no parking', 'wifi on butler street',
+    'open late', 'open tommorow', 'matcha', 'not downtown', 'shadyside or oakland', 'commonplace or afters', 'no parking',
   ])('"%s" is a request', query => {
     expect(searchShops(shops, query, {}).isNatural).toBe(true)
+  })
+
+  test('a known street is part of a request, an unknown one could be a place', () => {
+    const plain = shop('Zed', 'Ross', ['free_wifi'])
+    const onButler = { ...plain, properties: { ...plain.properties, address: '1 Butler St, Pittsburgh, PA 15201' } } as TShop
+    expect(searchShops([onButler], 'wifi on butler street').isNatural).toBe(true)
+    expect(searchShops([plain], 'wifi on butler street').isNatural).toBe(false)
   })
 
   test('stays a request while its hours are loading', () => {
@@ -481,6 +488,10 @@ describe('shop names made of search words', () => {
   test('a ZIP code is not corrected to a different one', () => {
     expect(run('wifi 15218').note).toBe('Shops with Wi-Fi, ignoring “15218”')
     expect(names('15218')).toEqual([])
+  })
+
+  test.each(['carnegie museum of art', "children's museum"])('"%s" could still be a place when a shop mentions part of it', query => {
+    expect(run(query)).toMatchObject({ shops: [{ properties: { name: 'Lark' } }], isNatural: false })
   })
 
   test.each([
