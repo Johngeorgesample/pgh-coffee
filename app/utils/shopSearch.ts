@@ -3,7 +3,7 @@ import { describeSearch, isNameSearch } from '@/app/utils/searchDescription'
 import { HOURS_WORDS } from '@/app/utils/searchHours'
 import { entriesFor, isFiller, parseSearch, simplify, type ParsedSearch, type Token } from '@/app/utils/searchParser'
 import { correctWord } from '@/app/utils/searchSpelling'
-import { cleanQuery, describesItselfAs, matchesText, nameContains, withoutSpaces } from '@/app/utils/searchText'
+import { cleanQuery, describesItselfAs, matchesText, nameContains, NEGATIONS, withoutSpaces } from '@/app/utils/searchText'
 import type { ShopHours, TermKind } from '@/app/utils/searchVocabulary'
 
 export type SearchResult = { shops: TShop[]; note: string | null; isNatural: boolean; isAboutHours: boolean; isWaitingForHours: boolean }
@@ -146,9 +146,12 @@ const findCorrected = (context: Context, query: string): Outcome => {
   return shops.length > 0 ? { shops, note: `Showing results for “${corrected}”`, corrected } : { shops, note: null }
 }
 
+const hasExclusion = (side: string) => simplify(side).split(' ').some(word => NEGATIONS.includes(word))
+
 const findEither = (context: Context, sides: string[]): Outcome => {
   const outcomes = sides.map(side => runSearch(context, side))
-  if (outcomes.some(({ shops }) => shops.length === 0)) return { shops: [], note: null }
+  const isEmptyExclusion = ({ shops }: Outcome, index: number) => shops.length === 0 && hasExclusion(sides[index])
+  if (outcomes.slice(0, -1).some(isEmptyExclusion)) return { shops: [], note: null }
   const found = new Set(outcomes.flatMap(({ shops }) => shops))
   return { shops: context.shops.filter(shop => found.has(shop)), note: `Shops matching ${sides.map(side => `“${side}”`).join(' or ')}` }
 }

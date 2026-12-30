@@ -482,4 +482,12 @@ describe('shop names made of search words', () => {
     expect(run('wifi 15218').note).toBe('Shops with Wi-Fi, ignoring “15218”')
     expect(names('15218')).toEqual([])
   })
+
+  test.each([
+    ['lark or open sundays', ['Lark']],
+    ['open sundays or lark', ['Lark']],
+    ['not lark or artisan', []],
+  ])('"%s" keeps the side that matches', (query, expected) => {
+    expect(names(query)).toEqual(expected)
+  })
 })
