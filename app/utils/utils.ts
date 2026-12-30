@@ -98,7 +98,7 @@ const baseSynonymMap: Record<string, string[]> = {
 
 // Multi-word equivalent names expanded bidirectionally in doesShopMatchFilter
 // so connector words like "&" / "and" or spacing variants don't fail word-by-word matching.
-const phraseSynonymGroups = [
+export const phraseSynonymGroups = [
   ['hilltop', 'thomas & fisk', 'thomas and fisk'],
   ['south side', 'southside'],
   ['shadyside', 'shady side'],
@@ -189,9 +189,23 @@ export const normalizeSearchText = (text: string): string => {
 }
 
 const MAX_FILTER_VARIANTS = 64
+const MAX_REMEMBERED_TEXTS = 1000
 
-export const phraseRegex = (phrase: string) =>
-  new RegExp(`(?<![a-z0-9])${phrase.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(?![a-z0-9])`, 'i')
+export const rememberByText = <T>(compute: (text: string) => T) => {
+  const remembered = new Map<string, T>()
+  return (text: string): T => {
+    const known = remembered.get(text)
+    if (known !== undefined) return known
+    if (remembered.size >= MAX_REMEMBERED_TEXTS) remembered.clear()
+    const value = compute(text)
+    remembered.set(text, value)
+    return value
+  }
+}
+
+export const phraseRegex = rememberByText(
+  (phrase: string) => new RegExp(`(?<![a-z0-9])${phrase.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(?![a-z0-9])`, 'i'),
+)
 
 const phraseAlternatives = phraseSynonymGroups.flatMap((group) =>
   group.map((phrase) => ({ regex: phraseRegex(phrase), alternatives: group.filter((alt) => alt !== phrase) })),
@@ -202,7 +216,7 @@ const phraseSubstitutions = (variant: string) =>
     regex.test(variant) ? alternatives.map((alt) => variant.replace(regex, alt)) : [],
   )
 
-const expandFilterPhrases = (normalizedFilter: string) => {
+const expandFilterPhrases = rememberByText((normalizedFilter: string) => {
   const variants = [normalizedFilter]
   for (let i = 0; i < variants.length && variants.length < MAX_FILTER_VARIANTS; i++) {
     phraseSubstitutions(variants[i]).forEach((alt) => {
@@ -210,7 +224,7 @@ const expandFilterPhrases = (normalizedFilter: string) => {
     })
   }
   return variants
-}
+})
 
 export const placeNames = (name: string) =>
   expandFilterPhrases(name).flatMap((variant) =>

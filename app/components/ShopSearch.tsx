@@ -30,11 +30,13 @@ export default function ShopSearch() {
   const entityCount = isSearching ? entities.roasters.length + entities.companies.length : 0
   const shopCount = listedShops.length
   const setSearchValue = useShopsStore(s => s.setSearchValue)
+  const fetchShopHours = useShopsStore(s => s.fetchShopHours)
+  const { note: searchNote, isLoading: isLoadingHours, hasFailed: hoursFailed } = useSearchNote()
+  const isMissingHours = isLoadingHours || hoursFailed
   const nearMe = !areaFilter && mentionsNearMe(searchValue)
   const nearTarget = nearMe ? NEAR_ME : searchValue
   const onlyNearMe = nearMe && isNearMeSearch(searchValue)
-  const isEmpty = shopsLoaded && isSearching && !onlyNearMe && shopCount === 0 && entityCount === 0
-  const searchNote = useSearchNote()
+  const isEmpty = shopsLoaded && !isMissingHours && isSearching && !onlyNearMe && shopCount === 0 && entityCount === 0
   const isNaturalSearch = useIsNaturalSearch()
   const isAddressPrompt = isEmpty && looksLikeAddressOrZip(searchValue)
 
@@ -42,7 +44,7 @@ export default function ShopSearch() {
     searchValue,
     shopCount,
     entityCount,
-    disabled: Boolean(areaFilter) || onlyNearMe || !shopsLoaded || !entitiesLoaded,
+    disabled: Boolean(areaFilter) || onlyNearMe || isMissingHours || !shopsLoaded || !entitiesLoaded,
   })
 
   return (
@@ -67,6 +69,11 @@ export default function ShopSearch() {
           </Link>
         )}
         {searchNote && <p className="mt-3 text-sm text-gray-600">{searchNote}</p>}
+        {hoursFailed && (
+          <button type="button" onClick={fetchShopHours} className="mt-1 text-sm underline">
+            Try again
+          </button>
+        )}
         {entityCount > 0 && <EntitySearchResults {...entities} />}
         {entityCount > 0 && shopCount > 0 && (
           <h2 className="mt-6 text-[11px] font-semibold uppercase tracking-wider text-gray-500">Shops</h2>
