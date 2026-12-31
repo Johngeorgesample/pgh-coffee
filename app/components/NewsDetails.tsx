@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect } from 'react'
+import { useEffect, useMemo } from 'react'
 import { useRouter } from 'next/navigation'
 import { ArrowUpRight, ChevronRight, MapPin, Share2 } from 'lucide-react'
 import { useShopSelection, useCopyToClipboard, useAnalytics } from '@/hooks'
@@ -8,6 +8,7 @@ import { formatDBShopAsFeature } from '@/app/utils/utils'
 import { NewsItem } from '@/types/news-types'
 import { TagBadge } from './TagBadge'
 import CopyLinkToast from './CopyLinkToast'
+import NearbyShops from './NearbyShops'
 import { buildStaticMapUrl } from '@/app/utils/maps'
 
 const parseDate = (dateStr: string) => new Date(dateStr + 'T00:00:00')
@@ -116,6 +117,7 @@ export const NewsDetails = ({ news }: { news: NewsItem }) => {
   const router = useRouter()
   const { handleShopSelect } = useShopSelection()
   const hero = newsHeroImage(news)
+  const shop = useMemo(() => (news.shop ? formatDBShopAsFeature(news.shop) : null), [news.shop])
 
   useEffect(() => {
     plausible('NewsView', {
@@ -124,9 +126,7 @@ export const NewsDetails = ({ news }: { news: NewsItem }) => {
   }, [news.id, news.title, plausible])
 
   const handleShopClick = () => {
-    if (news.shop_id && news.shop) {
-      handleShopSelect(formatDBShopAsFeature(news.shop))
-    }
+    if (shop) handleShopSelect(shop)
   }
 
   const handleRoasterClick = () => {
@@ -164,10 +164,15 @@ export const NewsDetails = ({ news }: { news: NewsItem }) => {
           <NewsCredits news={news} onRoasterClick={handleRoasterClick} onExternalLink={handleExternalLink} />
           <p className="mt-6 text-[11px] italic text-gray-400">Information may have changed since this was posted.</p>
         </div>
+        {shop && (
+          <div className="mt-6 px-2 sm:px-0">
+            <NearbyShops shop={shop} />
+          </div>
+        )}
       </div>
 
       <div className="flex shrink-0 gap-2 border-t border-gray-100 p-6">
-        {news.shop && (
+        {news.shop && !news.shop.permanently_closed && (
           <button
             onClick={handleShopClick}
             className="flex-1 rounded-full bg-yellow-300 py-4 font-bold text-slate-900 shadow-sm transition-[background-color,box-shadow,transform,scale] hover:bg-yellow-200 hover:shadow-md active:scale-[0.98]"
